@@ -14,7 +14,7 @@ and who owns which folder).
 - Anything that costs money, opens an account, accepts terms, deploys a server or publishes to a
   store needs the owner's own yes, or is theirs to do (see "Only the owner can do").
 
-## State (25 December 2026, after joining the menus)
+## State (25 December 2026, after joining replay and the daily puzzle; the scope then grew)
 
 | Part | Where | State |
 | --- | --- | --- |
@@ -26,7 +26,9 @@ and who owns which folder).
 | Neighbours (five computer opponents) | `shared-garden` (PR #6) | Joined; no phone has timed them |
 | Lessons (First Spring) | `shared-garden` (PR #5) | Joined; no person has timed them |
 | Shell (home, ladder, almanac, settings, one-file translation) | `shared-garden` (PR #7) | Joined |
-| Daily Garden, Replay | branches `sg/daily`, `sg/replay` | Being built elsewhere; join each when its pull request is green. A missing branch means build it |
+| Daily Garden (365 checked puzzles, streak, share card) | `shared-garden` (PR #9) | Joined; nobody has judged how hard the puzzles are |
+| Replay (step through, season clip, share sheet) | `shared-garden` (PR #8) | Joined; share sheet seen on an emulator only |
+| Added to the scope: graphics polish, a bug hunt, iPhone and App Store, sign-in (Google and Apple) with player search by name | their own `sg/*` branches and pull requests | Being built elsewhere; join each when green. A missing branch means build it |
 | Store package | `store/` | Draft: texts, privacy policy, icon, feature graphic. Screenshots to add |
 | Join and test | | Not started |
 
@@ -36,8 +38,7 @@ matches. Nobody has tried the app on a real phone.
 
 ## What remains, in order
 
-1. Merge Daily Garden and Replay (into `shared-garden`, then check the screens). The almanac reads
-   the streak from Save section `daily` (`streak`, `best`, `last_solved`): check it shows.
+1. Merge the pull requests for the added scope as they turn green, then check the screens.
 2. Join and test: every screen looked at, fixes, every "Done when" met.
 3. Finish the store package (`store/README.md`).
 
@@ -58,8 +59,14 @@ matches. Nobody has tried the app on a real phone.
 | Join and test | all | integration and screen-by-screen review | no known crash, every "Done when" met |
 | Store package | `store/` | icon, screenshots, description, privacy policy | ready for the owner to upload |
 
-Not in version 1: ranked ladder, matching with strangers, purchases, extra plants or boards, a
-desktop edition.
+Added to version 1 after this table was written, at the owner's request: much better graphics
+(keep the field-guide look), a release ready for Apple's App Store as well as Android, and
+multiplayer over the internet with accounts (Google and Apple sign-in) and finding a player by
+name. Done when: the iPhone build is made by CI, two signed-in players can find each other and
+finish a match, a player can delete their account in the app, and the privacy policy says what an
+account stores.
+
+Still not in version 1: ranked ladder, purchases, extra plants or boards, a desktop edition.
 
 ## The game
 
@@ -148,9 +155,11 @@ things to try are a 6x6 bed and three seasons, before new content.
 
 - Try the APK on their Android phone and say what feels wrong.
 - Friend matches online: put the server live (steps below).
+- Sign-in: create the Google and Apple developer credentials the sign-in pull request asks for
+  (accounts and their terms are the owner's).
+- iPhone: join the Apple Developer Program, then sign and upload the build.
 - Publish on Google Play: developer account with identity check; new personal accounts need 12
   testers who stay in for 14 days before public release, then a review.
-- iPhone later: Apple Developer Program.
 
 ## Leftovers
 

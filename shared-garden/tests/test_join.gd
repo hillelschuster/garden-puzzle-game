@@ -63,6 +63,31 @@ func test_a_finished_friend_match_offers_a_rematch() -> void:
 	host.queue_free()
 
 
+func test_a_solved_daily_puzzle_shows_in_the_almanac() -> void:
+	for key in ["results", "streak", "best", "last_solved"]:
+		Save.set_value("daily", key, null)
+	var progress := preload("res://daily/daily_progress.gd")
+	progress.record_try(preload("res://daily/daily_puzzle.gd").today(), true, [])
+	var host := Control.new()
+	host.size = Vector2(390, 844)
+	add_child(host)
+	App.host = host
+	App.current = ""
+	App.current_screen = null
+	App.goto("almanac")
+	await _frames(3)
+	var one := Strings.t("shell.days", {"count": 1})
+	var shown := App.current_screen.find_children("*", "Label", true, false).filter(
+		func(label): return label.text == one)
+	check_eq(shown.size(), 2, "the streak and the best streak read one day")
+	for key in ["results", "streak", "best", "last_solved"]:
+		Save.set_value("daily", key, null)
+	App.host = null
+	App.current = ""
+	App.current_screen = null
+	host.queue_free()
+
+
 func _frames(count: int) -> void:
 	for i in count:
 		await get_tree().process_frame
