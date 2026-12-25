@@ -96,7 +96,9 @@ func present_season(report: SeasonReport) -> void:
 	primary.disabled = false
 	undo_button.visible = false
 	_animator = SeasonAnimator.new()
-	_animator.show_tally = false
+	# On a short phone there is no gap over the bed, so the turn's strip lies over the header:
+	# then it must show the scores itself.
+	_animator.show_tally = view.cell_rect(0).position.y < 26.0
 	add_child(_animator)
 	_animator.score_landed.connect(_on_score_landed)
 	await _animator.play(view, report)
