@@ -1,7 +1,8 @@
 extends RefCounted
-## Online block: return a Gardener that receives the friend's moves (and sends ours in
-## notify_move). null = not available yet.
+## The "remote" seat: a friend whose plantings arrive from the server.
+## A seat is {"type": "remote", "code": "ABC234", "game": 0}; the match itself (this phone's
+## key, the moves so far) is kept by OnlineClient.
 
 
 static func create(_seat: Dictionary) -> Gardener:
-	return null
+	return RemoteGardener.new()
