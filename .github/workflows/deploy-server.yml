@@ -1,0 +1,63 @@
+# Puts the Shared Garden friend-match server on Cloudflare. Run by hand, after the one-time setup
+# in shared-garden/server/DEPLOY.md (on the shared-garden branch). This file sits on main so that
+# GitHub shows its Run button; it deploys the code of the shared-garden branch.
+#
+# This repository is public. The two secrets live in the "cloudflare" environment, which the owner
+# limits to main and to runs they approve. Nothing here runs on pushes or pull requests, and no
+# cache or third-party action is used in the job that holds them.
+name: Deploy game server
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-server
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: cloudflare
+    defaults:
+      run:
+        working-directory: shared-garden/server
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: shared-garden
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - name: Get the deploy tool, at the locked versions
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Test before deploying
+        run: node --test
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+          CI: "true"
+        run: |
+          set -euo pipefail
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            [ -n "${!name}" ] || { echo "::error::The secret $name is missing. See server/DEPLOY.md."; exit 1; }
+          done
+          # A [build] section would run commands while the token is at hand.
+          if grep -qE '^[[:space:]]*\[build' wrangler.toml; then
+            echo "::error::wrangler.toml has a build section. Look at it before deploying."
+            exit 1
+          fi
+          npx --no-install wrangler deploy 2>&1 | tee /tmp/deploy.log
+          address=$(grep -oE 'https://[A-Za-z0-9.-]+\.workers\.dev' /tmp/deploy.log | head -1 || true)
+          [ -n "$address" ] || { echo "::error::Deployed, but no address was printed."; exit 1; }
+          curl -fsS --retry 12 --retry-delay 5 --retry-all-errors "$address/v1/health"
+          echo "::notice title=server::$address"
+          echo "Server address: $address" >> "$GITHUB_STEP_SUMMARY"
