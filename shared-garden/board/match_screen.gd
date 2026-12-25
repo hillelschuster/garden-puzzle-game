@@ -398,6 +398,7 @@ func _build() -> void:
 	home_button = Button.new()
 	home_button.text = Strings.t("common.home")
 	BoardUi.word(home_button)
+	Icons.on_button(home_button, "home", 20)
 	home_button.pressed.connect(func():
 		Feedback.play(&"tap")
 		App.goto("home"))
@@ -418,6 +419,7 @@ func _build() -> void:
 	undo_button = Button.new()
 	undo_button.text = Strings.t("board.undo")
 	BoardUi.secondary(undo_button)
+	Icons.on_button(undo_button, "undo", 20)
 	undo_button.custom_minimum_size.x = 104
 	undo_button.visible = false
 	undo_button.pressed.connect(_on_undo)

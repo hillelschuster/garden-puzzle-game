@@ -3,7 +3,7 @@ extends Control
 ## look if one opened, and what comes next. It lies over the screen until "Continue".
 
 const Rewards := preload("res://rewards/rewards.gd")
-const Shine := preload("res://rewards/shine.gd")
+const Stars := preload("res://rewards/stars.gd")
 const StarBar := preload("res://rewards/star_bar.gd")
 const LookPicture := preload("res://rewards/look_picture.gd")
 
@@ -78,10 +78,12 @@ func _ready() -> void:
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage.draw.connect(_draw_stage)
 	column.add_child(_stage)
+	Shine.rays(_stage, Vector2(165, 60), 150.0)
 
 	var title := _line(column, Strings.t("rewards.earned_one" if ids.size() == 1 else "rewards.earned_many",
-		{"count": ids.size()}), 28, Shine.GOLD_LIGHT)
+		{"count": ids.size()}), 28, Stars.GOLD_LIGHT)
 	title.add_theme_font_override("font", Type.serif(600))
+	Shine.sweep(title, 0.9)
 	for i in mini(ids.size(), MOST_LINES):
 		_line(column, words_for(ids[i]), 14, Palette.PAPER)
 	if ids.size() > MOST_LINES:
@@ -109,7 +111,9 @@ func _ready() -> void:
 		Feedback.play(&"tap")
 		queue_free())
 
-	if not Shine.still():
+	if not look.is_empty():
+		Shine.petals(self)
+	if not Shine.calm():
 		modulate.a = 0.0
 		create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
 
@@ -121,43 +125,48 @@ func skip_ahead() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	var due := mini(int((_time - 0.25) / BETWEEN) + 1, mini(ids.size(), MOST_STARS)) if _time >= 0.25 else 0
-	if Shine.still():
-		due = mini(ids.size(), MOST_STARS)
+	var most := mini(ids.size(), MOST_STARS)
+	var due := clampi(int((_time - 0.25) / BETWEEN) + 1, 0, most) if _time >= 0.25 else 0
+	if Shine.calm():
+		due = most
 	while _lit < due:
 		Feedback.play(&"bloom", 1.0 + 0.12 * _lit)
+		Shine.burst(_stage, _star_at(_lit), _radius())
 		_lit += 1
 	_stage.queue_redraw()
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(NIGHT, 0.96))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(NIGHT, 0.975))
+
+
+func _radius() -> float:
+	var count := mini(ids.size(), MOST_STARS)
+	return 38.0 if count <= 2 else (30.0 if count <= 4 else 26.0)
+
+
+func _star_at(i: int) -> Vector2:
+	var middle := i - (mini(ids.size(), MOST_STARS) - 1) * 0.5
+	return _stage.custom_minimum_size * 0.5 + Vector2(middle * _radius() * 2.3, absf(middle) * _radius() * 0.18)
 
 
 func _draw_stage() -> void:
-	var count := mini(ids.size(), MOST_STARS)
-	var radius := 38.0 if count <= 2 else (30.0 if count <= 4 else 26.0)
-	var centre := _stage.size * 0.5
-	var time := 0.0 if Shine.still() else _time
-	Shine.rays(_stage, centre, 150.0, time)
-	Shine.glow(_stage, centre, 120.0, Color(Shine.GOLD, 0.35))
-	for i in count:
-		var at := centre + Vector2((i - (count - 1) * 0.5) * radius * 2.15,
-			absf(i - (count - 1) * 0.5) * radius * 0.18)
-		var age := time - 0.25 - BETWEEN * i
-		var scale := 1.0
-		if not Shine.still():
+	var radius := _radius()
+	var time := 0.0 if Shine.calm() else _time
+	for i in mini(ids.size(), MOST_STARS):
+		var at := _star_at(i)
+		var grow := 1.0
+		if not Shine.calm():
+			var age := time - 0.25 - BETWEEN * i
 			if age <= 0.0:
-				Shine.star(_stage, at, radius * 0.8, false, Color(Shine.GOLD_LIGHT, 0.25))
+				Stars.star(_stage, at, radius * 0.8, false, Color(Stars.GOLD_LIGHT, 0.3))
 				continue
 			# Arrives large, dips a little, settles.
-			scale = 1.0 + 0.7 * maxf(0.0, 1.0 - age / 0.22) - 0.1 * sin(clampf((age - 0.22) / 0.18, 0.0, 1.0) * PI)
-			var burst := clampf(age / 0.5, 0.0, 1.0)
-			_stage.draw_arc(at, radius * (1.0 + burst), 0.0, TAU, 48, Color(Shine.GOLD_LIGHT, 1.0 - burst), 2.0, true)
-		Shine.glow(_stage, at, radius * 1.7, Color(Shine.GOLD_LIGHT, 0.55))
-		Shine.star(_stage, at, radius * scale, true)
-		Shine.glint(_stage, at + Vector2(radius * 0.45, -radius * 0.55), radius * 0.45,
-			Shine.twinkle(time, i * 0.23, 2.2), Color.WHITE)
+			grow = 1.0 + 0.7 * maxf(0.0, 1.0 - age / 0.22) - 0.1 * sin(clampf((age - 0.22) / 0.18, 0.0, 1.0) * PI)
+		Shine.glow(_stage, at, radius * 1.8, Color(Shine.WARM, 0.55))
+		Stars.star(_stage, at, radius * grow, true)
+		var flash := Stars.twinkle(time, i * 0.23, 2.2)
+		Shine.spark(_stage, at + Vector2(radius * 0.45, -radius * 0.55), radius * 0.9 * flash, Color(1, 1, 1, flash))
 
 
 func _line(parent: Control, text: String, font_size: int, ink: Color) -> Label:
@@ -178,7 +187,7 @@ func _button(parent: Control, text: String, ground: Color, ink: Color) -> Button
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		var box := BoardUi.card()
 		box.bg_color = ground.darkened(0.1) if state == "pressed" else ground
-		box.border_color = Shine.GOLD_DEEP
+		box.border_color = Stars.GOLD_DEEP
 		button.add_theme_stylebox_override(state, box)
 	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
 		button.add_theme_color_override(key, ink)

@@ -149,6 +149,23 @@ def expected():
     target.write_text(json.dumps(out, indent=1) + "\n")
 
 
+def icons():
+    """Every painted icon on paper and on dark ink."""
+    names = list(art.ICONS)
+    per = 9
+    rows = (len(names) + per - 1) // per
+    w, h = per * 140 + 40, rows * 290 + 40
+    im = paper(w, h)
+    d = ImageDraw.Draw(im)
+    for i, name in enumerate(names):
+        x, y = 20 + (i % per) * 140, 20 + (i // per) * 290
+        put(im, "icon_%s_1" % name, x + 70, y + 60, 110)
+        d.rounded_rectangle([x + 8, y + 128, x + 132, y + 244], 10, fill=art.NIGHT)
+        put(im, "icon_%s_0" % name, x + 70, y + 186, 96)
+        d.text((x + 70, y + 252), name, font=font("Inter-Regular.otf", 18), fill=art.INK, anchor="ma")
+    return im
+
+
 def overview(mark):
     """One picture: the pieces, a bed in colour, the same bed in grey, and the app icon."""
     top = sheet()
@@ -181,6 +198,7 @@ def main():
     b.convert("RGB").save(out / "bed.png")
     b.convert("L").resize((b.width // 2, b.height // 2), Image.LANCZOS).save(out / "bed_gray.png")
     small_gray().save(out / "small_gray.png")
+    icons().convert("RGB").save(out / "icons.png")
     png = cairosvg.svg2png(bytestring=art.icon().encode())
     mark = Image.open(io.BytesIO(png)).convert("RGBA")
     mark.save(out / "icon.png")

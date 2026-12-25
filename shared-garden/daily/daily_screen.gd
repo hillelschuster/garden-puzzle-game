@@ -179,6 +179,8 @@ func _end_the_year() -> void:
 	placed.clear()
 	Feedback.play(&"win" if is_solved() else &"lose")
 	_refresh()
+	if is_solved():
+		Shine.petals(self)
 	Moment.show_new(self)
 
 
@@ -300,12 +302,15 @@ func _refresh() -> void:
 	secondary.visible = true
 	secondary.disabled = not over and placed.is_empty()
 	secondary.text = Strings.t("common.home" if over else "board.undo")
+	Icons.on_button(secondary, "home" if over else "undo", 20)
 	if over:
 		primary.disabled = false
 		primary.text = Strings.t("daily.share" if is_solved() else "daily.retry")
+		Icons.on_button(primary, "share" if is_solved() else "again", 22, true)
 	else:
 		primary.disabled = placed.size() < Puzzle.PLANTINGS
 		primary.text = Strings.t("daily.end_year")
+		primary.icon = null
 
 
 func _build() -> void:
@@ -354,6 +359,7 @@ func _build() -> void:
 	var leave := Button.new()
 	leave.text = Strings.t("common.home")
 	BoardUi.word(leave)
+	Icons.on_button(leave, "home", 20)
 	leave.pressed.connect(func():
 		Feedback.play(&"tap")
 		App.goto("home"))

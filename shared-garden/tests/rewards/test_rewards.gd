@@ -97,6 +97,10 @@ func test_new_stars_are_celebrated_once() -> void:
 func test_the_trim_is_for_people_only() -> void:
 	Looks.dress([BOT, ME])
 	check_eq(Looks.trimmed, [false, true] as Array[bool], "only your pots")
+	Looks.dress([ME, ME])
+	check_eq(Looks.trimmed, [false, false] as Array[bool], "two at one phone: dark and light only")
+	Looks.dress([ME, BOT])
+	check_eq(Looks.trimmed, [true, false] as Array[bool], "you, going first")
 	Looks.dress([])
 	check_eq(Looks.trimmed, [false, false] as Array[bool], "none")
 

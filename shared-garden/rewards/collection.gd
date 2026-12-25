@@ -4,7 +4,7 @@ extends Control
 
 const Ui := preload("res://shell/ui.gd")
 const Rewards := preload("res://rewards/rewards.gd")
-const Shine := preload("res://rewards/shine.gd")
+const Stars := preload("res://rewards/stars.gd")
 const StarBar := preload("res://rewards/star_bar.gd")
 const StarRow := preload("res://rewards/star_row.gd")
 const LookPicture := preload("res://rewards/look_picture.gd")
@@ -63,7 +63,7 @@ static func goal_line(parent: Control, goal: String) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	parent.add_child(row)
-	Ui.drawing(row, Vector2(16, 16), func(on: Control): Shine.star(on, on.size * 0.5, 7.0, true))
+	Ui.drawing(row, Vector2(16, 16), func(on: Control): Stars.star(on, on.size * 0.5, 7.0, true))
 	Ui.label(row, Moment.goal_words(goal), &"Caption").size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
@@ -78,7 +78,7 @@ func _single(parent: Control, text: String, earned: bool) -> void:
 	var row := HBoxContainer.new()
 	parent.add_child(row)
 	Ui.label(row, text).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	Ui.drawing(row, Vector2(24, 20), func(on: Control): Shine.star(on, on.size * 0.5, 8.0, earned))
+	Ui.drawing(row, Vector2(24, 20), func(on: Control): Stars.star(on, on.size * 0.5, 8.0, earned))
 
 
 func _fill(kind: String) -> void:
@@ -101,7 +101,7 @@ func _tile(shelf: Control, item: Dictionary, open_now: bool, worn: bool) -> Butt
 	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if worn:
 		var frame := BoardUi.card()
-		frame.border_color = Shine.GOLD_DEEP
+		frame.border_color = Stars.GOLD_DEEP
 		frame.set_border_width_all(3)
 		for state in ["normal", "hover", "pressed"]:
 			tile.add_theme_stylebox_override(state, frame)
@@ -114,8 +114,6 @@ func _tile(shelf: Control, item: Dictionary, open_now: bool, worn: bool) -> Butt
 	tile.add_child(inside)
 	var picture := LookPicture.new(item["id"], item["kind"], not open_now)
 	picture.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	if not open_now:
-		picture.modulate = Color(1, 1, 1, 0.45)
 	inside.add_child(picture)
 	Ui.label(inside, Strings.t("rewards.look_" + item["id"]), &"", true).add_theme_font_size_override("font_size", 13)
 	var state := Strings.t("rewards.using") if worn else ("" if open_now else StarBar.stars_word(item["stars"]))

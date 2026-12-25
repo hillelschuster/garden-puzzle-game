@@ -9,6 +9,12 @@ const Rewards := preload("res://rewards/rewards.gd")
 const StarBar := preload("res://rewards/star_bar.gd")
 const Moment := preload("res://rewards/moment.gd")
 
+## The painted icon beside each way in.
+const MARKS := {"play_neighbour": "hat", "play_same_phone": "pots", "friends": "letter",
+	"daily": "sun", "lessons": "sprout", "continue_match": "play", "almanac": "book", "settings": "tools"}
+
+static var _shone := false  ## the plate catches the light once each time the app opens
+
 var buttons: Dictionary = {}  ## text key -> Button
 
 
@@ -19,7 +25,11 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", Type.DISPLAY)
 	Ui.label(column, Strings.t("shell.tagline"), &"Note", true)
 	Ui.gap(column, 14)
-	column.add_child(Plate.new())
+	var plate := Plate.new()
+	column.add_child(plate)
+	if not _shone:
+		_shone = true
+		Shine.sweep(plate, 0.5)
 	Ui.gap(column, 18)
 
 	var kept := Save.unfinished_match()
@@ -60,13 +70,15 @@ func _ready() -> void:
 		var out := Ui.button(row, Strings.t("shell." + screen), App.goto.bind(screen))
 		out.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		out.custom_minimum_size.y = 48
+		Icons.on_button(out, MARKS[screen], 30)
 		buttons[screen] = out
 	Moment.show_new(self)  # anything earned that was not seen, such as stars from older matches
 
 
 func _lead(parent: Control, key: String, action: Callable) -> void:
 	buttons[key] = Ui.button(parent, Strings.t("shell." + key), action, true)
+	Icons.on_button(buttons[key], MARKS[key], 24, true)
 
 
 func _row(parent: Control, key: String, action: Callable) -> void:
-	buttons[key] = Ui.entry(parent, Strings.t("shell." + key), action)
+	buttons[key] = Ui.entry(parent, Strings.t("shell." + key), action, MARKS[key])

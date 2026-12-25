@@ -9,6 +9,13 @@ A printed field guide: a few flat inks on warm paper, bold shapes, shade as blue
 - `ui_theme.gd` (`UiTheme`): set `theme_type_variation` to `Title`, `Heading`, `Caption`, `Note` or `Kicker`
   on a Label, `PrimaryButton` or `EntryButton` on a Button. `Panel` and `PanelContainer` are cards.
 - `paper.gd` (`PaperBackground`): the paper behind every screen.
+- `icons.gd` (`Icons`): the painted icons, drawn like the plants (`ICONS` in `make_art.py`).
+  `Icons.on_button(button, "home", 22, on_dark)`, `Icons.sized(name, units)` for a texture,
+  `Icons.draw(canvas, name, centre, radius)` from a `_draw()`. Spare ones for rewards and
+  accounts: `star`, `laurel`, `ribbon`, `lock`, `seed`, `person`, `search`, `close`.
+- `shine.gd` (`Shine`): light on good things, for any screen. `Shine.burst(host, at, radius)`,
+  `Shine.rays(host, at, radius)`, `Shine.sweep(control)`, `Shine.petals(host)`, and from a
+  `_draw()` `Shine.glow(...)` and `Shine.spark(...)`. Reduced motion stills or skips them.
 - `type.gd` (`Type`): the type scale. EB Garamond for titles, names and numbers, Inter for
   controls and small labels.
 - `fonts/`: EB Garamond and Inter, SIL Open Font License (`fonts/OFL.txt`).

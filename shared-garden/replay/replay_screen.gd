@@ -234,6 +234,8 @@ func _refresh_buttons() -> void:
 	elif index >= steps.size() - 1:
 		key = "replay.again"
 	play_button.text = Strings.t(key)
+	var mark: String = {"replay.play": "play", "replay.pause": "pause", "replay.again": "again"}[key]
+	Icons.on_button(play_button, mark, 18)
 
 
 # ---- the season clip ---------------------------------------------------------
@@ -332,8 +334,11 @@ func _build() -> void:
 	controls.add_theme_constant_override("separation", 8)
 	box.add_child(controls)
 	previous_button = _button(controls, "replay.previous", _on_previous)
+	Icons.on_button(previous_button, "back", 18)
 	play_button = _button(controls, "replay.play", func(): set_playing(not playing))
 	next_button = _button(controls, "replay.next", _on_next)
+	Icons.on_button(next_button, "next", 18)
+	next_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 8)
@@ -343,6 +348,7 @@ func _build() -> void:
 	back.custom_minimum_size.x = 104
 	share_button = _button(bottom, "replay.share", share_clip)
 	BoardUi.primary(share_button)
+	Icons.on_button(share_button, "share", 22, true)
 
 
 func _button(parent: Control, key: String, action: Callable) -> Button:

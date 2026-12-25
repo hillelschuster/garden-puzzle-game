@@ -4,7 +4,7 @@ extends Control
 
 const Rewards := preload("res://rewards/rewards.gd")
 const Looks := preload("res://rewards/looks.gd")
-const Shine := preload("res://rewards/shine.gd")
+const Stars := preload("res://rewards/stars.gd")
 
 var bed := Rect2()   ## the squares, in this control's coordinates
 var mat := 7.0
@@ -22,7 +22,7 @@ func set_bed(rect: Rect2, frame: float, id: String) -> void:
 	bed = rect
 	mat = frame
 	look = id
-	set_process(Looks.is_lit(id) and not Shine.still())
+	set_process(Looks.is_lit(id) and not Shine.calm())
 	queue_redraw()
 
 
@@ -32,4 +32,4 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	if Looks.is_lit(look) and bed.size.x > 0.0:
-		Looks.draw_lights(self, look, bed, mat, Shine.clock())
+		Looks.draw_lights(self, look, bed, mat, Stars.clock())

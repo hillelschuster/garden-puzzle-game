@@ -1,7 +1,7 @@
 extends Control
 ## Three small stars: the goals against one neighbour.
 
-const Shine := preload("res://rewards/shine.gd")
+const Stars := preload("res://rewards/stars.gd")
 
 var earned: Array = [false, false, false]
 var radius := 8.0
@@ -18,4 +18,4 @@ func _init(p_earned: Array = [false, false, false], p_radius := 8.0) -> void:
 func _draw() -> void:
 	for i in 3:
 		var at := Vector2(size.x * 0.5 + (i - 1) * radius * 2.4, size.y * 0.5 + radius * 0.08)
-		Shine.star(self, at, radius, earned[i])
+		Stars.star(self, at, radius, earned[i])

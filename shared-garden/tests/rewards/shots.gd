@@ -19,6 +19,6 @@ static func shots() -> Array:
 	won.seats = [{"type": "human"}, {"type": "bot", "id": "beginner"}]
 	return [
 		{"name": "reward_moment", "screen": "collection",
-			"params": {"moment": ["rose_grower.win", "rose_grower.roses"]}},
+			"params": {"moment": ["rose_grower.win", "rose_grower.roses", "mint_spreader.win"]}},
 		{"name": "reward_result", "screen": "result", "params": {"record": won}},
 	]

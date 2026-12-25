@@ -3,7 +3,7 @@ extends Button
 ## uses it as the way into the collection.
 
 const Rewards := preload("res://rewards/rewards.gd")
-const Shine := preload("res://rewards/shine.gd")
+const Stars := preload("res://rewards/stars.gd")
 
 var count := 0
 var total := 1
@@ -19,7 +19,7 @@ func _init(p_link := true) -> void:
 			add_theme_stylebox_override(state, BoardUi.card())
 	count = Rewards.count()
 	total = Rewards.all_ids().size()
-	set_process(not Shine.still())
+	set_process(not Shine.calm())
 
 
 ## Words for the line under the count.
@@ -40,11 +40,12 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	var time := Shine.clock()
+	var time := Stars.clock()
 	var at := Vector2(30, size.y * 0.5)
 	Shine.glow(self, at, 30.0, Color(Shine.GOLD, 0.45 + 0.15 * sin(time * 2.0)))
-	Shine.star(self, at, 15.0, true)
-	Shine.glint(self, at + Vector2(9, -10), 8.0, Shine.twinkle(time, 0.2))
+	Stars.star(self, at, 15.0, true)
+	var flash := Stars.twinkle(time, 0.2)
+	Shine.spark(self, at + Vector2(10, -11), 16.0 * flash, Color(1, 1, 1, flash))
 	var serif := Type.serif(600)
 	var small := get_theme_default_font()
 	var left := 58.0
@@ -66,5 +67,5 @@ func _draw() -> void:
 		share = float(count - from) / float(next["stars"] - from)
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, bar.size.y)), Shine.GOLD)
 	if share > 0.0:
-		draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, 2)), Shine.GOLD_LIGHT)
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, 2)), Stars.GOLD_LIGHT)
 	draw_string(small, Vector2(left, 51), next_line(count), HORIZONTAL_ALIGNMENT_LEFT, width, 12, Palette.MUTED)
