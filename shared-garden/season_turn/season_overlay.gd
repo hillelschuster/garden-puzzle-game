@@ -271,6 +271,11 @@ func _board() -> Rect2:
 ## The strip above the bed, or along its top when there is no room above.
 func _header() -> Rect2:
 	var board := _board()
+	# A screen that counts the scores itself has its own header just above the bed view, so the
+	# caption stays inside the view's own gap when that is tall enough to read in.
+	if not show_tally and board.position.y >= 26.0:
+		var height := minf(HEADER, board.position.y)
+		return Rect2(board.position.x, board.position.y - height, board.size.x, height - 4.0)
 	var room := view.get_global_rect().position.y + board.position.y >= HEADER
 	var y := board.position.y - HEADER if room else board.position.y
 	return Rect2(board.position.x, y, board.size.x, HEADER - 4.0)

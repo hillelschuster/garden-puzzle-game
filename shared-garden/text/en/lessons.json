@@ -1,0 +1,52 @@
+{
+	"heading": "Lesson {n}/{total}: {name}",
+	"name_0": "Shade",
+	"name_1": "Hive and rose",
+	"name_2": "Mint and lettuce",
+	"name_3": "Scoring",
+	"season_0": "Spring",
+	"season_1": "Summer",
+	"rival": "Rival",
+
+	"shade_fern_task": "Dark pots are yours. A sunflower shades the 4 plots beside it. A fern only lives in shade.",
+	"shade_fern_hint": "Try a plot with blue lines.",
+	"shade_fern_done": "Your fern had shade, so it lived and scored.",
+
+	"shade_sun_task": "Light pots are your rival's. A sunflower shaded by a sunflower withers. Take away their ferns' shade.",
+	"shade_sun_hint": "Plant right beside their sunflower.",
+	"shade_sun_done": "Both sunflowers withered, so their ferns had no shade.",
+
+	"hive_task": "A rose needs a hive within 2 steps. The ! means it would wither. Save your rose.",
+	"hive_hint": "A step is up, down or sideways. Come closer.",
+	"hive_done": "The bees reach your rose, and it scores.",
+
+	"rose_shade_task": "Roses also wither in shade. Shade your rival's rose and keep yours in the sun.",
+	"rose_shade_hint": "Plant beside the light rose, away from yours.",
+	"rose_shade_done": "Their rose withered. Yours scored.",
+
+	"mint_task": "Mint kills lettuce beside it, and creeps one plot each season. Get their lettuce.",
+	"mint_hint": "Plant within 2 steps of the lettuce.",
+	"mint_done": "The mint got it. Mint never withers, and scores nothing.",
+
+	"lettuce_task": "Mint harms any lettuce, yours too. Green lines show its next creep. Keep your lettuce safe.",
+	"lettuce_hint": "Stay well away from both mints.",
+	"lettuce_done": "Out of reach, so your lettuce scored.",
+
+	"score_task": "Each season living plants score: rose 3, fern 2, lettuce 2, sunflower 1. Earn the most.",
+	"score_hint": "Plant the rose near the hive, out of the shade.",
+	"score_done": "Rose 3, sunflower 1. Mint and hives score nothing.",
+
+	"compost_task": "Summer: your plants score again. A seed on brown compost skips its first check. Try it beside their mint.",
+	"compost_hint": "Use the brown plot next to the mint.",
+	"compost_done": "Compost kept your lettuce safe this once.",
+
+	"try_again": "Try another plot",
+	"next": "Next",
+	"next_lesson": "Next lesson",
+	"finish": "Finish",
+
+	"done_title": "First Spring is done",
+	"done_text": "A match lasts four seasons. You take turns planting, and the dots at the top show the order. The higher score wins. The first gardener starts with 1 point and wins ties.",
+	"play": "Play a neighbour",
+	"again": "Start again"
+}
