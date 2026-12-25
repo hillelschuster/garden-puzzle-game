@@ -112,26 +112,3 @@ jobs:
           git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screen pictures of $GITHUB_SHA"
           git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" sg/screens
-
-  # Temporary, removed again before the pull request: this branch's pictures on sg/screens-shell.
-  shell-pictures:
-    needs: test
-    if: github.ref == 'refs/heads/sg/shell'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    # Only this job may write, and it runs nothing from the repository.
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v7
-        with:
-          name: screens
-          path: pics
-      - working-directory: pics
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          git init -q -b sg/screens-shell
-          git add -A
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screen pictures of $GITHUB_SHA"
-          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" sg/screens-shell
