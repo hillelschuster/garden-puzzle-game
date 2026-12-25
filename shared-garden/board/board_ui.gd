@@ -12,8 +12,8 @@ static func secondary(button: Button) -> void:
 
 ## A button that reads as a word on the page, for leaving.
 static func word(button: Button) -> void:
-	button.custom_minimum_size = Vector2(72, 36)
-	button.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	button.custom_minimum_size = Vector2(0, 36)  # as wide as its mark and word
+	button.add_theme_constant_override("h_separation", 0)
 	for state in ["normal", "hover", "pressed"]:
 		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	button.add_theme_color_override("font_color", Palette.MUTED)
