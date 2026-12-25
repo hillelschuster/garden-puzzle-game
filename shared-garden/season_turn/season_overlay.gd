@@ -24,7 +24,7 @@ const STEM := Color8(52, 98, 50)
 const STEM_LIGHT := Color8(128, 176, 88)
 const LEAF_DARK := Color8(64, 120, 58)
 const LEAF_LIGHT := Color8(150, 190, 96)
-const DRY_LEAVES := [Color8(160, 110, 56), Color8(186, 140, 74), Color8(128, 88, 48)]
+const DRY_LEAVES := [Color8(214, 158, 70), Color8(194, 124, 54), Color8(228, 186, 100)]
 const DRY_TONE := Color(0.52, 0.42, 0.31)   ## what a dried plant turns to (times its lightness)
 const GOLD_FILL := Color8(255, 216, 118)
 const GOLD_EDGE := Color8(70, 40, 14)
@@ -200,7 +200,7 @@ func _draw_mint() -> void:
 		var b := to.get_center()
 		var along := (b - a).normalized()
 		var start := a + along * w * 0.34
-		var bend := along.orthogonal() * w * (0.2 if index % 2 == 0 else -0.2)
+		var bend := along.orthogonal() * w * (0.28 if index % 2 == 0 else -0.28)
 		var control := start.lerp(b, 0.5) + bend
 		_draw_runner(start, control, b, reach, w, alpha)
 		if grown > 0.0:
@@ -234,13 +234,13 @@ func _draw_runner(a: Vector2, control: Vector2, b: Vector2, reach: float, w: flo
 					var lift := Vector2(-1, -1) * width * 0.18
 					draw_line(p0 + lift, p1 + lift, Color(STEM_LIGHT, 0.8 * alpha), width * 0.32, true)
 	for i in 4:
-		var t := 0.18 + 0.2 * i
+		var t := 0.14 + 0.21 * i
 		var g := clampf((reach - t) / 0.2, 0.0, 1.0)
 		if g <= 0.0:
 			continue
 		var at := _bezier(a, control, b, t)
 		var tangent := (_bezier(a, control, b, t + 0.02) - at).normalized()
-		var leaf_way := tangent.rotated(0.85 if i % 2 == 0 else -0.85)
+		var leaf_way := tangent.rotated(0.7 if i % 2 == 0 else -0.7)
 		_draw_leaf(at, leaf_way, w * (0.32 - 0.03 * i) * g, LEAF_DARK, LEAF_LIGHT, alpha)
 	if reach < 1.0:  # the growing tip: a small bud
 		var tip := _bezier(a, control, b, reach)
@@ -254,7 +254,8 @@ static func _bezier(a: Vector2, control: Vector2, b: Vector2, t: float) -> Vecto
 
 
 ## A painted leaf from its base: the half that faces the sun is lighter, with a darker midrib.
-func _draw_leaf(base: Vector2, way: Vector2, length: float, dark: Color, light: Color, alpha: float) -> void:
+func _draw_leaf(base: Vector2, way: Vector2, length: float, dark: Color, light: Color, alpha: float,
+		edged := false) -> void:
 	if length < 2.5 or alpha <= 0.01:
 		return
 	var tip := base + way * length
@@ -282,6 +283,10 @@ func _draw_leaf(base: Vector2, way: Vector2, length: float, dark: Color, light: 
 	for i in range(7, 0, -1):
 		half.append(base.lerp(tip, i / 8.0))
 	draw_colored_polygon(half, Color(light, alpha))
+	if edged:  # a dry leaf: a thin dark edge so it reads on soil and on the pot
+		var ring := PackedVector2Array(outline)
+		ring.append(outline[0])
+		draw_polyline(ring, Color(SHADOW, 0.55 * alpha), 1.0, true)
 	draw_line(base, base.lerp(tip, 0.82), Color(dark.darkened(0.35), 0.8 * alpha), maxf(1.0, length * 0.05), true)
 
 
@@ -422,13 +427,13 @@ func _draw_falling_leaves(cell: int, centre: Vector2, w: float, p: float) -> voi
 		if k <= 0.0 or k >= 1.0:
 			continue
 		var h := fmod(cell * 0.618 + i * 0.371, 1.0)
-		var x := (h - 0.5) * w * 0.55 + sin(k * 4.5 + i * 1.3) * w * 0.07
+		var x := (h - 0.5) * w * 0.8 + sin(k * 4.5 + i * 1.3) * w * 0.07
 		var at := centre + Vector2(x, -w * 0.16 + k * w * 0.46)
 		var way := Vector2.from_angle(k * 3.2 + i * 1.9 + h * 2.0)
 		var length := w * (0.17 + 0.04 * (i % 2))
 		var colour: Color = DRY_LEAVES[i % DRY_LEAVES.size()]
-		_draw_leaf(at - way * length * 0.5, way, length, colour.darkened(0.15), colour.lightened(0.18),
-			sin(k * PI) * 0.95)
+		_draw_leaf(at - way * length * 0.5, way, length, colour.darkened(0.22), colour.lightened(0.12),
+			sin(k * PI) * 0.95, true)
 
 
 # --- Safe seeds and reasons --------------------------------------------------------------------
@@ -453,10 +458,10 @@ func _draw_safe() -> void:
 ## points are on their way.
 func _draw_reasons() -> void:
 	var from := timeline.begin(&"shade")
-	var until := timeline.begin(&"score") + 0.3
+	var until := timeline.begin(&"score") + 0.15
 	if time < from or time >= until:
 		return
-	var fade := smoothstep(0.0, 0.16, time - from) * (1.0 - smoothstep(until - 0.3, until, time))
+	var fade := smoothstep(0.0, 0.16, time - from) * (1.0 - smoothstep(until - 0.2, until, time))
 	for d in report.all_withered():
 		_draw_tag(view.cell_rect(d["cell"]), Strings.t(REASON_KEYS[d["reason"]]), DRY_INK, fade)
 
@@ -501,7 +506,7 @@ func _draw_bloom() -> void:
 		var r := view.cell_rect(landing["cell"])
 		var age := clampf((time - depart) / 0.6, 0.0, 1.0)
 		var light: float = 0.45 if reduced else 0.35 + 0.5 * sin(age * PI)
-		Shine.glow(self, r.get_center(), r.size.x * 0.92, Color(1.0, 0.82, 0.38, light * strength))
+		Shine.glow(self, r.get_center(), r.size.x * 0.78, Color(1.0, 0.82, 0.38, light * strength))
 		BedArt.draw_contact_shadow(self, r.get_center(), r.size.x * BoardView.POT, strength * 0.8)
 		_draw_piece_tinted(r, landing["plant"], landing["player"], 1.0, Color(1, 1, 1, strength))
 
