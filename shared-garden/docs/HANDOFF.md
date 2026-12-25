@@ -14,7 +14,7 @@ and who owns which folder).
 - Anything that costs money, opens an account, accepts terms, deploys a server or publishes to a
   store needs the owner's own yes, or is theirs to do (see "Only the owner can do").
 
-## State (25 December 2026, after joining the menus)
+## State (25 December 2026, after joining the look and the bug fixes)
 
 | Part | Where | State |
 | --- | --- | --- |
@@ -26,7 +26,11 @@ and who owns which folder).
 | Neighbours (five computer opponents) | `shared-garden` (PR #6) | Joined; no phone has timed them |
 | Lessons (First Spring) | `shared-garden` (PR #5) | Joined; no person has timed them |
 | Shell (home, ladder, almanac, settings, one-file translation) | `shared-garden` (PR #7) | Joined |
-| Daily Garden, Replay | branches `sg/daily`, `sg/replay` | Being built elsewhere; join each when its pull request is green. A missing branch means build it |
+| Daily Garden (365 checked puzzles, streak, share card) | `shared-garden` (PR #9) | Joined; nobody has judged how hard the puzzles are |
+| Replay (step through, season clip, share sheet) | `shared-garden` (PR #8) | Joined; share sheet seen on an emulator only |
+| Graphics polish (field-guide look, heavier season turn and planting sound) | `shared-garden` (PRs #13, #14) | Joined; sounds never listened to |
+| Bug hunt (saving, Back, small phones, neighbours, whole-match tests) | `shared-garden` (PRs #10, #11, #15, #16, #17) | Joined |
+| Added to the scope: iPhone and App Store, sign-in (Google and Apple) with player search by name | their own `sg/*` branches and pull requests | Being built elsewhere; join each when green. A missing branch means build it |
 | Store package | `store/` | Draft: texts, privacy policy, icon, feature graphic. Screenshots to add |
 | Join and test | | Not started |
 
@@ -45,13 +49,15 @@ instead of "Test version").
   and `store/privacy-policy.md` together.
 - New non-resource files the game reads go in the Android preset's `include_filter`; the iPhone
   build copies it.
+- After `sg/online-hardening` is joined too: in `online/account_screen.gd` the sign-in page
+  should open with `Share.web_page(url)` rather than `OS.shell_open(url)` (Apple expects sign-in
+  pages to open inside the app).
 - iPhone screen pictures: branch `sg/ios-screens`. A commit on `shared-garden` or `sg/ios` makes
   new ones.
 
 ## What remains, in order
 
-1. Merge Daily Garden and Replay (into `shared-garden`, then check the screens). The almanac reads
-   the streak from Save section `daily` (`streak`, `best`, `last_solved`): check it shows.
+1. Merge the pull requests for the added scope as they turn green, then check the screens.
 2. Join and test: every screen looked at, fixes, every "Done when" met.
 3. Finish the store package (`store/README.md`).
 
@@ -72,8 +78,14 @@ instead of "Test version").
 | Join and test | all | integration and screen-by-screen review | no known crash, every "Done when" met |
 | Store package | `store/` | icon, screenshots, description, privacy policy | ready for the owner to upload |
 
-Not in version 1: ranked ladder, matching with strangers, purchases, extra plants or boards, a
-desktop edition.
+Added to version 1 after this table was written, at the owner's request: much better graphics
+(keep the field-guide look), a release ready for Apple's App Store as well as Android, and
+multiplayer over the internet with accounts (Google and Apple sign-in) and finding a player by
+name. Done when: the iPhone build is made by CI, two signed-in players can find each other and
+finish a match, a player can delete their account in the app, and the privacy policy says what an
+account stores.
+
+Still not in version 1: ranked ladder, purchases, extra plants or boards, a desktop edition.
 
 ## The game
 
@@ -117,7 +129,8 @@ things to try are a 6x6 bed and three seasons, before new content.
 - Look: a printed field guide. A few flat inks on warm paper, bold plant shapes, shade as blue
   lines over the soil, dark and light pots to show who planted what. Calm and adult.
 - No ads, coins, pop-ups or waiting timers. Nothing interrupts a match.
-- One serif and one sans, one set of controls; no engine-default control on any screen.
+- One serif (EB Garamond) and one sans (Inter), one type scale (`art/type.gd`), one set of controls; no
+  engine-default control on any screen.
 - Every planting moves, makes a soft sound and vibrates briefly. Every tap answers at once.
 - The season turn is the signature moment: mint creeps, shade falls, plants bloom or droop.
 - Garden sounds only (soil, water, bees, a chime at the season turn). Music off by default.
@@ -127,6 +140,7 @@ things to try are a 6x6 bed and three seasons, before new content.
 
 ## Build and test
 
+- `tests/review/test_screens.gd` fails any screen that does not fit 390x750.
 - Godot 4.7.2. GitHub Actions (`.github/workflows/shared-garden.yml`) tests every push that touches
   `shared-garden/`, and builds the APK on the `shared-garden` branch.
 - APK: Actions tab, latest "Shared Garden" run on `shared-garden`, artifact `shared-garden-apk`
@@ -162,9 +176,11 @@ things to try are a 6x6 bed and three seasons, before new content.
 
 - Try the APK on their Android phone and say what feels wrong.
 - Friend matches online: put the server live (steps below).
+- Sign-in: create the Google and Apple developer credentials the sign-in pull request asks for
+  (accounts and their terms are the owner's).
+- iPhone: join the Apple Developer Program ($99 a year), then the steps in `ios/README.md`.
 - Publish on Google Play: developer account with identity check; new personal accounts need 12
   testers who stay in for 14 days before public release, then a review.
-- iPhone: Apple Developer Program ($99 a year) and the steps in `ios/README.md`.
 
 ## Leftovers
 

@@ -13,13 +13,19 @@ var toggles: Dictionary = {}  ## key -> CheckButton
 
 func _ready() -> void:
 	var column := Ui.page(self, Strings.t("shell.settings"))
-	var switches := Ui.card(column, 10)
+	var switches := VBoxContainer.new()
+	switches.add_theme_constant_override("separation", 10)
+	column.add_child(switches)
 	for key in TOGGLES:
 		if not toggles.is_empty():
 			switches.add_child(HSeparator.new())
 		toggles[key] = _toggle(switches, key)
 
-	var reading := Ui.card(column, 12)
+	Ui.gap(column, 8)
+	Ui.rule(column, true)
+	var reading := VBoxContainer.new()
+	reading.add_theme_constant_override("separation", 12)
+	column.add_child(reading)
 	Ui.label(reading, Strings.t("shell.no_colour"), &"Heading")
 	Ui.label(reading, Strings.t("shell.no_colour_note"), &"Caption")
 	_sample(reading, "shell.key_pots", func(on: Control):

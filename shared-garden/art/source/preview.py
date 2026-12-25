@@ -60,8 +60,8 @@ def cell(im, x, y, side, kind, owner=0, shaded=False, warn=False):
     if shaded:
         put(im, "shade", cx, cy, side)
     if kind in NAMES:
-        put(im, "pot_%d" % owner, cx, cy, side * 0.43 * POT_SPAN)
-        put(im, "%s_%d" % (kind, owner), cx, cy, side * 0.28 * PLANT_SPAN)
+        put(im, "pot_%d" % owner, cx, cy, side * 0.465 * POT_SPAN)
+        put(im, "%s_%d" % (kind, owner), cx, cy, side * 0.31 * PLANT_SPAN)
     if warn:
         put(im, "warning", x + side * 0.82, y + side * 0.18, side * 0.17 * 2.08)
 
@@ -70,7 +70,7 @@ def sheet():
     w, h = 1320, 900
     im = paper(w, h)
     d = ImageDraw.Draw(im)
-    d.text((40, 24), "Shared Garden: the pieces", font=font("Caladea-Bold.ttf", 44), fill=art.INK)
+    d.text((40, 24), "Shared Garden: the pieces", font=font("EBGaramond.ttf", 44), fill=art.INK)
     labels = ["Sunflower", "Mint", "Beehive", "Rose", "Fern", "Lettuce"]
     for i, (name, label) in enumerate(zip(NAMES, labels)):
         x = 40 + i * 212
@@ -91,8 +91,8 @@ def sheet():
         else:
             cell(im, x, 560, 180, kind)
         d.text((x + 90, 756), label, font=font("Inter-SemiBold.otf", 22), fill=art.INK, anchor="ma")
-    d.text((40, 806), "Headings are set in Caladea, everything else in Inter.",
-           font=font("Caladea-Regular.ttf", 30), fill=art.INK)
+    d.text((40, 806), "Titles and names are set in EB Garamond, controls in Inter.",
+           font=font("EBGaramond.ttf", 30), fill=art.INK)
     return im
 
 

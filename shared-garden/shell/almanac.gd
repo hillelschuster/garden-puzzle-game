@@ -13,9 +13,12 @@ func _ready() -> void:
 	var column := Ui.page(self, Strings.t("shell.almanac"))
 	stats = Stats.from_history(Save.finished_matches())
 
-	var ladder := Ui.card(column)
-	Ui.label(ladder, Strings.t("shell.neighbours_beaten",
+	Ui.label(column, Strings.t("shell.neighbours_beaten",
 		{"count": stats["beaten"].size(), "total": Neighbours.LADDER.size()}), &"Heading")
+	var ladder := VBoxContainer.new()
+	ladder.add_theme_constant_override("separation", 4)
+	column.add_child(ladder)
+	Ui.rule(ladder)
 	for id in Neighbours.LADDER:
 		var line: Dictionary = stats["neighbours"][id]
 		var row := HBoxContainer.new()
@@ -30,7 +33,11 @@ func _ready() -> void:
 		var score := Ui.label(row, Strings.t("shell.won_lost", line), &"Caption")
 		score.autowrap_mode = TextServer.AUTOWRAP_OFF
 
-	var others := Ui.card(column)
+	Ui.gap(column, 8)
+	var others := VBoxContainer.new()
+	others.add_theme_constant_override("separation", 6)
+	column.add_child(others)
+	Ui.rule(others)
 	_fact(others, "shell.against_friends", Strings.t("shell.won_lost", stats["friends"]))
 	_fact(others, "shell.on_one_phone", Strings.t("shell.matches", {"count": stats["same_phone"]}))
 	var today := Time.get_date_string_from_system()
@@ -45,12 +52,17 @@ func _ready() -> void:
 		Ui.label(column, Strings.t("shell.no_matches"), &"", true)
 		Ui.button(column, Strings.t("shell.play_neighbour"), func(): App.goto("new_match"), true)
 		return
-	Ui.label(column, Strings.t("shell.recent"), &"Heading")
+	Ui.gap(column, 8)
+	Ui.section(column, Strings.t("shell.recent"))
+	var recent := VBoxContainer.new()
+	recent.add_theme_constant_override("separation", 0)
+	column.add_child(recent)
 	for game in stats["recent"]:
 		var record: MatchRecord = game["record"]
-		recent_buttons.append(Ui.button(column, _line(game),
-			func(): App.goto("result", {"record": record})))
-		recent_buttons.back().autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var out := Ui.entry(recent, _line(game), func(): App.goto("result", {"record": record}))
+		out.add_theme_font_size_override("font_size", 17)
+		out.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		recent_buttons.append(out)
 
 
 func _fact(parent: Control, key: String, value: String) -> void:

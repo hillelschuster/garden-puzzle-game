@@ -40,7 +40,7 @@ func play(view: BoardView, report: SeasonReport) -> void:
 			landed += 1
 		_show(time)
 		await tree.process_frame
-		if not is_instance_valid(view) or not is_instance_valid(overlay):
+		if not is_inside_tree() or not is_instance_valid(view) or overlay != _overlay:
 			return  # the screen went away
 		time += minf(view.get_process_delta_time(), MAX_STEP)
 	if _skipped:

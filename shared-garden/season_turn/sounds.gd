@@ -7,10 +7,12 @@ const RATE := 22050
 
 static func build(event: StringName) -> AudioStreamWAV:
 	match event:
-		&"tap":
-			return _wav(_tone(0.05, 660.0, 660.0, 60.0), 0.25)
-		&"plant":  # a pat on the soil
-			return _wav(_mix(_noise(0.16, 0.12, 28.0, 1), _tone(0.14, 130.0, 80.0, 24.0)), 0.6)
+		&"tap":  # a small wooden tick
+			return _wav(_mix(_noise(0.045, 0.5, 190.0, 6), _tone(0.045, 1100.0, 820.0, 90.0), 0.7), 0.2)
+		&"plant":  # the pot meets the soil: a thump, the grit, and a drop of water
+			var pat := _mix(_tone(0.3, 140.0, 62.0, 22.0), _flutter(_noise(0.3, 0.3, 26.0, 1), 57.0), 0.9)
+			_add(pat, _tone(0.1, 480.0, 900.0, 34.0), 0.13, 0.22)
+			return _wav(pat, 0.62)
 		&"undo":
 			return _wav(_tone(0.11, 520.0, 320.0, 22.0), 0.3)
 		&"mint":  # leaves rustling as it creeps
@@ -29,8 +31,11 @@ static func build(event: StringName) -> AudioStreamWAV:
 			return _wav(_swell(_flutter(_buzz(0.55, 205.0), 27.0)), 0.18)
 		&"score":
 			return _wav(_tone(0.1, 880.0, 990.0, 35.0), 0.3)
-		&"season":
-			return _wav(_bell(1.1, 523.25), 0.5)
+		&"season":  # two struck notes, a fifth apart
+			var chime := _silence(1.4)
+			_add(chime, _bell(1.2, 392.0), 0.0)
+			_add(chime, _bell(1.2, 587.33), 0.17, 0.7)
+			return _wav(chime, 0.5)
 		&"win":
 			var up := _silence(1.5)
 			var notes: Array[float] = [523.25, 659.25, 783.99, 1046.5]
@@ -115,10 +120,11 @@ static func _mix(a: PackedFloat32Array, b: PackedFloat32Array, b_level: float = 
 	return a
 
 
-static func _add(into: PackedFloat32Array, part: PackedFloat32Array, at_seconds: float) -> void:
+static func _add(into: PackedFloat32Array, part: PackedFloat32Array, at_seconds: float,
+		level: float = 1.0) -> void:
 	var start := int(at_seconds * RATE)
 	for i in mini(part.size(), into.size() - start):
-		into[start + i] += part[i]
+		into[start + i] += part[i] * level
 
 
 ## 16-bit mono, the loudest sample at `level`, with the edges eased so nothing clicks.

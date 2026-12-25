@@ -24,8 +24,8 @@ static func draw_pond(ci: CanvasItem, rect: Rect2) -> void:
 	_stamp_rect(ci, "pond", rect)
 
 
-static func draw_shade(ci: CanvasItem, rect: Rect2) -> void:
-	_stamp_rect(ci, "shade", rect)
+static func draw_shade(ci: CanvasItem, rect: Rect2, strength: float = 1.0) -> void:
+	_stamp_rect(ci, "shade", rect, Color(1, 1, 1, strength))
 
 
 static func draw_pot(ci: CanvasItem, center: Vector2, radius: float, player: int) -> void:
@@ -75,10 +75,10 @@ static func _stamp(ci: CanvasItem, shape: String, center: Vector2, side: float) 
 	_stamp_rect(ci, shape, Rect2(center - Vector2(side, side) * 0.5, Vector2(side, side)))
 
 
-static func _stamp_rect(ci: CanvasItem, shape: String, rect: Rect2) -> void:
+static func _stamp_rect(ci: CanvasItem, shape: String, rect: Rect2, tint := Color.WHITE) -> void:
 	var scale := 1.0
 	if ci.is_inside_tree():
 		scale = ci.get_screen_transform().get_scale().abs().x
 	var wanted := maxf(rect.size.x, rect.size.y) * scale
 	var size := clampi(ceili(wanted / SIZE_STEP) * SIZE_STEP, SIZE_STEP * 2, MAX_SIZE)
-	ci.draw_texture_rect(texture(shape, size), rect, false)
+	ci.draw_texture_rect(texture(shape, size), rect, false, tint)

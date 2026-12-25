@@ -12,16 +12,23 @@
 	"plant_fern": "Fern",
 	"plant_lettuce": "Lettuce",
 
-	"seed_sunflower": "Sunflower: {points} a season. Shades the 4 plots beside it. Withers in another sunflower's shade.",
-	"seed_mint": "Mint: no points. Spreads each season and kills lettuce it touches.",
-	"seed_hive": "Hive: no points. Feeds roses up to {range} steps away.",
-	"seed_rose": "Rose: {points} a season. Needs a hive within {range} steps, and no shade.",
-	"seed_fern": "Fern: {points} a season. Needs shade.",
-	"seed_lettuce": "Lettuce: {points} a season. Withers beside mint.",
+
+	"about_sunflower": "{points} point a season. Shades the 4 plots beside it. Withers in another sunflower's shade.",
+	"about_mint": "No points. Spreads each season and kills lettuce it touches.",
+	"about_hive": "No points. Feeds roses up to {range} steps away.",
+	"about_rose": "{points} points a season. Needs a hive within {range} steps, and no shade.",
+	"about_fern": "{points} points a season. Needs shade.",
+	"about_lettuce": "{points} points a season. Withers beside mint.",
+
+	"season_0": "Spring",
+	"season_1": "Summer",
+	"season_2": "Autumn",
+	"season_3": "Winter",
+	"season_of": "Season {season} of {total}",
 
 	"your_seeds": "Your seeds",
 	"seeds_of": "Seeds: {name}",
-	"legend": "! would wither if the season ended now. Blue lines are shade.",
+	"legend": "! would wither now. Blue lines are shade.",
 
 	"choose_plot": "Tap a plot to plant the {plant}",
 	"confirm": "Plant the {plant}",
@@ -56,7 +63,7 @@
 	"cell_safe": "{plant} ({name}) is safe for now.",
 
 	"year_ends": "The fourth season ends",
-	"head_start": "{planted} + {bonus} head start",
+	"head_start_row": "Head start",
 	"win_you": "You win the bed",
 	"win_pots": "{name} win the bed",
 	"win_other": "{name} wins the bed",

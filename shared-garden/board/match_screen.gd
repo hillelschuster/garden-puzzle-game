@@ -3,12 +3,16 @@ extends Control
 ## plots and every plant that would wither if the season ended now carries a warning.
 ## open() takes {"record": MatchRecord} or {"seats": [seat, seat]}.
 
+const EntryPanel := preload("res://board/entry_panel.gd")
 const SKIP_PAUSE := 1.2
 
 var controller: MatchController
 var view: BoardView
 var header: MatchHeader
 var info: Label
+var entry: EntryPanel
+var legend: Label
+var home_button: Button
 var seeds_title: Label
 var cards: Array[SeedCard] = []
 var primary: Button
@@ -21,6 +25,7 @@ var _inspected := -1                 ## plot the person tapped to ask about
 var _last := -1                      ## plot of the latest planting
 var _input_player := -1              ## the person now choosing (-1 = nobody)
 var _note := ""                      ## what the last season turn did
+var _recorded := false               ## this finished match is in the history already
 var _animator: SeasonAnimator
 
 
@@ -33,7 +38,7 @@ func open(params: Dictionary) -> void:
 	controller = MatchController.new()
 	add_child(controller)
 	controller.turn_started.connect(_on_turn_started)
-	controller.planted.connect(func(_player, _move): Save.keep_unfinished(controller.record))
+	controller.planted.connect(func(_player, _move): _write_down())
 	controller.match_ended.connect(_on_match_ended)
 	if not controller.start(record, self):
 		info.text = Strings.t("board.seat_unavailable")
@@ -65,6 +70,10 @@ func present_planting(player: int, move: int, state: GardenState) -> void:
 	_shown = state.clone()
 	_last = -1 if move == Garden.SKIP else Garden.move_cell(move, _shown.config.cell_count())
 	_refresh()
+	view.drop(_last)
+	var seat: Dictionary = controller.record.seats[player]
+	if move != Garden.SKIP and seat.get("type", "human") != "human":
+		Feedback.play(&"plant")  # a rival's pot is heard too
 	if move == Garden.SKIP:
 		primary.text = Strings.t("board.passes", {"name": BoardText.seat_name(controller.record.seats, player)})
 		await _pause(SKIP_PAUSE)
@@ -80,12 +89,16 @@ func present_season(report: SeasonReport) -> void:
 	for p in 2:
 		header.score[p] = report.score_before[p]
 	header.queue_redraw()
+	entry.show_plant(Garden.EMPTY)
 	info.text = Strings.t("board.turning", {"season": report.season + 1})
+	legend.visible = false
 	primary.text = Strings.t("board.skip")
 	primary.disabled = false
 	undo_button.visible = false
 	_animator = SeasonAnimator.new()
-	_animator.show_tally = false
+	# On a short phone there is no gap over the bed, so the turn's strip lies over the header:
+	# then it must show the scores itself.
+	_animator.show_tally = view.cell_rect(0).position.y < 26.0
 	add_child(_animator)
 	_animator.score_landed.connect(_on_score_landed)
 	await _animator.play(view, report)
@@ -120,8 +133,11 @@ func _on_cell_tapped(cell: int) -> void:
 		_pending = cell
 		_inspected = -1
 		Feedback.play(&"tap")
-	else:
-		_inspected = cell
+		_note = ""
+		_refresh()
+		view.drop(cell)
+		return
+	_inspected = cell
 	_note = ""
 	_refresh()
 
@@ -168,9 +184,24 @@ func _on_score_landed(player: int, points: int) -> void:
 
 
 func _on_match_ended(winner: int) -> void:
+	_record_result(winner)
+	App.goto("result", {"record": controller.record})
+
+
+## Saves the match the moment a planting is made, not when its animation is over: the person
+## may leave, or the phone may close the app, while the last season is still turning.
+func _write_down() -> void:
+	Save.keep_unfinished(controller.record)  # first: only the match as kept can be forgotten
+	if controller.state.is_over():
+		_record_result(controller.state.winner())
+
+
+func _record_result(winner: int) -> void:
+	if _recorded:
+		return
+	_recorded = true
 	Save.add_finished_match(controller.record, winner)
 	Save.forget_unfinished(controller.record)
-	App.goto("result", {"record": controller.record})
 
 
 ## A wait that ends with the screen: the timer is a child, so leaving drops it.
@@ -247,7 +278,9 @@ func _refresh() -> void:
 		header.names[p] = BoardText.seat_name(seats, p)
 		header.score[p] = _shown.score[p]
 	var season := mini(_shown.season, config.seasons - 1)
-	header.title = Strings.t("board.season", {"season": season + 1, "total": config.seasons})
+	header.season = season
+	header.title = Strings.t("board.season_%d" % (season % 4))
+	header.note = Strings.t("board.season_of", {"season": season + 1, "total": config.seasons})
 	var turns: Array[int] = []
 	for i in config.plantings_per_season():
 		turns.append(_shown.player_at(season, i))
@@ -273,7 +306,16 @@ func _refresh() -> void:
 	elif over:
 		info.text = Strings.t("board.over")
 	else:
-		info.text = BoardText.seed_line(_selected, config)
+		info.text = BoardText.about_line(_selected, config)
+
+	var subject := Garden.EMPTY
+	if _inspected >= 0:
+		subject = int(board.kind[_inspected])
+	elif _pending >= 0 or (_note == "" and not over):
+		subject = _selected
+	entry.show_plant(subject)
+	# The key is only needed while there is a warning or shade on the bed to read.
+	legend.visible = not warnings.is_empty() or board.shaded_cells().has(1)
 
 	undo_button.visible = can_plant() and _pending >= 0
 	var args := {"plant": BoardText.plant_name(_selected).to_lower()}
@@ -294,7 +336,7 @@ func _build() -> void:
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	box.offset_left = 8
 	box.offset_right = -8
-	box.offset_top = 6
+	box.offset_top = 4
 	box.offset_bottom = -8
 	box.add_theme_constant_override("separation", 8)
 	add_child(box)
@@ -303,32 +345,34 @@ func _build() -> void:
 	box.add_child(header)
 
 	view = BoardView.new()
-	view.custom_minimum_size = Vector2(320, 320)
+	view.custom_minimum_size = Vector2(288, 288)  # it grows; this is for short phones
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	view.cell_tapped.connect(_on_cell_tapped)
 	box.add_child(view)
 
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", BoardUi.card())
-	panel.custom_minimum_size.y = 82
-	box.add_child(panel)
-	var lines := VBoxContainer.new()
-	lines.alignment = BoxContainer.ALIGNMENT_CENTER
-	panel.add_child(lines)
-	info = Label.new()
-	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info.add_theme_font_size_override("font_size", 14)
-	lines.add_child(info)
-	var legend := Label.new()
+	entry = EntryPanel.new()
+	info = entry.body
+	legend = entry.note
 	legend.text = Strings.t("board.legend")
-	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	legend.add_theme_font_size_override("font_size", 12)
-	legend.add_theme_color_override("font_color", Palette.MUTED)
-	lines.add_child(legend)
+	legend.visible = false
+	box.add_child(entry)
 
+	var titles := HBoxContainer.new()
+	box.add_child(titles)
 	seeds_title = Label.new()
-	seeds_title.add_theme_font_size_override("font_size", 15)
-	box.add_child(seeds_title)
+	seeds_title.theme_type_variation = &"Heading"
+	seeds_title.add_theme_font_size_override("font_size", 17)
+	seeds_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	seeds_title.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	titles.add_child(seeds_title)
+	# The way out on a phone with no Back button; an unfinished match is kept.
+	home_button = Button.new()
+	home_button.text = Strings.t("common.home")
+	BoardUi.word(home_button)
+	home_button.pressed.connect(func():
+		Feedback.play(&"tap")
+		App.goto("home"))
+	titles.add_child(home_button)
 
 	var tray := HBoxContainer.new()
 	tray.add_theme_constant_override("separation", 5)

@@ -19,22 +19,26 @@ var they_first: CheckBox
 func _ready() -> void:
 	var column := Ui.page(self, Strings.t("shell.ladder_title"))
 
-	var turn := Ui.card(column, 2)
-	Ui.label(turn, Strings.t("shell.who_first"), &"Heading")
+	Ui.section(column, Strings.t("shell.who_first"))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
-	turn.add_child(row)
+	column.add_child(row)
 	var group := ButtonGroup.new()
 	you_first = _choice(row, "shell.you_first", group)
 	they_first = _choice(row, "shell.they_first", group)
 	var mine: bool = Save.get_value("shell", "you_first", true)
 	(you_first if mine else they_first).set_pressed_no_signal(true)
 	you_first.toggled.connect(func(on): Save.set_value("shell", "you_first", on))
-	Ui.label(turn, Strings.t("shell.first_rule"), &"Caption")
+	Ui.label(column, Strings.t("shell.first_rule"), &"Caption")
+	Ui.gap(column, 8)
 
+	var ladder := VBoxContainer.new()
+	ladder.add_theme_constant_override("separation", 0)
+	column.add_child(ladder)
+	Ui.rule(ladder)
 	var beaten: Array = Stats.from_history(Save.finished_matches())["beaten"]
 	for id in Neighbours.LADDER:
-		cards[id] = _neighbour(column, id, id in beaten)
+		cards[id] = _neighbour(ladder, id, id in beaten)
 
 
 func seats_against(id: String) -> Array:
@@ -58,13 +62,14 @@ func _choice(parent: Control, key: String, group: ButtonGroup) -> CheckBox:
 ## A button as tall as its two lines: plant, name and style, and a tick once beaten.
 func _neighbour(column: Control, id: String, beaten: bool) -> Button:
 	var card := Ui.button(column, "", func(): App.goto("match", {"seats": seats_against(id)}))
+	card.theme_type_variation = &"EntryButton"
 	card.name = id
-	card.custom_minimum_size.y = 92
+	card.custom_minimum_size.y = 88
 	var row := HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 12
-	row.offset_right = -12
-	row.add_theme_constant_override("separation", 10)
+	row.offset_left = 4
+	row.offset_right = -4
+	row.add_theme_constant_override("separation", 14)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(row)
 
