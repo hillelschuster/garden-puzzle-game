@@ -28,7 +28,7 @@ and who owns which folder).
 | Shell (home, ladder, almanac, settings, one-file translation) | `shared-garden` (PR #7) | Joined |
 | Daily Garden (365 checked puzzles, streak, share card) | `shared-garden` (PR #9) | Joined; nobody has judged how hard the puzzles are |
 | Replay (step through, season clip, share sheet) | `shared-garden` (PR #8) | Joined; share sheet seen on an emulator only |
-| Graphics polish (field-guide look, heavier season turn and planting sound) | `shared-garden` (PRs #13, #14) | Joined; sounds never listened to |
+| Graphics polish (field-guide look, heavier season turn and planting sound) | `shared-garden` (PRs #13, #14, #19: painted icons and light effects) | Joined; sounds never listened to, effects only seen as stills |
 | Bug hunt (saving, Back, small phones, neighbours, whole-match tests) | `shared-garden` (PRs #10, #11, #15 to #18) | Joined |
 | Online hardening: offline states, limits, rematch and resign, "your turn" notice (Android), optional Google and Apple sign-in, names, search, invites, block, report, delete | branch `sg/online-hardening` | Pull request; sign-in off until the owner sets it up (`server/DEPLOY.md`) |
 | Added to the scope: iPhone and App Store | its own `sg/*` branch and pull request | Being built elsewhere; join when green. A missing branch means build it |

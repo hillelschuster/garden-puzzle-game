@@ -88,6 +88,43 @@ func test_a_solved_daily_puzzle_shows_in_the_almanac() -> void:
 	host.queue_free()
 
 
+## A button clips its words without any sign, so measure them: on every screen, and on the last
+## step of the replay, where the longest one shows.
+func test_no_button_cuts_off_its_words() -> void:
+	var host := Control.new()
+	host.size = Vector2(390, 844)
+	add_child(host)
+	App.host = host
+	App.current = ""
+	App.current_screen = null
+	var record := MatchRecord.new()
+	for i in 24:
+		record.moves.append(record.state_at().legal_moves()[0])
+	for screen in Screens.PATHS:
+		var params := {}
+		if screen == "result" or screen == "replay":
+			params = {"record": record}
+		App.goto(screen, params)
+		await _frames(3)
+		if screen == "replay":
+			App.current_screen.show_step(App.current_screen.steps.size() - 1)
+			await _frames(2)
+		for button: Button in App.current_screen.find_children("*", "Button", true, false):
+			if not button.is_visible_in_tree() or not button.clip_text or button.text.is_empty():
+				continue
+			var need := button.get_theme_font("font").get_string_size(button.text,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, button.get_theme_font_size("font_size")).x
+			need += button.get_theme_stylebox("normal").get_minimum_size().x
+			if button.icon != null:
+				need += button.icon.get_width() + button.get_theme_constant("h_separation")
+			check(need <= button.size.x + 1.0,
+				"%s: \"%s\" needs %.0f and has %.0f" % [screen, button.text, need, button.size.x])
+	App.host = null
+	App.current = ""
+	App.current_screen = null
+	host.queue_free()
+
+
 func _frames(count: int) -> void:
 	for i in count:
 		await get_tree().process_frame
