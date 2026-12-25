@@ -86,8 +86,8 @@ func _draw_bed(breath: float) -> void:
 		_draw_shade(lit)
 	for c in reach:
 		var r := view.cell_rect(c)
-		_round(r, Color(GOLD, 0.16), true, 0.0)
-		_round(r.grow(-1.0), Color(GOLD, 0.70), false, maxf(1.5, r.size.x * 0.03))
+		_round(r, Color(GOLD, 0.13), true, 0.0)
+		_round(r.grow(-1.0), Color(GOLD, 0.42), false, maxf(1.0, r.size.x * 0.025))
 	if target >= 0:
 		_draw_target(view.cell_rect(target), breath)
 
@@ -122,16 +122,18 @@ func _draw_target(plot: Rect2, breath: float) -> void:
 	var c := plot.get_center()
 	var w := plot.size.x
 	var shown := maxf(_ease(_dim), 0.35)
-	BedArt.draw_glow(self, c, w * (1.05 + 0.12 * breath), Color(GOLD, (0.30 + 0.18 * breath) * shown))
-	BedArt.draw_glow(self, c + Vector2(-w * 0.12, -w * 0.14), w * 0.55,
-		Color(CREAM, (0.30 + 0.12 * breath) * shown))
-	var rim := maxf(2.0, w * 0.05)
-	_round(plot.grow(rim * (1.4 + 0.5 * breath)), Color(GOLD, 0.22 + 0.12 * breath), false, rim * 2.2)
-	_round(plot.grow(rim * 0.3), Color(GOLD, 0.95), false, rim)
-	_round(plot.grow(-rim * 0.6), Color(CREAM, 0.55 + 0.25 * breath), false, maxf(1.0, rim * 0.4))
+	# Light spilling onto the soil round the plot, and pooled warm in it.
+	BedArt.draw_glow(self, c, w * (1.30 + 0.15 * breath), Color(GOLD, (0.42 + 0.20 * breath) * shown))
+	_round(plot, Color(GOLD, (0.20 + 0.10 * breath) * shown), true, 0.0)
+	BedArt.draw_glow(self, c + Vector2(-w * 0.10, -w * 0.12), w * 0.62,
+		Color(CREAM, (0.50 + 0.15 * breath) * shown))
+	var rim := maxf(2.0, w * 0.06)
+	_round(plot.grow(rim * (1.5 + 0.6 * breath)), Color(GOLD, 0.26 + 0.14 * breath), false, rim * 2.4)
+	_round(plot.grow(rim * 0.3), Color(1.0, 0.84, 0.36), false, rim)
+	_round(plot.grow(-rim * 0.5), Color(CREAM, 0.60 + 0.25 * breath), false, maxf(1.0, rim * 0.45))
 	# A small spark on the upper right corner, catching the light.
 	var corner := plot.position + Vector2(plot.size.x - w * 0.06, w * 0.06)
-	Shine.spark(self, corner, w * (0.26 + 0.12 * breath), Color(1, 1, 1, 0.85))
+	Shine.spark(self, corner, w * (0.30 + 0.14 * breath), Color(1, 1, 1, 0.9))
 
 
 ## Behind a button: a rim of gold and light spilling softly round it.

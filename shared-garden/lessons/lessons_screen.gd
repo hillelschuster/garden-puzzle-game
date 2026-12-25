@@ -367,7 +367,7 @@ func _draw_progress(on: Control) -> void:
 		box.set_corner_radius_all(3)
 		box.anti_aliasing = true
 		if now:
-			BedArt.draw_glow(on, r.get_center(), 16.0, Color(1.0, 0.80, 0.30, 0.55))
+			BedArt.draw_glow(on, r.get_center(), 14.0, Color(1.0, 0.80, 0.30, 0.35))
 			box.bg_color = Palette.SUN.lightened(0.05)
 		elif i < step:
 			box.bg_color = Palette.HONEY
