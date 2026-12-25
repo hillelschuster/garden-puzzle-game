@@ -3,6 +3,8 @@ name: Shared Garden
 # Tests run on every branch that touches the game. The APK is built on the shared-garden branch.
 # In a commit message: [screens] takes pictures of the screens on any branch,
 # [smoke] also opens the app on an Android emulator.
+# The shared-garden branch also puts its screen pictures on the branch sg/screens, so they can be
+# looked at with a plain git fetch.
 on:
   push:
     paths:
@@ -82,3 +84,32 @@ jobs:
             shared-garden/build/smoke.png
             shared-garden/build/logcat.txt
           retention-days: 2
+
+  screens:
+    needs: [test, apk]
+    if: github.ref == 'refs/heads/shared-garden'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # Only this job may write, and it runs nothing from the repository.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: screens
+          path: pics
+      - uses: actions/download-artifact@v7
+        continue-on-error: true
+        with:
+          name: smoke
+          path: pics/smoke
+      - name: Put the pictures on sg/screens
+        working-directory: pics
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          rm -f smoke/logcat.txt
+          git init -q -b sg/screens
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screen pictures of $GITHUB_SHA"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" sg/screens

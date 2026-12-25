@@ -33,6 +33,7 @@ func open(params: Dictionary) -> void:
 	controller = MatchController.new()
 	add_child(controller)
 	controller.turn_started.connect(_on_turn_started)
+	controller.planted.connect(func(_player, _move): Save.keep_unfinished(controller.record))
 	controller.match_ended.connect(_on_match_ended)
 	if not controller.start(record, self):
 		info.text = Strings.t("board.seat_unavailable")
@@ -84,6 +85,7 @@ func present_season(report: SeasonReport) -> void:
 	primary.disabled = false
 	undo_button.visible = false
 	_animator = SeasonAnimator.new()
+	_animator.show_tally = false
 	add_child(_animator)
 	_animator.score_landed.connect(_on_score_landed)
 	await _animator.play(view, report)
@@ -167,6 +169,7 @@ func _on_score_landed(player: int, points: int) -> void:
 
 func _on_match_ended(winner: int) -> void:
 	Save.add_finished_match(controller.record, winner)
+	Save.forget_unfinished(controller.record)
 	App.goto("result", {"record": controller.record})
 
 

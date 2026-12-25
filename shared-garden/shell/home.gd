@@ -15,6 +15,9 @@ func _ready() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 34)
 	box.add_child(title)
+	var kept := Save.unfinished_match()
+	if kept != null:
+		_button(box, "shell.continue_match", func(): App.goto("match", {"record": kept}))
 	_button(box, "shell.play_neighbour", func(): App.goto("match", {"seats": [{"type": "human"}, {"type": "bot", "id": "beginner"}]}))
 	_button(box, "shell.play_same_phone", func(): App.goto("match", {"seats": [{"type": "human"}, {"type": "human"}]}))
 	for screen in ["daily", "new_match", "friends", "lessons", "almanac", "settings"]:

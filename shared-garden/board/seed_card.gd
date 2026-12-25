@@ -29,7 +29,7 @@ func set_seed(p_count: int, p_selected: bool) -> void:
 
 
 func _draw() -> void:
-	PlantArt.draw_plant(self, plant, Vector2(size.x * 0.5, 36.0), 17.0)
+	PlantArt.draw_plant(self, plant, Vector2(size.x * 0.5, 36.0), 17.0, 1)
 	var font := get_theme_default_font()
 	draw_string(font, Vector2(0, size.y - 11.0), BoardText.plant_name(plant),
 		HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, Palette.INK)
