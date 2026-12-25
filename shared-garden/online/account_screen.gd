@@ -108,10 +108,12 @@ func _build_profile() -> void:
 
 	var findable := Ui.card(_body, 0)
 	var row := Look.headed(findable, "search")
+	var words := Ui.label(row, Strings.t("account.findable"))
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var find := CheckButton.new()
-	find.text = Strings.t("account.findable")
+	find.tooltip_text = Strings.t("account.findable")
 	find.mouse_filter = Control.MOUSE_FILTER_PASS
-	find.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	find.button_pressed = bool(me.get("findable", true))
 	find.toggled.connect(func(on: bool): _client.run(OnlineAccount.set_findable.bind(on), _on_done.bind("")))
 	row.add_child(find)
@@ -125,6 +127,7 @@ func _build_profile() -> void:
 			var unblock := Ui.button(list, Strings.t("account.unblock", {"name": label}), func():
 				_client.run(OnlineAccount.unblock.bind(str(one["id"])), _on_done.bind("")))
 			Icons.on_button(unblock, "close", 16)
+			Look.center_icon(unblock)
 			unblock.add_theme_font_size_override("font_size", 15)
 			unblock.custom_minimum_size.y = 46
 
@@ -132,6 +135,7 @@ func _build_profile() -> void:
 	var out := Ui.button(leave, Strings.t("account.sign_out"), func():
 		_client.run(OnlineAccount.sign_out, _on_signed_out))
 	Icons.on_button(out, "back", 20)
+	Look.center_icon(out)
 	var delete := Ui.button(leave, Strings.t("account.delete_confirm" if _confirm_delete else "account.delete"), _on_delete)
 	Look.quiet(delete, true)
 	delete.add_theme_font_size_override("font_size", 15)

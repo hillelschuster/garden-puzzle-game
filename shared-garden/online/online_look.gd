@@ -113,3 +113,32 @@ static func empty_card(parent: Control, icon: String, text: String) -> VBoxConta
 	words.theme_type_variation = &"Note"
 	card.add_child(words)
 	return card
+
+
+## Keeps a wide button's painted icon beside its words, the two centred together (a button
+## otherwise pins its icon to the left edge, far from the words). Call again when the words
+## change.
+static func center_icon(button: Button) -> void:
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	if not button.has_meta(&"centred"):
+		button.set_meta(&"centred", true)
+		button.resized.connect(_fit_icon.bind(button))
+	_fit_icon.call_deferred(button)
+
+
+static func _fit_icon(button: Button) -> void:
+	if not is_instance_valid(button) or button.size.x <= 0.0:
+		return
+	var font := button.get_theme_font("font")
+	var font_size := button.get_theme_font_size("font_size")
+	var group := font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	if button.icon != null:
+		group += button.icon.get_width() + button.get_theme_constant("h_separation")
+	var side := floorf(maxf(12.0, (button.size.x - group) * 0.5))
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var box: StyleBox = button.get_theme_stylebox(state)
+		if box == null or is_equal_approx(box.content_margin_left, side):
+			continue
+		box = box.duplicate()
+		box.content_margin_left = side
+		button.add_theme_stylebox_override(state, box)

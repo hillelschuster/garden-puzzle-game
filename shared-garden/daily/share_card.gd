@@ -5,7 +5,7 @@ extends Control
 
 const Art := preload("res://daily/daily_art.gd")
 const MOST_TILES := 6
-const TILE := 40.0
+const TILE := 42.0
 
 var number := 1
 var tries := 1
@@ -13,7 +13,7 @@ var streak := 1
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(0, 138)
+	custom_minimum_size = Vector2(0, 144)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	resized.connect(queue_redraw)
 
@@ -72,14 +72,14 @@ func _draw() -> void:
 			PlantArt.draw_plant(self, Garden.ROSE, rect.get_center(), TILE * 0.275, 0)
 			Shine.spark(self, rect.position + Vector2(TILE - 2.0, 3.0), 13.0, Shine.GOLD)
 
-	draw_string(font, Vector2(0, 106), Strings.t("daily.on_try", {"tries": tries}),
+	draw_string(font, Vector2(0, 108), Strings.t("daily.on_try", {"tries": tries}),
 		HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Palette.INK)
-	# The streak, with its flame.
+	# The streak, beside its badge: a flame in a gilt-edged medallion.
 	var line := streak_line()
 	var wide := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	var left := (size.x - wide - 18.0) * 0.5
-	Art.draw_flame(self, Vector2(left + 6.0, 127.0), 15.0)
-	draw_string(font, Vector2(left + 18.0, 125), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.MUTED)
+	var left := (size.x - wide - 26.0) * 0.5
+	Art.draw_badge(self, Vector2(left + 9.0, 124.0), 9.5)
+	draw_string(font, Vector2(left + 26.0, 129), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK)
 
 
 func _paper() -> StyleBoxFlat:

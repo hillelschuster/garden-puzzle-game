@@ -33,9 +33,11 @@ func _ready() -> void:
 		Ui.gap(empty, 2)
 		var same := Ui.button(empty, Strings.t("shell.play_same_phone"),
 			func(): App.goto("match", {"seats": [{"type": "human"}, {"type": "human"}]}), true)
-		Icons.on_button(same, "pots", 24, true)
+		Icons.on_button(same, "pots", 26)
+		Look.center_icon(same)
 		var computer := Ui.button(empty, Strings.t("shell.play_neighbour"), func(): App.goto("new_match"))
-		Icons.on_button(computer, "hat", 24)
+		Icons.on_button(computer, "hat", 26)
+		Look.center_icon(computer)
 		return
 	_notice.hide()  # shown when there is something to say
 	_offline = _label(box, Strings.t("online.offline_banner"))
@@ -48,9 +50,7 @@ func _ready() -> void:
 	var invite := Ui.card(box, 12)
 	_lead(Look.headed(invite, "share"), Strings.t("online.invite_note"))
 	_invite = _button(invite, Strings.t("online.invite"), _on_invite)
-	_invite.theme_type_variation = &"PrimaryButton"
 	_invite.custom_minimum_size.y = 52
-	Icons.on_button(_invite, "share", 22, true)
 
 	var join := Ui.card(box, 12)
 	_lead(Look.headed(join, "letter"), Strings.t("online.have_code"))
@@ -71,10 +71,10 @@ func _ready() -> void:
 	if TurnNotice.supported():
 		var notices := Ui.card(box, 4)
 		var head := Look.headed(notices, "bell")
+		_lead(head, Strings.t("online.notify"))
 		var notify := CheckButton.new()
-		notify.text = Strings.t("online.notify")
 		notify.mouse_filter = Control.MOUSE_FILTER_PASS
-		notify.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		notify.tooltip_text = Strings.t("online.notify")
 		notify.button_pressed = TurnNotice.enabled()
 		notify.toggled.connect(TurnNotice.set_enabled)
 		head.add_child(notify)
@@ -148,6 +148,13 @@ func _rebuild() -> void:
 		none.theme_type_variation = &"Note"
 	for code in codes:
 		_add_match(code, all[code])
+	# One filled button leads: Invite, unless an invite or a turn already waits for this gardener.
+	var waiting := not OnlineAccount.invites().is_empty()
+	for code in codes:
+		waiting = waiting or (str(all[code]["view"]["status"]) == "playing" and OnlineClient.needs_you(code) == "turn")
+	_invite.theme_type_variation = &"" if waiting else &"PrimaryButton"
+	Icons.on_button(_invite, "share", 22, not waiting)
+	Look.center_icon(_invite)
 
 
 ## 0 waits for this gardener, then playing, waiting to be joined, finished, gone.
@@ -188,8 +195,7 @@ func _build_who() -> void:
 	elif not OnlineAccount.providers().is_empty():
 		var card := Ui.card(_who, 12)
 		_lead(Look.headed(card, "person"), Strings.t("online.sign_in_note"))
-		var sign_in := _button(card, Strings.t("online.sign_in"), func(): App.goto("account"))
-		Icons.on_button(sign_in, "person", 22)
+		_button(card, Strings.t("online.sign_in"), func(): App.goto("account"))
 
 
 func _build_invites() -> void:
@@ -246,7 +252,7 @@ func _add_match(code: String, saved: Dictionary) -> void:
 				_main(row, Strings.t("online.result"), _open_match.bind(code), "laurel")
 			if not view["you_rematch"]:
 				var again := "online.accept_rematch" if view["friend_rematch"] else "online.rematch"
-				_main(row, Strings.t(again), _on_rematch.bind(code), "again", bool(view["friend_rematch"]))
+				_main(row, Strings.t(again), _on_rematch.bind(code), "again")
 			Look.quiet(_button(aside, Strings.t("online.remove"), _client.forget.bind(code)))
 	# A named gardener can be reported or blocked from the match.
 	if friend != "" and OnlineAccount.signed_in():
@@ -285,6 +291,7 @@ func _main(row: Control, text: String, action: Callable, icon: String, filled :=
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	Look.compact(button)
 	Icons.on_button(button, icon, 20, filled)
+	Look.center_icon(button)
 	return button
 
 

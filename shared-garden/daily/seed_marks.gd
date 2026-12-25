@@ -4,8 +4,8 @@ extends Control
 ## solved all three pots stand in warm light.
 
 const Art := preload("res://daily/daily_art.gd")
-const STEP := 27.0
-const RADIUS := 9.5
+const STEP := 31.0
+const RADIUS := 11.0
 
 var count := 3
 var planted: Array[int] = []    ## the plant of each planting made so far

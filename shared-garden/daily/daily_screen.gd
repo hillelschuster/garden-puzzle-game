@@ -15,6 +15,7 @@ const BedKey := preload("res://board/bed_key.gd")
 const SeedMarks := preload("res://daily/seed_marks.gd")
 const SunWash := preload("res://daily/sun_wash.gd")
 const Art := preload("res://daily/daily_art.gd")
+const Look := preload("res://online/online_look.gd")
 
 var day := 0
 var number := 1
@@ -340,10 +341,12 @@ func _refresh() -> void:
 		primary.disabled = false
 		primary.text = Strings.t("daily.share" if is_solved() else "daily.retry")
 		Icons.on_button(primary, "share" if is_solved() else "again", 22, true)
+		Look.center_icon(primary)
 	else:
 		primary.disabled = placed.size() < Puzzle.PLANTINGS
 		primary.text = Strings.t("daily.end_year")
 		primary.icon = null
+		Look.center_icon(primary)
 
 
 func _build() -> void:

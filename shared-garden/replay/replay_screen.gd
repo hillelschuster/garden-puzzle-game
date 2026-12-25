@@ -6,6 +6,7 @@ const Steps := preload("res://replay/replay_steps.gd")
 const Strip := preload("res://replay/replay_strip.gd")
 const Clip := preload("res://replay/season_clip.gd")
 const Looks := preload("res://rewards/looks.gd")
+const Look := preload("res://online/online_look.gd")
 const PLAY_PAUSE := 0.6   ## seconds between plantings while playing
 const CLIP_PATH := "user://clips/shared-garden.gif"
 
@@ -362,6 +363,8 @@ func _build() -> void:
 	share_button = _button(bottom, "replay.share", share_clip)
 	BoardUi.primary(share_button)
 	Icons.on_button(share_button, "share", 22, true)
+	Look.center_icon(share_button)
+	Look.center_icon(back)
 
 
 ## A round button holding only a painted mark; its name is kept for screen readers.
@@ -374,6 +377,10 @@ func _round(parent: Control, key: String, mark: String, action: Callable) -> But
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.expand_icon = false
 	_dress(button, 24)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		var box := button.get_theme_stylebox(state)
+		box.content_margin_left = 0
+		box.content_margin_right = 0
 	button.pressed.connect(action)
 	parent.add_child(button)
 	return button
@@ -382,7 +389,7 @@ func _round(parent: Control, key: String, mark: String, action: Callable) -> But
 ## The middle button of the player: a wide cream pill.
 func _pill(button: Button) -> void:
 	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	button.custom_minimum_size = Vector2(150, 48)
+	button.custom_minimum_size = Vector2(136, 48)
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.add_theme_font_size_override("font_size", 16)
 	button.add_theme_constant_override("h_separation", 10)
@@ -398,8 +405,8 @@ func _dress(button: Button, corner: int) -> void:
 		box.border_color = Palette.LINE.darkened(0.08)
 		box.set_border_width_all(1)
 		box.set_corner_radius_all(corner)
-		box.content_margin_left = 14
-		box.content_margin_right = 18
+		box.content_margin_left = 16
+		box.content_margin_right = 22
 		box.anti_aliasing = true
 		box.shadow_color = UiTheme.SHADOW
 		box.shadow_size = 5
