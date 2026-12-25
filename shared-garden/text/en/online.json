@@ -88,7 +88,7 @@
 	"error_wrong_code": "Wrong number. Check your browser.",
 	"error_not_offered": "That sign-in isn't available yet.",
 	"error_banned": "This account can't be used.",
-	"error_bad_name": "Use 3 to 16 letters or numbers.",
+	"error_bad_name": "Use 3 to 16 letters or numbers. Spaces are fine.",
 	"error_rude_name": "That name isn't allowed. Try another.",
 	"error_name_taken": "That name is taken.",
 	"error_no_name": "Choose your player name first.",

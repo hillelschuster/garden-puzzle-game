@@ -9,31 +9,31 @@ Shared Garden has no ads and no analytics, and does not ask for your email, real
 
 ## What stays on your phone
 
-Your settings, lesson progress, puzzle streak, match history and unfinished match are stored only on your phone. Uninstalling the app deletes them.
+Your settings, tutorial progress, stars, puzzle streak, game history and unfinished game are stored only on your phone. Uninstalling the app deletes them.
 
 ## What you choose to share
 
 When you share a result or a clip, the app hands it to your phone's share sheet. It goes only where you send it.
 
-## Friend matches
+## Online games
 
-If you play a friend online, the app sends our match server a random key your phone makes for that match (the server keeps only a hash of it), the match code, your plantings, and whether someone resigned or asked for a rematch. A code nobody joins is deleted after 14 days, and a match nobody touches for 60 days.
+If you play a friend online, the app sends our game server a random key your phone makes for that game (the server keeps only a hash of it), the game code, your moves, and whether someone gave up or asked for a rematch. A code nobody joins is deleted after 14 days, and a game nobody touches for 60 days.
 
 ## Accounts, only if you sign in
 
-You can sign in with Google or Apple to be found by a name. We ask them only to confirm who you are. The server keeps a hash of the account number they give us, the gardener name you choose, the players you blocked or reported, and invites not yet answered (deleted after 14 days). With Apple it may also keep a token used only to disconnect Apple when you delete your account. Other players see your gardener name and nothing else.
+You can sign in with Google or Apple to be found by a name. We ask them only to confirm who you are. The server keeps a hash of the account number they give us, the player name you choose, the players you blocked or reported, and invites not yet answered (deleted after 14 days). With Apple it may also keep a token used only to disconnect Apple when you delete your account. Other players see your player name and nothing else.
 
 ## Deleting your account
 
-In the app, open Your gardener and choose Delete account. This removes your name, sign-ins, invites, blocks and reports at once. If an account was banned for abuse, we keep the hash of its account number so it stays banned.
+In the app, open Your account and choose Delete account. This removes your name, sign-ins, invites, blocks and reports at once. If an account was banned for abuse, we keep the hash of its account number so it stays banned.
 
 ## Limits against abuse
 
 The server uses your internet address for a moment to limit how often it can be called. It is held in memory and not written down. The server runs on Cloudflare, which, like any web host, sees the internet address your phone connects from.
 
-## Your turn notices
+## Your turn alerts
 
-If you switch them on, your phone asks the match server now and then whether it is your turn. No notification service of ours or anyone else's is used.
+If you switch them on, your phone asks the game server now and then whether it is your turn. No notification service of ours or anyone else's is used.
 
 ## Children
 
