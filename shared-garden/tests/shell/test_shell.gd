@@ -36,7 +36,8 @@ func test_a_new_player_is_offered_the_lessons_first() -> void:
 	await _frames(3)
 	var first: Button = App.current_screen.buttons["lessons"]
 	check_eq(first.theme_type_variation, &"PrimaryButton", "lessons lead")
-	check(first.get_index() < App.current_screen.buttons["play_neighbour"].get_index(), "and come first")
+	check(first.get_global_rect().position.y < App.current_screen.buttons["play_neighbour"].get_global_rect().position.y,
+		"and come first")
 	Save.set_value("lessons", "finished", true)
 	App.goto("new_match")
 	await _frames(3)
