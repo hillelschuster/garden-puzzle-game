@@ -2,6 +2,8 @@
 	"title": "Play a friend",
 	"off": "Friend matches are not switched on in this test version yet.",
 	"invite": "Invite a friend",
+	"invite_note": "You get a code to send. Each of you plants when it suits you.",
+	"have_code": "Did a friend send you a code?",
 	"code_hint": "Your friend's code",
 	"join": "Join",
 	"none": "No matches yet. Invite a friend, or type the code they sent you.",

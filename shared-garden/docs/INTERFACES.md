@@ -81,7 +81,11 @@ Bots: `clone()` + `apply(m)` without a report is the cheap path. Each move must 
   `reduced_motion`, `music`), `daily`, `lessons`, `online`. Finished matches:
   `Save.add_finished_match(record, winner)` (the match screen calls it) and `Save.finished_matches()`.
 - `Strings.t("file.key", {"name": value})` reads `text/en/<file>.json`. No words on screen are
-  written in code.
+  written in code. Another language can be one file, `text/<language>/all.json` with keys
+  `file.key`: `python3 shell/make_translation.py he` writes it, ready to translate. A phone set to
+  that language then uses it; missing words stay English. (Right-to-left layout is not checked.)
+- The almanac reads the Daily Garden's streak from Save section `daily`: `streak` (days in a row),
+  `best` (longest), `last_solved` (`"YYYY-MM-DD"`, local date of the last solved puzzle).
 - `Share.text / Share.file` (Replay implements; Daily uses).
 
 ## Tests and builds
