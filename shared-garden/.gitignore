@@ -3,6 +3,6 @@ build/
 *.apk
 *.idsig
 __pycache__/
-android/
+/android/
 server/node_modules/
 __pycache__/

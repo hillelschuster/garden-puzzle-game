@@ -28,7 +28,8 @@ and who owns which folder).
 | Shell (home, ladder, almanac, settings, one-file translation) | `shared-garden` (PR #7) | Joined |
 | Daily Garden (365 checked puzzles, streak, share card) | `shared-garden` (PR #9) | Joined; nobody has judged how hard the puzzles are |
 | Replay (step through, season clip, share sheet) | `shared-garden` (PR #8) | Joined; share sheet seen on an emulator only |
-| Added to the scope: graphics polish, a bug hunt, iPhone and App Store, sign-in (Google and Apple) with player search by name | their own `sg/*` branches and pull requests | Being built elsewhere; join each when green. A missing branch means build it |
+| Online hardening: offline states, limits, rematch and resign, "your turn" notice (Android), optional Google and Apple sign-in, names, search, invites, block, report, delete | branch `sg/online-hardening` | Pull request; sign-in off until the owner sets it up (`server/DEPLOY.md`) |
+| Added to the scope: graphics polish, a bug hunt, iPhone and App Store | their own `sg/*` branches and pull requests | Being built elsewhere; join each when green. A missing branch means build it |
 | Store package | `store/` | Draft: texts, privacy policy, icon, feature graphic. Screenshots to add |
 | Join and test | | Not started |
 
@@ -138,7 +139,8 @@ things to try are a 6x6 bed and three seasons, before new content.
 ## Known gaps and risks
 
 - Not tried on a real phone: look, sounds, vibration, launcher icon, safe areas, Back button.
-- No "your turn" notification in friend matches: a player sees the friend's move on opening the app.
+- The "your turn" notice is Android only, checks about every 15 minutes, and has been seen on an
+  emulator only. Sign-in has been tried only with test keys, never with Google or Apple.
 - Godot's renderer needs more shader uniforms than the minimum a phone must offer. The old
   SwiftShader emulator renderer showed a blank screen for that reason (CI uses ANGLE now). Real
   phones usually offer far more, but try an old cheap one before release.
@@ -154,9 +156,8 @@ things to try are a 6x6 bed and three seasons, before new content.
 ## Only the owner can do
 
 - Try the APK on their Android phone and say what feels wrong.
-- Friend matches online: put the server live (steps below).
-- Sign-in: create the Google and Apple developer credentials the sign-in pull request asks for
-  (accounts and their terms are the owner's).
+- Friend matches online and sign-in: the steps in `server/DEPLOY.md` (accounts, terms and keys
+  are the owner's).
 - iPhone: join the Apple Developer Program, then sign and upload the build.
 - Publish on Google Play: developer account with identity check; new personal accounts need 12
   testers who stay in for 14 days before public release, then a review.
@@ -167,23 +168,11 @@ The branch `sg/screens-shell` was a temporary set of screen pictures and can be 
 
 ## Going live with friend matches
 
-The server is written and tested in CI, never deployed. It needs a free Cloudflare account made
-by the owner (accepting Cloudflare's terms is theirs). Then one of these:
+The server is written and tested in CI, never deployed. The owner's steps, with the manual deploy
+workflow (`.github/workflows/deploy-server.yml`, kept on `main` so its Run button shows), are in
+[../server/DEPLOY.md](../server/DEPLOY.md). Then put the address in
+`shared-garden/online/config.gd` (`SERVER_URL`) and play one match across two phones.
 
-- **In the browser:** Cloudflare dashboard, Workers & Pages, Create application, Import a
-  repository, connect GitHub and pick this repository. Keep the name `shared-garden` (it must match
-  `server/wrangler.toml`), set the root directory to `shared-garden/server` and the production
-  branch to `shared-garden`, then Save and Deploy. Not tried yet.
-- **From a computer with Node 22 or newer**, in `shared-garden/server/`:
-  `npx wrangler@4.177.0 login`, then `npx wrangler@4.177.0 deploy`.
-
-Then:
-
-1. The address looks like `https://shared-garden.<account>.workers.dev`. Open `<address>/v1/health`;
-   it should answer `ok`.
-2. Put the address in `shared-garden/online/config.gd` (`SERVER_URL`), push to `shared-garden`, and
-   install the new APK on two phones.
-3. Play one match across both, including a rematch.
-
-The store's privacy policy must mention the server. It keeps no names or accounts (details in
-`server/README.md`).
+The Android APK is now a Gradle build (`notice/prepare_android.py` adds the "your turn" job). The
+debug signing key sits in the Actions cache, which a pull request from a fork could read: a store
+release needs its own key, kept by the owner.

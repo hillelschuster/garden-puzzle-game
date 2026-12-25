@@ -66,6 +66,12 @@ for _ in $(seq 400); do
   [ "$answer" = 429 ] && refused=1 && break
 done
 [ $refused = 1 ] || { echo "::error title=online::a flood of new codes was not refused"; status=1; }
+# The deploy workflow's own tools, from the lock file, building the Worker without sending it.
+cp -r server "$WORK/deploy"
+(cd "$WORK/deploy" && npm ci --ignore-scripts --no-audit --no-fund &&
+  CI=true WRANGLER_SEND_METRICS=false npx --no-install wrangler deploy --dry-run) > "$WORK/dry.log" 2>&1 ||
+  { echo "::error title=online::the deploy dry run failed%0A$(tail -15 "$WORK/dry.log" | awk '{printf "%s%%0A", $0}')"; status=1; }
+
 [ $status -eq 0 ] &&
   echo "::notice title=online::two copies finished two matches and a resignation. $(grep -h 'finished\|came back' "$WORK/host.log" "$WORK/guest.log" | tr '\n' ' ')"
 exit $status
