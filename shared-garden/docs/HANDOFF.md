@@ -14,29 +14,30 @@ and who owns which folder).
 - Anything that costs money, opens an account, accepts terms, deploys a server or publishes to a
   store needs the owner's own yes, or is theirs to do (see "Only the owner can do").
 
-## State (25 December 2026, before the first join)
+## State (25 December 2026, after the first join)
 
 | Part | Where | State |
 | --- | --- | --- |
-| Foundation: engine, interfaces, tests, Android build | `shared-garden` | Done. APK installs and opens on an Android 14 emulator |
-| Board and planting, forecast | branch `sg/board`, PR #1 | Built, tests green, not merged |
-| Season turn (animation, sounds, vibration) | branch `sg/season-turn`, PR #2 | Built, tests green, not merged |
-| Art (pieces, theme, fonts, icon) | branch `sg/art`, PR #3 | Built, tests green, not merged |
-| Friend matches (server + app) | branch `sg/online` | In progress, do not merge until its tests are green |
-| Neighbours (five computer opponents) | branch `sg/neighbours` when pushed | In progress. Today they move at random |
+| Foundation: engine, interfaces, tests, Android build | `shared-garden` | Done |
+| Board and planting, forecast | `shared-garden` (PR #1) | Joined |
+| Season turn (animation, sounds, vibration) | `shared-garden` (PR #2) | Joined |
+| Art (pieces, theme, fonts, icon) | `shared-garden` (PR #3) | Joined |
+| Friend matches (server + app) | `shared-garden` (PR #4) | Joined; switched off until the server is live (below) |
+| Neighbours (five computer opponents) | branch `sg/neighbours` when pushed | In progress elsewhere. If the branch never appears, build it. On `shared-garden` they move at random |
 | Lessons, Daily Garden, Shell, Replay | placeholders | Not started |
 | Join and test, Store package | | Not started |
 
-Nobody has tried the app on a real phone, and nobody has looked at the screens yet.
+The APK builds, and opens on an Android 14 emulator to the home screen. The join also added: an
+unfinished match on this phone is kept when you leave it (home shows "Continue match"; the Shell
+block must keep that button), adaptive launcher icon layers, and a Rematch button after friend
+matches. Nobody has tried the app on a real phone.
 
 ## What remains, in order
 
-1. Merge PRs #1, #2, #3 into `shared-garden`. Then fix: adaptive launcher icons in
-   `export_presets.cfg`; the phone's Back button silently drops an unfinished match.
-2. Merge Neighbours and Online when green.
-3. Build Lessons, Daily Garden, Shell and Replay.
-4. Join and test: every screen looked at, fixes, every "Done when" met.
-5. Store package.
+1. Merge Neighbours when its pull request is green (into `shared-garden`, then check the screens).
+2. Build Lessons, Daily Garden, Shell and Replay.
+3. Join and test: every screen looked at, fixes, every "Done when" met.
+4. Store package.
 
 | Part | Folder | What it holds | Done when |
 | --- | --- | --- | --- |
@@ -116,6 +117,10 @@ things to try are a 6x6 bed and three seasons, before new content.
   (kept 5 days; push again for a fresh one). Unzip on the phone and open the `.apk`.
 - Commit message `[screens]`: screen pictures on any branch. `[smoke]`: also install and open the
   APK on an emulator.
+- **Looking at the screens:** each build of `shared-garden` puts them on the branch `sg/screens`
+  (replaced every time): `git fetch origin sg/screens`, then
+  `git archive FETCH_HEAD | tar -x -C <empty folder>`. After a `[smoke]` commit it also holds the
+  emulator's picture and log in `smoke/`.
 - With Godot installed: `cd shared-garden && tools/ci/test.sh`, `tools/ci/screenshots.sh`.
 - Without it: `pip install gdtoolkit` then `gdparse <files>` checks syntax; read CI failures from
   the check-run annotations (see INTERFACES.md). `python3 reference/gen_fixtures.py out.jsonl`
@@ -123,7 +128,11 @@ things to try are a 6x6 bed and three seasons, before new content.
 
 ## Known gaps and risks
 
-- Not tried on a real phone: look, sounds, vibration, launcher icon, safe areas.
+- Not tried on a real phone: look, sounds, vibration, launcher icon, safe areas, Back button.
+- No "your turn" notification in friend matches: a player sees the friend's move on opening the app.
+- Godot's renderer needs more shader uniforms than the minimum a phone must offer. The old
+  SwiftShader emulator renderer showed a blank screen for that reason (CI uses ANGLE now). Real
+  phones usually offer far more, but try an old cheap one before release.
 - The share sheet and clip export have no built-in Godot support (see INTERFACES.md).
 - The debug signing key lives in the CI cache. If it is lost, the old test app must be removed
   before a new one installs. A store release needs its own upload key, kept by the owner.
@@ -136,9 +145,30 @@ things to try are a 6x6 bed and three seasons, before new content.
 ## Only the owner can do
 
 - Try the APK on their Android phone and say what feels wrong.
-- Friend matches online: make a free Cloudflare account and deploy the server
-  (`server/README.md`, once `sg/online` is merged), then put its address in `online/config.gd`.
-  Until then friend matches are off in the build.
+- Friend matches online: put the server live (steps below).
 - Publish on Google Play: developer account with identity check; new personal accounts need 12
   testers who stay in for 14 days before public release, then a review.
 - iPhone later: Apple Developer Program.
+
+## Going live with friend matches
+
+The server is written and tested in CI, never deployed. It needs a free Cloudflare account made
+by the owner (accepting Cloudflare's terms is theirs). Then one of these:
+
+- **In the browser:** Cloudflare dashboard, Workers & Pages, Create application, Import a
+  repository, connect GitHub and pick this repository. Keep the name `shared-garden` (it must match
+  `server/wrangler.toml`), set the root directory to `shared-garden/server` and the production
+  branch to `shared-garden`, then Save and Deploy. Not tried yet.
+- **From a computer with Node 22 or newer**, in `shared-garden/server/`:
+  `npx wrangler@4.177.0 login`, then `npx wrangler@4.177.0 deploy`.
+
+Then:
+
+1. The address looks like `https://shared-garden.<account>.workers.dev`. Open `<address>/v1/health`;
+   it should answer `ok`.
+2. Put the address in `shared-garden/online/config.gd` (`SERVER_URL`), push to `shared-garden`, and
+   install the new APK on two phones.
+3. Play one match across both, including a rematch.
+
+The store's privacy policy must mention the server. It keeps no names or accounts (details in
+`server/README.md`).

@@ -40,6 +40,7 @@ fi
 lines=$(grep -E " godot *: " build/logcat.txt | sed -E 's/^.* godot *: //' | head -40 | awk '{printf "%s%%0A", $0}' || true)
 echo "::notice title=smoke log::${lines:-no lines from the engine}"
 if command -v identify > /dev/null && [ "$(identify -format %k build/smoke.png)" -le 1 ]; then
-  echo "::warning title=smoke::the screen is one flat colour 40 s after opening"
+  echo "::error title=smoke::the screen is one flat colour 40 s after opening"
+  exit 1
 fi
 echo "::notice title=smoke::installed on an Android 14 emulator, opened, still running after 40 s, no script errors"
