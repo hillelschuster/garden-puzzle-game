@@ -55,7 +55,8 @@ func test_the_scores_stay_visible_while_a_season_turns() -> void:
 	var kept: Variant = Save.get_value("match", "current", {})
 	for height in [700.0, 975.0]:
 		_open_app(Vector2(390, height))
-		App.goto("match", {"record": record})
+		# A copy each time: the match writes its plantings into the record it is given.
+		App.goto("match", {"record": MatchRecord.from_dict(record.to_dict())})
 		await _frames(4)
 		var screen: Node = App.current_screen
 		screen.view.cell_tapped.emit(40)
