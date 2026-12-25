@@ -39,6 +39,7 @@ The design (rules, screens, look, "done when" for each block) is the document
 - `apply(m, true)` returns a `SeasonReport` when the planting ended a season: mint spreads,
   withered sunflowers, other withered plants with a reason each, points per plant, the position
   before and after. Nothing outside `engine/` works out rules again.
+- `resolved()` is the cheap form for computer players: a copy with the season ended, no report.
 - `forecast()` is the same report for "if the season ended now" (includes the mint that would
   spread). Warnings and the mint preview come from it.
 - Positions for lessons and puzzles: `GardenState.from_dict({"cells": "<49 characters>", ...})`,
