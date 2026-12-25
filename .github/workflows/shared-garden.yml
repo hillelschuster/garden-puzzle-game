@@ -4,7 +4,7 @@ name: Shared Garden
 # In a commit message: [screens] takes pictures of the screens on any branch,
 # [smoke] also opens the app on an Android emulator.
 # The shared-garden branch also puts its screen pictures on the branch sg/screens, so they can be
-# looked at with a plain git fetch.
+# looked at with a plain git fetch. On other branches, [screens] puts them on screens/<branch>.
 on:
   push:
     paths:
@@ -121,3 +121,27 @@ jobs:
           git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screen pictures of $GITHUB_SHA"
           git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" sg/screens
+
+  branch-screens:
+    needs: test
+    if: github.ref != 'refs/heads/shared-garden' && contains(github.event.head_commit.message, '[screens]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # Only this job may write, and it runs nothing from the repository.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: screens
+          path: pics
+      - name: Put the pictures on screens/<branch>
+        working-directory: pics
+        env:
+          TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git init -q -b pics
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screen pictures of $GITHUB_SHA"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" "pics:refs/heads/screens/$BRANCH"

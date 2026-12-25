@@ -453,6 +453,22 @@ def pond():
     return out
 
 
+def lily():
+    """The lily pad and its flower alone, laid on the painted water (textures/pond.png)."""
+    out = [path("M47 57 L74 42 C78 60 64 78 47 78 C30 78 19 67 20 55 C21 42 34 35 47 36 "
+                "C55 36 62 38 67 41 Z", "#1F1608", opacity=0.22)]
+    out.append(linear("pad", 20, 34, 70, 78, [(0, "#B4DE9C", 1), (0.6, MINT_LIGHT, 1), (1, "#5E9E62", 1)]))
+    out.append(path("M45 55 L72 40 C76 58 62 76 45 76 C28 76 17 65 18 53 C19 40 32 33 45 34 "
+                    "C53 34 60 36 65 39 Z", "url(#pad)", "#2E5A3A", 1.6))
+    for deg in (100, 150, 200, 252):
+        out.append(path("M45 55 L%s" % pt(polar(45, 55, deg, 18)), stroke="#3E7448", width=1.1))
+    for i in range(7):
+        out.append(leaf((66, 63), i * 360 / 7 - 90, 15, 9, CARD, stroke=ROSE, sw=1.2, belly=1.0))
+    out.append(circle(66, 63, 4.6, SUN))
+    out.append(shine("M28 48 C31 42 37 39 43 39", "#E9FAE0", 2.6, 0.9))
+    return out
+
+
 def warning():
     return [radial("amber", 38, 32, 60, [(0, "#FFE680", 1), (1, "#F4B324", 1)]),
             circle(50, 50, 46, "url(#amber)", INK, 7),
@@ -809,6 +825,7 @@ def shapes():
     out["compost"] = svg(compost())
     out["shade"] = svg(shade())
     out["pond"] = svg(pond())
+    out["lily"] = svg(lily())
     out["warning"] = svg(warning())
     for name, draw in ICONS.items():
         for p in (0, 1):
