@@ -1,33 +1,28 @@
 {
-	"title": "Daily #{number}",
-	"neighbour": "Neighbour",
-
-	"goal_three": "3 plantings left. Win this bed.",
-	"goal_two": "2 plantings left. Win this bed.",
-	"goal_one": "1 planting left. Win this bed.",
-	"goal_end": "All planted. End the year.",
-	"goal_won": "You won the bed.",
-	"goal_missed": "Not this time.",
-
-	"hint": "Finish the year ahead; a tie is not enough. ! = would wither.",
-	"hint_again": "Try {try}. Finish ahead; a tie is not enough. ! = would wither.",
-
-	"end_year": "End the year",
-	"year_ends": "The year ends.",
-	"won": "You {me}, neighbour {rival}.",
-	"missed": "You {me}, neighbour {rival}. Look at what withered, then try again.",
+	"title": "Puzzle #{number}",
+	"neighbour": "Computer",
+	"goal_three": "Plant 3 seeds and beat the computer.",
+	"goal_two": "2 seeds left. Beat the computer.",
+	"goal_one": "1 seed left. Beat the computer.",
+	"goal_end": "Now tap Finish.",
+	"goal_won": "You won!",
+	"goal_missed": "Not quite. Try again.",
+	"hint": "You need more points. A tie loses.",
+	"hint_again": "Try {try}. You need more points to win.",
+	"end_year": "Finish",
+	"year_ends": "The last season ends.",
+	"won": "You {me}, computer {rival}.",
+	"missed": "You {me}, computer {rival}. See what died, then retry.",
 	"tries": "Tries so far: {tries}",
-	"tomorrow": "A new bed tomorrow.",
+	"tomorrow": "New puzzle tomorrow.",
 	"retry": "Try again",
-
 	"streak_one": "Streak: 1 day",
 	"streak": "Streak: {days} days",
 	"on_try": "Solved on try {tries}",
-
 	"share": "Share result",
 	"share_miss": "🍂",
 	"share_win": "🌹",
-	"share_text": "Shared Garden daily #{number}\n{row} solved on try {tries}\n{streak}",
-	"copied": "Result copied. Paste it anywhere.",
-	"cannot_share": "Sharing is not available on this phone."
+	"share_text": "Shared Garden puzzle #{number}\n{row} solved on try {tries}\n{streak}",
+	"copied": "Copied. Paste it anywhere.",
+	"cannot_share": "Sharing doesn't work on this phone."
 }

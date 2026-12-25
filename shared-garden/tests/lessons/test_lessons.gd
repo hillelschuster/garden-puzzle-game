@@ -23,22 +23,33 @@ func test_every_step_asks_something_that_can_be_done() -> void:
 					bad += 1
 		check(good > 0, "%s has a solution" % here["id"])
 		check(bad > 0, "%s can be got wrong" % here["id"])
-		for suffix in ["_task", "_hint", "_done"]:
+		for suffix in ["_task", "_do", "_done"]:
 			check(Strings.has("lessons." + here["id"] + suffix), "text for %s%s" % [here["id"], suffix])
+		if not here.has("target"):
+			check(Strings.has("lessons." + here["id"] + "_hint"), "a free step can give a hint")
 		lessons[here["lesson"]] = true
 	check_eq(lessons.size(), Lessons.COUNT, "four lessons")
 
 
-func test_the_answers_are_the_ones_the_lessons_teach() -> void:
-	check_eq(Array(_answers("shade_fern", Garden.FERN)), [17, 23, 25, 31], "beside the sunflower")
-	check_eq(Array(_answers("shade_sun", Garden.SUNFLOWER)), [17, 25], "beside their sunflower")
-	check_eq(Array(_answers("rose_shade", Garden.SUNFLOWER)), [5, 11, 19], "beside their rose only")
-	check(_answers("mint", Garden.MINT).has(17), "mint beside the lettuce")
-	check(_answers("mint", Garden.MINT).has(10), "mint creeping two steps")
-	check(not _answers("lettuce", Garden.LETTUCE).has(15), "lettuce beside mint dies")
-	check(_answers("lettuce", Garden.LETTUCE).has(6), "the far corner is safe")
-	check(_answers("score", Garden.FERN).is_empty(), "the rose earns more than the fern")
-	check_eq(Array(_answers("compost", Garden.LETTUCE)), [38], "only the compost plot")
+func test_the_glowing_square_does_what_the_step_says() -> void:
+	for here in Lessons.STEPS:
+		if here.has("target"):
+			var state := Lessons.state_of(here)
+			check_eq(Array(Lessons.good_cells(here, state, here["seeds"][0])), [here["target"]],
+				"%s: the glowing square" % here["id"])
+
+
+func test_the_last_step_is_won_with_the_rose() -> void:
+	check(_answers("turn", Garden.FERN).is_empty(), "the rose earns more than the fern")
+	check(_answers("turn", Garden.LETTUCE).is_empty(), "and more than the lettuce")
+	check(_answers("turn", Garden.ROSE).has(24), "the rose by the hive")
+
+
+func test_no_line_is_long() -> void:
+	for here in Lessons.STEPS:
+		for suffix in ["_task", "_do", "_done"]:
+			var line := Strings.t("lessons." + here["id"] + suffix)
+			check(line.split(" ", false).size() <= 12, "too long: " + line)
 
 
 func test_a_new_player_can_finish_by_tapping() -> void:
@@ -49,6 +60,7 @@ func test_a_new_player_can_finish_by_tapping() -> void:
 		var here: Dictionary = Lessons.STEPS[index]
 		check_eq(screen.step, index, "on step %d" % index)
 		check(screen.primary.disabled, "nothing to confirm yet")
+		check_eq(screen.spot.target, int(here.get("target", -1)), "%s: the square to tap glows" % here["id"])
 		var plant: int = here.get("plant", here["seeds"][0])
 		var state: GardenState = screen.current_state()
 		var good := Lessons.good_cells(here, state, plant)
@@ -60,10 +72,11 @@ func test_a_new_player_can_finish_by_tapping() -> void:
 		screen.cards[Garden.PLANTS.find(plant)].pressed.emit()
 		screen.view.cell_tapped.emit(wrong)
 		check(screen.primary.disabled, "%s: a wrong plot cannot be confirmed" % here["id"])
-		check(screen.feedback.text.ends_with(Strings.t("lessons." + here["id"] + "_hint")),
-			"%s: and says how to do it" % here["id"])
+		var nudge: String = "lessons.tap_glow" if here.has("target") else "lessons.turn_hint"
+		check_eq(screen.feedback.text, Strings.t(nudge), "%s: and says what to do" % here["id"])
 		screen.view.cell_tapped.emit(good[0])
 		check(not screen.primary.disabled, "%s: a good plot can be confirmed" % here["id"])
+		check(screen.button_spot.on, "%s: and the button glows" % here["id"])
 		screen.primary.pressed.emit()
 		await _until_turned(screen)
 		check_eq(screen.task.text, Strings.t("lessons." + here["id"] + "_done"), "says what happened")
@@ -89,9 +102,10 @@ func test_lessons_resume_where_they_were_left() -> void:
 func test_it_takes_under_three_minutes() -> void:
 	var words := 0
 	for here in Lessons.STEPS:
-		for suffix in ["_task", "_done"]:
+		for suffix in ["_task", "_do", "_done"]:
 			words += Strings.t("lessons." + here["id"] + suffix).split(" ", false).size()
-	words += Strings.t("lessons.done_text").split(" ", false).size()
+	for key in ["done_points", "done_seasons", "done_turns", "done_win", "done_first"]:
+		words += Strings.t("lessons." + key).split(" ", false).size()
 	# A slow reader takes 2.5 words a second; a step is a few taps and a season turn of 3 s.
 	var seconds := words / 2.5 + Lessons.STEPS.size() * 9.0
 	check(seconds < 180.0, "about %d seconds" % seconds)

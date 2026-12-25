@@ -76,7 +76,7 @@ func test_a_solved_daily_puzzle_shows_in_the_almanac() -> void:
 	App.current_screen = null
 	App.goto("almanac")
 	await _frames(3)
-	var one := Strings.t("shell.days", {"count": 1})
+	var one := Strings.t("shell.day_one")
 	var shown := App.current_screen.find_children("*", "Label", true, false).filter(
 		func(label): return label.text == one)
 	check_eq(shown.size(), 2, "the streak and the best streak read one day")

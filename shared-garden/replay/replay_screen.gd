@@ -210,15 +210,14 @@ func describe(at: int) -> String:
 			var who := BoardText.seat_name(record.seats, step["player"])
 			if step["cell"] < 0:
 				return Strings.t("board.passes", {"name": who})
-			return Strings.t("replay.planted",
-				{"name": who, "plant": BoardText.plant_name(step["plant"]).to_lower()})
+			return Strings.t("replay.planted", {"name": who, "plant": BoardText.a_plant(step["plant"])})
 		Steps.SEASON:
 			var report: SeasonReport = step["report"]
 			var count := report.all_withered().size()
 			var line := Strings.t("board.turned_none" if count == 0 else "board.turned",
 				{"season": report.season + 1, "count": count})
 			if at == steps.size() - 1 and report.after.is_over():
-				line += " " + BoardText.win_line(record.seats, report.after.winner()) + "."
+				line += " " + BoardText.win_line(record.seats, report.after.winner())
 			return line
 	return Strings.t("replay.start")
 

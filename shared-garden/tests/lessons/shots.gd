@@ -1,18 +1,23 @@
 extends RefCounted
-## Pictures of the lessons for the screens artifact. The plain "lessons" picture is lesson 1.
+## Pictures of the tutorial for the screens artifact: every step as it opens, and what follows a
+## tap. The plain "lessons" picture is step 1.
 
 
 static func shots() -> Array:
 	var out: Array = []
 	for shot in [
-			["lessons_1_fern", {"lesson": 0, "tap": 23}],
-			["lessons_1_sunflowers", {"lesson": 0, "step": 1, "tap": 17}],
-			["lessons_1_season_turn", {"lesson": 0, "step": 1, "tap": 17, "confirm": true}],
-			["lessons_2_rose", {"lesson": 1}],
-			["lessons_3_mint", {"lesson": 2, "tap": 10}],
-			["lessons_3_lettuce", {"lesson": 2, "step": 1}],
-			["lessons_4_try_again", {"lesson": 3, "tap": 8}],
-			["lessons_4_compost", {"lesson": 3, "step": 1}],
-			["lessons_done", {"lesson": 4}]]:
-		out.append({"name": shot[0], "screen": "lessons", "params": shot[1]})
+			["step1_tapped", {"lesson": 0, "tap": 24}],
+			["step1_done", {"lesson": 0, "tap": 24, "turned": true}],
+			["step2", {"lesson": 0, "step": 1}],
+			["step3", {"lesson": 1}],
+			["step3_turning", {"lesson": 1, "tap": 22, "confirm": true}],
+			["step4_tapped", {"lesson": 1, "step": 1, "tap": 33}],
+			["step5", {"lesson": 2}],
+			["step6_tapped", {"lesson": 2, "step": 1, "tap": 10}],
+			["step7_tapped", {"lesson": 3, "tap": 17}],
+			["step8", {"lesson": 3, "step": 1}],
+			["step9", {"lesson": 3, "step": 2}],
+			["step9_poor_choice", {"lesson": 3, "step": 2, "tap": 8}],
+			["done", {"lesson": 4}]]:
+		out.append({"name": "lessons_" + shot[0], "screen": "lessons", "params": shot[1]})
 	return out

@@ -36,6 +36,24 @@ static func plant_name(plant: int) -> String:
 	return Strings.t("board.plant_" + Garden.NAMES[plant])
 
 
+## "a rose", "mint": the plant as it reads inside a sentence.
+static func a_plant(plant: int) -> String:
+	return Strings.t("board.a_" + Garden.NAMES[plant])
+
+
+## "1 point", "3 points".
+static func points_line(points: int) -> String:
+	return Strings.t("board.points_one" if points == 1 else "board.points_many", {"points": points})
+
+
+## "Your", "Beginner's": whose plant it is.
+static func owner_word(seats: Array, player: int) -> String:
+	var name := seat_name(seats, player)
+	if name == Strings.t("board.you"):
+		return Strings.t("board.your")
+	return Strings.t("board.whose", {"name": name})
+
+
 ## Plant kind -> what the seed does, for the entry under the bed (its heading has the name).
 static func about_line(plant: int, config: GardenConfig) -> String:
 	return Strings.t("board.about_" + Garden.NAMES[plant],
@@ -67,7 +85,7 @@ static func cell_line(state: GardenState, cell: int, report: SeasonReport, seats
 		return Strings.t("board.cell_pond")
 	if kind == Garden.EMPTY:
 		return Strings.t("board.cell_compost" if state.compost[cell] == 1 else "board.cell_empty")
-	var args := {"plant": plant_name(kind), "name": seat_name(seats, state.owner[cell])}
+	var args := {"plant": plant_name(kind).to_lower(), "owner": owner_word(seats, state.owner[cell])}
 	var dead := doomed(report) if report != null else {}
 	if dead.has(cell):
 		args["why"] = reason_line(dead[cell], state.config)
@@ -86,7 +104,7 @@ static func preview_line(preview: GardenState, cell: int, before: SeasonReport, 
 	var mover := preview.owner[cell]
 	var now := doomed(after)
 	var was := doomed(before)
-	var args := {"plant": plant_name(plant)}
+	var args := {"plant": plant_name(plant).to_lower()}
 	var first := Strings.t("board.here_safe", args)
 	if now.has(cell):
 		args["why"] = reason_line(now[cell], preview.config)
