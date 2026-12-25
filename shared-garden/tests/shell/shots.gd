@@ -35,21 +35,27 @@ class Camera extends Node:
 		if folder.is_empty():
 			queue_free()
 			return
+		var history: Array = Save.finished_matches()
 		await _take(folder, "shell_first_start", "home", Vector2i(390, 844), func():
-			Save.set_value("match", "current", {}))
+			Save.set_value("match", "current", {})
+			Save.set_value("history", "matches", [])
+			Save.set_value("lessons", "finished", false),
+			func(): Save.set_value("history", "matches", history))
 		await _take(folder, "shell_almanac_long", "almanac", Vector2i(390, 1400))
 		await _take(folder, "shell_settings_long", "settings", Vector2i(390, 1100))
 		await _take_friends(folder)
 		queue_free()
 
-	## `before` changes what is saved just while the screen is being made.
+	## `before` changes what is saved just while the screen is being made; `after` puts it back.
 	func _take(folder: String, shot: String, screen: String, size: Vector2i,
-			before := Callable()) -> void:
+			before := Callable(), after := Callable()) -> void:
 		var kept: Variant = Save.get_value("match", "current", {})
 		if before.is_valid():
 			before.call()
 		var viewport := _page(size, screen)
 		Save.set_value("match", "current", kept)
+		if after.is_valid():
+			after.call()
 		await _save(viewport, folder, shot)
 
 	func _take_friends(folder: String) -> void:
