@@ -1,5 +1,5 @@
 {
-	"heading": "Lesson {n} of {total}: {name}",
+	"heading": "Lesson {n}/{total}: {name}",
 	"name_0": "Shade",
 	"name_1": "Hive and rose",
 	"name_2": "Mint and lettuce",
