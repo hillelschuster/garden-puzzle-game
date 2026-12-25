@@ -10,3 +10,10 @@ mkdir -p build/screens/store
 SHOTS_DIR=$PWD/build/screens/store timeout 600 xvfb-run -a -s "-screen 0 1170x2532x24" \
   godot --path . --rendering-driver opengl3 --audio-driver Dummy --resolution 1170x2532 res://tools/screenshots/screenshots.tscn
 ls build/screens build/screens/store
+
+# TEMPORARY, to look at the pictures from a workspace that cannot download artifacts.
+for n in home new_match collection reward_moment reward_result match result lessons daily; do
+  convert build/screens/$n.png -quality 82 /tmp/$n.jpg
+  echo "PIC $n $(sha256sum /tmp/$n.jpg | cut -c1-16)"
+  base64 -w 3000 /tmp/$n.jpg | sed "s/^/B64 $n /"
+done
