@@ -5,8 +5,6 @@ const Ui := preload("res://shell/ui.gd")
 
 ## Save key in section "settings" -> its value before anyone changes it.
 const TOGGLES := {"sound": true, "vibration": true, "reduced_motion": false}
-## The app stores ask for the privacy policy to be reachable from inside the app.
-const PRIVACY_URL := "https://github.com/hillelschuster/garden-puzzle-game/blob/shared-garden/shared-garden/store/privacy-policy.md"
 
 var toggles: Dictionary = {}  ## key -> CheckButton
 
@@ -54,6 +52,10 @@ func _ready() -> void:
 	_about(column)
 	Ui.label(column, Strings.t("shell.version",
 		{"version": ProjectSettings.get_setting("application/config/version", "")}), &"Caption", true)
+
+
+## The app stores ask for the privacy policy to be reachable from inside the app.
+const PRIVACY_URL := "https://github.com/hillelschuster/garden-puzzle-game/blob/shared-garden/shared-garden/store/privacy-policy.md"
 
 
 ## The privacy policy, and the licences of what the game is made with.
