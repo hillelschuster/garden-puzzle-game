@@ -12,6 +12,7 @@ SHOTS_DIR=$PWD/build/screens/store timeout 600 xvfb-run -a -s "-screen 0 1170x25
 ls build/screens build/screens/store
 
 # TEMPORARY, to look at the pictures from a workspace that cannot download artifacts.
+sudo apt-get install -y -qq imagemagick > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick > /dev/null)
 for n in home new_match collection reward_moment reward_result match result lessons daily; do
   convert build/screens/$n.png -quality 82 /tmp/$n.jpg
   echo "PIC $n $(sha256sum /tmp/$n.jpg | cut -c1-16)"
