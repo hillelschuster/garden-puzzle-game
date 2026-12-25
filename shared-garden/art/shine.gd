@@ -7,13 +7,15 @@ extends Control
 ##   Shine.rays(host, point, radius)    slow rays behind a winner or a reward; they stay
 ##   Shine.sweep(target)                one band of light across a card or a headline
 ##   Shine.petals(host)                 petals fall over the host once
+##   Shine.ring(host, rect)             a breathing ring of light ("tap here"); free it when done
+##   Shine.motes(host)                  a few slow lights drifting over a bed or a card; they stay
 ##
 ## From a _draw(): Shine.glow(ci, point, radius, color) and Shine.spark(ci, point, size, color).
 
 const GOLD := Color8(255, 196, 54)
 const WARM := Color8(255, 232, 150)
 
-enum Kind { BURST, RAYS, SWEEP, PETALS }
+enum Kind { BURST, RAYS, SWEEP, PETALS, RING, MOTES }
 
 var kind := Kind.BURST
 var centre := Vector2.ZERO
@@ -21,6 +23,7 @@ var radius := 40.0
 var tint := GOLD
 var age := 0.0
 var delay := 0.0
+var target := Rect2()  ## what a ring goes round, in the host's coordinates
 var _petals: Array[Dictionary] = []
 
 static var _soft: GradientTexture2D
@@ -70,6 +73,25 @@ static func petals(host: Control, count := 26) -> Shine:
 		out._petals.append({"x": rng.randf(), "y": -rng.randf() * 0.5 - 0.05, "fall": rng.randf_range(0.34, 0.62),
 			"sway": rng.randf_range(8.0, 26.0), "turn": rng.randf_range(-3.0, 3.0), "phase": rng.randf() * TAU,
 			"size": rng.randf_range(5.0, 9.0), "ink": inks[i % inks.size()]})
+	return out
+
+
+static func ring(host: Control, rect: Rect2, color := GOLD) -> Shine:
+	var out := _make(host, Kind.RING, color)
+	out.target = rect
+	out.set_process(not calm())  # still, but there, with reduced motion
+	return out
+
+
+static func motes(host: Control, count := 9, color := WARM) -> Shine:
+	if calm():
+		return null
+	var out := _make(host, Kind.MOTES, color)
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	for i in count:
+		out._petals.append({"x": rng.randf(), "y": rng.randf(), "phase": rng.randf() * TAU,
+			"speed": rng.randf_range(0.25, 0.6), "size": rng.randf_range(5.0, 10.0)})
 	return out
 
 
@@ -135,6 +157,10 @@ func _draw() -> void:
 			_draw_sweep()
 		Kind.PETALS:
 			_draw_petals()
+		Kind.RING:
+			_draw_ring()
+		Kind.MOTES:
+			_draw_motes()
 
 
 func _draw_burst() -> void:
@@ -194,3 +220,28 @@ func _draw_petals() -> void:
 			Vector2(side * 0.75, -side * 0.45), Vector2(side, 0), Vector2(side * 0.75, side * 0.45),
 			Vector2(-side * 0.3, side * 0.62)]), Color(ink, fade))
 		draw_set_transform(Vector2.ZERO)
+
+
+func _draw_ring() -> void:
+	var beat := 0.5 + 0.5 * sin(age * 4.2)
+	var box := StyleBoxFlat.new()
+	box.draw_center = false
+	box.set_corner_radius_all(int(target.size.x * 0.22))
+	box.border_color = tint
+	box.set_border_width_all(3)
+	box.shadow_color = Color(tint, 0.35 + 0.3 * beat)
+	box.shadow_size = int(5.0 + 6.0 * beat)
+	draw_style_box(box, target.grow(1.0 + 3.0 * beat))
+	spark(self, target.position + Vector2(target.size.x, 0.0), 12.0 + 8.0 * beat, Color.WHITE)
+
+
+func _draw_motes() -> void:
+	for mote in _petals:
+		var phase: float = mote["phase"]
+		var speed: float = mote["speed"]
+		var at := Vector2(float(mote["x"]) * size.x + sin(age * speed + phase) * 22.0,
+			float(mote["y"]) * size.y + cos(age * speed * 0.8 + phase) * 16.0)
+		var lit := maxf(0.0, sin(age * speed * 2.4 + phase)) * minf(1.0, age)
+		var side: float = mote["size"]
+		glow(self, at, side * 1.8, Color(tint, 0.55 * lit))
+		glow(self, at, side * 0.45, Color(1, 1, 1, 0.9 * lit))

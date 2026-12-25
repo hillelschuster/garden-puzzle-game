@@ -14,7 +14,7 @@ A printed field guide: a few flat inks on warm paper, bold shapes, shade as blue
   `Icons.draw(canvas, name, centre, radius)` from a `_draw()`. Spare ones for rewards and
   accounts: `star`, `laurel`, `ribbon`, `lock`, `seed`, `person`, `search`, `close`.
 - `shine.gd` (`Shine`): light on good things, for any screen. `Shine.burst(host, at, radius)`,
-  `Shine.rays(host, at, radius)`, `Shine.sweep(control)`, `Shine.petals(host)`, and from a
+  `Shine.rays(host, at, radius)`, `Shine.sweep(control)`, `Shine.petals(host)`, `Shine.ring(host, rect)`, `Shine.motes(host)`, and from a
   `_draw()` `Shine.glow(...)` and `Shine.spark(...)`. Reduced motion stills or skips them.
 - `type.gd` (`Type`): the type scale. EB Garamond for titles, names and numbers, Inter for
   controls and small labels.
