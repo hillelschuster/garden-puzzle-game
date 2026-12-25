@@ -17,7 +17,7 @@ mkdir -p "$ANDROID_AVD_HOME"
 STEP="creating the virtual phone"
 echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n smoke -k "$IMAGE" --force > /dev/null
 STEP="starting the emulator"
-"$SDK/emulator/emulator" -avd smoke -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot > /tmp/emulator.log 2>&1 &
+"$SDK/emulator/emulator" -avd smoke -no-window -gpu swangle_indirect -no-audio -no-boot-anim -no-snapshot > /tmp/emulator.log 2>&1 &
 ADB=$SDK/platform-tools/adb
 timeout 300 "$ADB" wait-for-device
 STEP="booting Android"
