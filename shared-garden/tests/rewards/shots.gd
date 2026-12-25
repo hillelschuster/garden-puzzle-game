@@ -21,4 +21,13 @@ static func shots() -> Array:
 		{"name": "reward_moment", "screen": "collection",
 			"params": {"moment": ["rose_grower.win", "rose_grower.roses", "mint_spreader.win"]}},
 		{"name": "reward_result", "screen": "result", "params": {"record": won}},
+		# Each of the other garden looks, and pot trims, on a whole bed.
+		{"name": "look_petals_collection", "screen": "collection", "params": {"looks": {"pot": "blossom", "bed": "petals"}}},
+		{"name": "look_petals", "screen": "result", "params": {"record": won}},
+		{"name": "look_lanterns_collection", "screen": "collection", "params": {"looks": {"pot": "starlight", "bed": "lanterns"}}},
+		{"name": "look_lanterns", "screen": "result", "params": {"record": won}},
+		{"name": "look_gilded_collection", "screen": "collection", "params": {"looks": {"pot": "gold", "bed": "gilded"}}},
+		{"name": "look_gilded", "screen": "result", "params": {"record": won}},
+		# Back to the looks the other pictures show.
+		{"name": "look_collection", "screen": "collection", "params": {"looks": {"pot": "gold", "bed": "fireflies"}}},
 	]
