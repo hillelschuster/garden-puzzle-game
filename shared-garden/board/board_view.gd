@@ -65,10 +65,11 @@ func _draw() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if _state == null or not event is InputEventMouseButton:
+	var click := event as InputEventMouseButton
+	if _state == null or click == null:
 		return
-	if event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	if click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 		for c in _state.config.cell_count():
-			if cell_rect(c).has_point(event.position):
+			if cell_rect(c).has_point(click.position):
 				cell_tapped.emit(c)
 				return

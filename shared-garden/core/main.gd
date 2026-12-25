@@ -28,11 +28,11 @@ func _apply_safe_area() -> void:
 	var window := DisplayServer.window_get_size()
 	if window.x <= 0 or window.y <= 0:
 		return
-	var scale := get_viewport_rect().size / Vector2(window)
-	_host.offset_left = maxf(0.0, safe.position.x * scale.x)
-	_host.offset_top = maxf(0.0, safe.position.y * scale.y)
-	_host.offset_right = -maxf(0.0, (window.x - safe.end.x) * scale.x)
-	_host.offset_bottom = -maxf(0.0, (window.y - safe.end.y) * scale.y)
+	var ratio := get_viewport_rect().size / Vector2(window)
+	_host.offset_left = maxf(0.0, safe.position.x * ratio.x)
+	_host.offset_top = maxf(0.0, safe.position.y * ratio.y)
+	_host.offset_right = -maxf(0.0, (window.x - safe.end.x) * ratio.x)
+	_host.offset_bottom = -maxf(0.0, (window.y - safe.end.y) * ratio.y)
 
 
 func _notification(what: int) -> void:

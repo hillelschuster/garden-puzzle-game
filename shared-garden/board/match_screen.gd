@@ -96,8 +96,8 @@ func _refresh() -> void:
 func _on_cell_tapped(cell: int) -> void:
 	if controller.state.is_over():
 		return
-	var gardener := controller.current_gardener()
-	if gardener is HumanGardener:
+	var gardener := controller.current_gardener() as HumanGardener
+	if gardener != null:
 		gardener.choose(Garden.move(_selected, cell, controller.state.config.cell_count()))
 
 

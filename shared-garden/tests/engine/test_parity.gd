@@ -74,7 +74,7 @@ func _same(state: GardenState, snap: Dictionary, where: String) -> bool:
 	var expected_protected: Array = snap["protected"].map(func(v): return int(v))
 	var score: Array = snap["score"].map(func(v): return int(v))
 	var stock: Array = snap["stock"].map(func(v): return int(v))
-	var ok := state.cells_string() == snap["cells"] and protected == expected_protected \
+	var ok: bool = state.cells_string() == snap["cells"] and protected == expected_protected \
 		and Array(state.score) == score and Array(state.stock) == stock
 	check(ok, "%s: position differs\n got %s %s %s\nwant %s %s %s" % [
 		where, state.cells_string(), state.score, protected, snap["cells"], score, expected_protected])
