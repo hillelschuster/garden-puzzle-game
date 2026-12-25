@@ -1,9 +1,9 @@
 extends Node
 ## Temporary: this workspace cannot download CI artifacts, so the clip and a sheet of screens
-## are written to the run's annotations to be looked at. Removed before the pull request.
+## are written to the run's log to be looked at. Removed before the pull request.
 
 const Clip := preload("res://replay/season_clip.gd")
-const CHUNK := 60000
+const CHUNK := 4000
 
 var record: MatchRecord
 
@@ -27,8 +27,8 @@ func _ready() -> void:
 	var bytes: PackedByteArray = clip.write(pictures, shots)
 	print("::notice title=clip::%d moments, %d bytes, drawn in %d ms, written in %d ms"
 		% [shots.size(), bytes.size(), drawn - started, Time.get_ticks_msec() - drawn])
-	_send("gif", bytes, "warning")
-	_send("sheet", (await _sheet()).save_jpg_to_buffer(0.82), "error")
+	_send("gif", bytes)
+	_send("sheet", (await _sheet()).save_jpg_to_buffer(0.9))
 	Engine.time_scale = 1.0
 	queue_free()
 
@@ -64,8 +64,7 @@ func _sheet() -> Image:
 	return sheet
 
 
-func _send(title: String, bytes: PackedByteArray, level: String) -> void:
+func _send(title: String, bytes: PackedByteArray) -> void:
 	var text := Marshalls.raw_to_base64(bytes)
-	var count := ceili(text.length() / float(CHUNK))
-	for i in mini(count, 10):
-		print("::%s title=%s %d of %d::%s" % [level, title, i + 1, count, text.substr(i * CHUNK, CHUNK)])
+	for i in ceili(text.length() / float(CHUNK)):
+		print("PEEK %s %s" % [title, text.substr(i * CHUNK, CHUNK)])
