@@ -3,5 +3,10 @@
 	"rose_grower": "Rose Grower",
 	"mint_spreader": "Mint Spreader",
 	"shade_maker": "Shade Maker",
-	"old_hand": "Old Hand"
+	"old_hand": "Old Hand",
+	"beginner_about": "Still learning. Plants where it looks nice.",
+	"rose_grower_about": "Sets up hives and loves a rose.",
+	"mint_spreader_about": "Plants mint early and lets it run.",
+	"shade_maker_about": "Puts sunflowers where they shade your plants.",
+	"old_hand_about": "Thinks three plantings ahead."
 }
