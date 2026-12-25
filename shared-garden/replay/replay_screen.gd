@@ -97,7 +97,9 @@ func _process(delta: float) -> void:
 
 func _turn(report: SeasonReport) -> void:
 	var animator := SeasonAnimator.new()
-	animator.show_tally = false
+	# On a short phone there is no gap over the bed, so the turn's strip lies over the header:
+	# then it must show the scores itself.
+	animator.show_tally = view.cell_rect(0).position.y < 26.0
 	_animator = animator
 	add_child(animator)
 	for p in 2:

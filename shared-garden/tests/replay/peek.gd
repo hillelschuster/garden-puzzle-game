@@ -37,7 +37,7 @@ func _ready() -> void:
 		if i >= 2:
 			# a moment inside the last season turn
 			var animator := SeasonAnimator.new()
-			animator.show_tally = false
+			animator.show_tally = screen.view.cell_rect(0).position.y < 26.0
 			screen.add_child(animator)
 			animator.seek(screen.view, screen.steps[28]["report"], 1.9)
 		if i == 1:
