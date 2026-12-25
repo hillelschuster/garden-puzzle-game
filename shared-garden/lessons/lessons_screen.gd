@@ -254,6 +254,12 @@ func _build() -> void:
 		header.names[p] = _seats[p]["name"]
 	lesson_page.add_child(header)
 
+	# The season turn draws its caption just above the bed; this keeps it off the scores.
+	var caption_room := Control.new()
+	caption_room.custom_minimum_size.y = 28
+	caption_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lesson_page.add_child(caption_room)
+
 	view = BoardView.new()
 	view.custom_minimum_size = Vector2(280, 280)
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -289,6 +295,7 @@ func _build() -> void:
 	closing_page = _page("Closing")
 	closing_page.alignment = BoxContainer.ALIGNMENT_CENTER
 	closing_page.visible = false
+	closing_page.add_theme_constant_override("separation", 16)
 	var done := Label.new()
 	done.theme_type_variation = &"Title"
 	done.text = Strings.t("lessons.done_title")
