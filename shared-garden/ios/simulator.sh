@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Builds the app for the iPhone simulator, opens it and takes pictures of the screens into
+# build/ios-screens/<device>/. Run from shared-garden/ after SHOTS=1 ios/build.sh.
+# The pictures are the sizes App Store Connect asks for.
+set -euo pipefail
+APP=app.sharedgarden.game
+DEVICES=("iPhone 17 Pro" "iPhone 17 Pro Max")
+STEP=setup
+trap 'code=$?; if [ $code -ne 0 ]; then echo "::error title=ios simulator::stopped at $STEP (exit $code)%0A$(grep -E "error:|Undefined|duplicate|ld:" /tmp/xcodebuild.log 2>/dev/null | head -15 | awk "{printf \"%s%%0A\", \$0}")"; fi' EXIT
+
+STEP="building for the simulator"
+# Godot's simulator library is x86_64 only, so this runs on an Intel Mac.
+xcodebuild -project build/ios/SharedGarden.xcodeproj -scheme SharedGarden -configuration Release \
+  -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO \
+  CODE_SIGNING_ALLOWED=NO -derivedDataPath build/dd build > /tmp/xcodebuild.log 2>&1 || { tail -60 /tmp/xcodebuild.log; false; }
+BUILT=build/dd/Build/Products/Release-iphonesimulator/SharedGarden.app
+test -d "$BUILT"
+
+for device in "${DEVICES[@]}"; do
+  folder="build/ios-screens/$(echo "$device" | tr ' ' '-')"
+  mkdir -p "$folder"
+  STEP="starting the $device simulator"
+  xcrun simctl boot "$device"
+  xcrun simctl bootstatus "$device" -b > /dev/null
+  STEP="installing on $device"
+  xcrun simctl install "$device" "$BUILT"
+  STEP="first start on $device"
+  xcrun simctl launch --stdout=/tmp/app.out --stderr=/tmp/app.err "$device" $APP
+  sleep 30
+  xcrun simctl io "$device" screenshot "$folder/first-start.png" > /dev/null
+  xcrun simctl spawn "$device" launchctl list | grep -q $APP ||
+    { echo "::error title=ios simulator::the app stopped after starting:%0A$(tail -30 /tmp/app.out /tmp/app.err | awk '{printf "%s%%0A", $0}')"; false; }
+  xcrun simctl terminate "$device" $APP
+  STEP="the screen tour on $device"
+  xcrun simctl launch --stdout="$PWD/$folder/log.txt" --stderr="$PWD/$folder/errors.txt" "$device" $APP --shots
+  docs="$(xcrun simctl get_app_container "$device" $APP data)/Documents"
+  last=""
+  for i in $(seq 1 600); do
+    name=$(cat "$docs/shot" 2>/dev/null || true)
+    if [ "$name" = done ]; then break; fi
+    if [ -n "$name" ] && [ "$name" != "$last" ]; then
+      sleep 0.5
+      xcrun simctl io "$device" screenshot "$folder/$name.png" > /dev/null
+      touch "$docs/ack_$name"
+      last=$name
+    fi
+    sleep 0.3
+  done
+  test "$(cat "$docs/shot" 2>/dev/null)" = done
+  if grep -hE "SCRIPT ERROR|Parse Error" "$folder/log.txt" "$folder/errors.txt"; then
+    echo "::error title=ios simulator::script errors:%0A$(grep -hE -A2 'SCRIPT ERROR|Parse Error' "$folder/log.txt" "$folder/errors.txt" | head -20 | awk '{printf "%s%%0A", $0}')"; false
+  fi
+  engine=$(grep -hE "ERROR|WARNING|share sheet|OpenGL|Godot Engine" "$folder/log.txt" "$folder/errors.txt" | head -15 | awk '{printf "%s%%0A", $0}' || true)
+  echo "::notice title=ios $device::$(ls "$folder"/*.png | xargs -n1 basename | tr '\n' ' ')%0A$engine"
+  xcrun simctl shutdown "$device"
+done

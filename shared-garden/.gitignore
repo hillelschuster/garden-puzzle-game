@@ -3,3 +3,7 @@ build/
 *.apk
 *.idsig
 __pycache__/
+ios_gen/
+ios_native/
+ios_shots/
+ios_tmp/

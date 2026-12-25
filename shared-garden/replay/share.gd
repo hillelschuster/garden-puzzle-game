@@ -2,9 +2,10 @@ class_name Share
 ## The phone's share sheet. Replay block implements it; the daily card uses it too.
 ## Both return false when sharing is not possible.
 ##
-## Android only, without a plugin: an ACTION_SEND intent made through JavaClassWrapper. A file
+## Android, without a plugin: an ACTION_SEND intent made through JavaClassWrapper. A file
 ## is handed over through the FileProvider that Godot's Android build already declares
 ## ("<app id>.fileprovider", which covers the app's own files, so user://).
+## iPhone: the GardenNative class that the iOS build adds (ios/native/garden_native.m).
 
 
 static func text(message: String) -> bool:
@@ -18,6 +19,8 @@ static func file(path: String, mime_type: String, message: String = "") -> bool:
 
 
 static func _send(path: String, mime_type: String, message: String) -> bool:
+	if OS.get_name() == "iOS":
+		return _send_ios(path, message)
 	if OS.get_name() != "Android" or not Engine.has_singleton("AndroidRuntime"):
 		return false
 	var activity = Engine.get_singleton("AndroidRuntime").getActivity()
@@ -48,6 +51,14 @@ static func _send(path: String, mime_type: String, message: String) -> bool:
 	chooser.addFlags(intent_class.FLAG_GRANT_READ_URI_PERMISSION)
 	activity.startActivity(chooser)
 	return not _failed()
+
+
+## The class is looked up by name, so that every other platform can read this script.
+static func _send_ios(path: String, message: String) -> bool:
+	if not ClassDB.class_exists(&"GardenNative"):
+		return false
+	var file_path := "" if path.is_empty() else ProjectSettings.globalize_path(path)
+	return ClassDB.class_call_static(&"GardenNative", &"share", message, file_path)
 
 
 ## True if the last Java call threw.
