@@ -1,6 +1,7 @@
 extends Control
 ## "Play a friend": make or type a code, and the list of this phone's matches.
 
+const Ui := preload("res://shell/ui.gd")
 const REFRESH_SECONDS := 10.0
 
 var _client: OnlineClient
@@ -14,47 +15,39 @@ var _confirm := ""    ## code whose Resign button waits for a second tap
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	box.offset_left = 16
-	box.offset_right = -16
-	box.offset_top = 16
-	box.offset_bottom = -16
-	box.add_theme_constant_override("separation", 10)
-	add_child(box)
-	var title := _label(box, Strings.t("online.title"))
-	title.theme_type_variation = &"Title"
-	title.add_theme_font_size_override("font_size", 26)
+	var box := Ui.page(self, Strings.t("online.title"))
 	_notice = _label(box, "")
 	if OnlineConfig.server_url().is_empty():
 		_notice.text = Strings.t("online.off")
-		_spacer(box)
-		_button(box, Strings.t("common.back"), func(): App.back())
+		Ui.gap(box, 8)
+		Ui.button(box, Strings.t("shell.play_same_phone"),
+			func(): App.goto("match", {"seats": [{"type": "human"}, {"type": "human"}]}), true)
+		Ui.button(box, Strings.t("shell.play_neighbour"), func(): App.goto("new_match"))
 		return
+	_notice.hide()  # shown when there is something to say
 
-	_invite = _button(box, Strings.t("online.invite"), _on_invite)
+	var invite := Ui.card(box)
+	_label(invite, Strings.t("online.invite_note"))
+	_invite = _button(invite, Strings.t("online.invite"), _on_invite)
 	_invite.theme_type_variation = &"PrimaryButton"
+
+	var join := Ui.card(box)
+	_label(join, Strings.t("online.have_code"))
 	var row := HBoxContainer.new()
-	box.add_child(row)
+	join.add_child(row)
 	_code_field = LineEdit.new()
 	_code_field.placeholder_text = Strings.t("online.code_hint")
 	_code_field.max_length = 8
+	_code_field.context_menu_enabled = false  # the engine's own menu would not match the app
 	_code_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_code_field.custom_minimum_size.y = 48
 	_code_field.text_submitted.connect(func(_text): _on_join())
 	row.add_child(_code_field)
 	_join = _button(row, Strings.t("online.join"), _on_join)
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	box.add_child(scroll)
 	_list = VBoxContainer.new()
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 14)
-	scroll.add_child(_list)
-	_button(box, Strings.t("common.back"), func(): App.back())
+	_list.add_theme_constant_override("separation", 10)
+	box.add_child(_list)
 
 	_client = OnlineClient.shared()
 	_client.match_changed.connect(_on_match_changed)
@@ -105,8 +98,7 @@ func _rebuild() -> void:
 
 func _add_match(code: String, saved: Dictionary) -> void:
 	var view: Dictionary = saved["view"]
-	var card := VBoxContainer.new()
-	_list.add_child(card)
+	var card := Ui.card(_list)
 	_label(card, Strings.t("online.match_line", {"code": code, "state": _state_text(saved)}))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -197,7 +189,7 @@ func _on_rematch(code: String) -> void:
 
 func _on_done(answer: Dictionary) -> void:
 	if answer["ok"]:
-		_notice.text = ""
+		_notice.hide()
 	else:
 		_say_error(answer)
 	_rebuild()
@@ -238,6 +230,7 @@ func _busy(on: bool) -> void:
 
 func _say(key: String, args: Dictionary = {}) -> void:
 	_notice.text = Strings.t(key, args)
+	_notice.show()
 
 
 func _say_error(answer: Dictionary) -> void:
@@ -258,12 +251,8 @@ func _button(box: Control, text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.custom_minimum_size = Vector2(88, 48)
+	button.mouse_filter = Control.MOUSE_FILTER_PASS
+	button.pressed.connect(func(): Feedback.play(&"tap"))
 	button.pressed.connect(action, CONNECT_DEFERRED)
 	box.add_child(button)
 	return button
-
-
-func _spacer(box: Control) -> void:
-	var space := Control.new()
-	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(space)
