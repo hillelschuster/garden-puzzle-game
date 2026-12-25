@@ -70,5 +70,7 @@ func _on_move(move: int, player: int) -> void:
 		season_turned.emit(report)
 		if presenter != null and presenter.has_method("present_season"):
 			await presenter.present_season(report)
+	if not is_inside_tree():
+		return  # left during the turn: no one is asked for the next planting
 	_busy = false
 	_next_turn()
