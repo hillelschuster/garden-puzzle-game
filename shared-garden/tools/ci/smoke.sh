@@ -3,16 +3,26 @@
 set -euo pipefail
 SDK=${ANDROID_HOME:?}
 APP=app.sharedgarden.game
+STEP=setup
+# Say where it stopped, since only annotations can be read from a workspace.
+trap 'code=$?; if [ $code -ne 0 ]; then echo "::error title=smoke::stopped at $STEP (exit $code)%0A$( { grep -iE "error|fatal|panic|kvm|warning" /tmp/emulator.log; tail -8 /tmp/emulator.log; } 2>/dev/null | head -30 | awk "{printf \"%s%%0A\", \$0}")"; fi' EXIT
 IMAGE="system-images;android-34;default;x86_64"
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
 sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
 # No licence prompts are answered here: the runner image ships with what it accepted.
 "$SDK/cmdline-tools/latest/bin/sdkmanager" "emulator" "platform-tools" "$IMAGE" < /dev/null > /dev/null
+# avdmanager and the emulator must agree on where the virtual device lives.
+export ANDROID_AVD_HOME=$HOME/.android/avd
+mkdir -p "$ANDROID_AVD_HOME"
+STEP="creating the virtual phone"
 echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n smoke -k "$IMAGE" --force > /dev/null
+STEP="starting the emulator"
 "$SDK/emulator/emulator" -avd smoke -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot > /tmp/emulator.log 2>&1 &
 ADB=$SDK/platform-tools/adb
 timeout 300 "$ADB" wait-for-device
+STEP="booting Android"
 timeout 300 bash -c "until [ \"\$($ADB shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 3; done"
+STEP="installing and opening the app"
 "$ADB" install build/shared-garden-emulator.apk
 "$ADB" logcat -c
 "$ADB" shell monkey -p $APP -c android.intent.category.LAUNCHER 1 > /dev/null
