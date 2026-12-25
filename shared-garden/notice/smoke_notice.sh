@@ -16,7 +16,7 @@ finish() {
   code=$?
   kill -- -"$SERVER" 2> /dev/null || true
   if [ $code -ne 0 ]; then
-    said=$( { "$ADB" logcat -d -s TurnCheck godot | tail -15; "$ADB" shell run-as $APP ls files;
+    said=$( { "$ADB" logcat -d | grep -E "TurnCheck|sharedgarden|JavaClass| E godot" | tail -20; "$ADB" shell run-as $APP ls files;
       tail -5 "$WORK/server.log"; } 2>&1 | head -40 | awk '{printf "%s%%0A", $0}' || true)
     echo "::error title=notice::stopped at ${STEP:-setup}%0A$said"
   fi
@@ -52,11 +52,15 @@ STEP="giving the app the match"
 "$ADB" shell monkey -p $APP -c android.intent.category.LAUNCHER 1 > /dev/null
 sleep 30
 
-STEP="leaving the app, which should have asked for the job"
+STEP="leaving the app, which should have written what to ask about"
 "$ADB" shell input keyevent KEYCODE_HOME
 sleep 10
-"$ADB" shell run-as $APP cat files/turn_notice.json | grep -q "$code"
-"$ADB" shell dumpsys jobscheduler | grep -q "$APP/app.sharedgarden.turns.TurnCheck"
+# (Read whole before searching: with pipefail, grep -q closing a long pipe early counts as failure.)
+told=$("$ADB" shell run-as $APP cat files/turn_notice.json)
+grep -q "$code" <<< "$told"
+STEP="checking that the app asked for the job"
+jobs=$("$ADB" shell dumpsys jobscheduler)
+grep -q "app.sharedgarden.turns.TurnCheck" <<< "$jobs"
 
 STEP="the friend planting"
 curl -fs -X POST $S/v1/matches/$code/moves -H "authorization: Bearer $friend" -d '{"game":0,"ply":0,"move":3}' > /dev/null
@@ -65,7 +69,8 @@ STEP="running the job and waiting for the notification"
 "$ADB" shell cmd jobscheduler run -f $APP 4101
 found=
 for _ in $(seq 20); do
-  "$ADB" shell dumpsys notification --noredact | grep -q "Your turn in match $code" && found=1 && break
+  shown=$("$ADB" shell dumpsys notification --noredact)
+  grep -q "Your turn in match $code" <<< "$shown" && found=1 && break
   sleep 3
 done
 [ -n "$found" ]
