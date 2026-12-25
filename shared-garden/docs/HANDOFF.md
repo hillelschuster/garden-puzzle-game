@@ -184,6 +184,22 @@ things to try are a 6x6 bed and three seasons, before new content.
 
 The branch `sg/screens-shell` was a temporary set of screen pictures and can be deleted.
 
+## What the server stores (for the store privacy answers)
+
+Playing by code, not linked to any account: hashes of a random key per gardener per match, the
+moves, who resigned or asked for a rematch. Deleted after 14 days if nobody joins, else 60 days
+untouched.
+
+Signed in, linked to the account: a hash of the Google or Apple account number, which of the two,
+the chosen gardener name, whether it can be searched, sign-in sessions (hashed, 180 days unused),
+invites with their match code (14 days), blocks, reports (with the reported name), and with Apple a
+token kept only to revoke it on deletion. No email, real name or picture. IP addresses are used in
+memory for limits and not written down. Name filter, report, block, contact and account deletion
+(which revokes the Apple token when the owner's Apple key is set) are built.
+
+iPhone sign-in needs only `GardenNative.open_url` from `ios/` (already called); no Apple
+entitlement or native sign-in, because it is a web page and a six-digit number.
+
 ## Going live with friend matches
 
 The server is written and tested in CI, never deployed. The owner's steps, with the manual deploy
