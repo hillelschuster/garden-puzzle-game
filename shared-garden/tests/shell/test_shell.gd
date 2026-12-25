@@ -130,7 +130,7 @@ func test_one_file_translates_the_app() -> void:
 
 
 func test_every_menu_word_exists() -> void:
-	var pattern := RegEx.create_from_string('"shell\\.([a-z_]+)"')
+	var pattern := RegEx.create_from_string('"shell\\.([a-z_]*[a-z])"')
 	for file in DirAccess.get_files_at("res://shell"):
 		if not file.ends_with(".gd"):
 			continue
