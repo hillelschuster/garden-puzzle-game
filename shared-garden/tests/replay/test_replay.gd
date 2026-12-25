@@ -120,6 +120,8 @@ func _open(params: Dictionary) -> Node:
 	_host.size = Vector2(390, 844)
 	add_child(_host)
 	App.host = _host
+	App.current = ""
+	App.current_screen = null
 	App.goto("replay", params)
 	await _frames(3)
 	return App.current_screen
@@ -128,6 +130,8 @@ func _open(params: Dictionary) -> Node:
 func _close() -> void:
 	Engine.time_scale = 1.0
 	App.host = null
+	App.current = ""
+	App.current_screen = null
 	_host.queue_free()
 
 
