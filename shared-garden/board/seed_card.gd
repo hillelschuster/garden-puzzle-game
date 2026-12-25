@@ -48,8 +48,13 @@ func _draw() -> void:
 	if empty:
 		# Drawn first, then veiled with the paper, so it reads as gone rather than as grey.
 		draw_style_box(_box("veil"), card)
-	draw_string(Type.serif(600), Vector2(card.position.x, card.end.y - 8.0), BoardText.plant_name(plant),
-		HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 13, Color(Palette.INK, 0.55 if empty else 1.0))
+	var words := BoardText.plant_name(plant)
+	var font := Type.serif(600)
+	var font_size := 13
+	while font_size > 10 and font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > card.size.x - 8.0:
+		font_size -= 1
+	draw_string(font, Vector2(card.position.x, card.end.y - 8.0), words,
+		HORIZONTAL_ALIGNMENT_CENTER, card.size.x, font_size, Color(Palette.INK, 0.55 if empty else 1.0))
 	_draw_chip(card, fade)
 
 

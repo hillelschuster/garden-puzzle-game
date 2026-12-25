@@ -6,8 +6,8 @@ extends Control
 
 const EDGE := 4.0
 const POT := 16.0
-const MARK := 5.0       ## radius of a season mark
-const MARK_STEP := 19.0
+const MARK := 6.0       ## radius of a season mark
+const MARK_STEP := 23.0
 const TURN_STEP := 15.0
 
 var names: Array[String] = ["", ""]
@@ -72,7 +72,7 @@ func _draw() -> void:
 	draw_string(serif, Vector2(half - 80.0, 22), title, HORIZONTAL_ALIGNMENT_CENTER, 160.0, 22, ink)
 	var marks := seasons > 0 and not turns.is_empty()
 	if marks:
-		_draw_seasons(Vector2(half, 37.0))
+		_draw_seasons(Vector2(half, 37.5))
 	elif not note.is_empty():
 		draw_string(get_theme_default_font(), Vector2(half - 60.0, 39), note, HORIZONTAL_ALIGNMENT_CENTER, 120.0, 11, Palette.MUTED)
 	var x0 := half - TURN_STEP * (turns.size() - 1) * 0.5
@@ -92,13 +92,14 @@ func _draw_seasons(centre: Vector2) -> void:
 		var kind := i % 4
 		var ink := Palette.season_ink(kind)
 		if i == season:
-			draw_circle(at, MARK + 3.5, Palette.CARD, true, -1.0, true)
-			draw_arc(at, MARK + 3.5, 0.0, TAU, 32, Color(ink, 0.55), 1.0, true)
-			_draw_mark(at, kind, MARK * 1.05, ink)
+			draw_circle(at + Vector2(0.4, 1.0), MARK + 4.0, Color(BoardUi.SHADOW, 0.9), true, -1.0, true)
+			draw_circle(at, MARK + 4.0, Palette.CARD, true, -1.0, true)
+			draw_arc(at, MARK + 4.0, 0.0, TAU, 32, Color(ink, 0.6), 1.0, true)
+			_draw_mark(at, kind, MARK, ink)
 		else:
 			draw_circle(at, MARK + 1.0, Palette.PAPER, true, -1.0, true)  # breaks the line
-			var color := Color(ink, 0.55) if i < season else Color(Palette.RULE, 0.55)
-			_draw_mark(at, kind, MARK * 0.8, color)
+			var color := Color(ink, 0.7) if i < season else Color(Palette.RULE, 0.7)
+			_draw_mark(at, kind, MARK * 0.78, color)
 
 
 ## One season's mark: a sprout, the sun, a falling leaf, a snowflake.

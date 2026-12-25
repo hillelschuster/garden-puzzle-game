@@ -1,7 +1,8 @@
 extends Control
 ## A match on this phone: pick a seed, tap a plot, then confirm or undo. Shade is drawn on the
 ## plots and every plant that would wither if the season ended now carries a warning.
-## open() takes {"record": MatchRecord} or {"seats": [seat, seat]}.
+## open() takes {"record": MatchRecord} or {"seats": [seat, seat]}, and may take "choose": a plot
+## to choose at once, as a person's first tap would (for pictures of the screen).
 
 const EntryPanel := preload("res://board/entry_panel.gd")
 const Looks := preload("res://rewards/looks.gd")
@@ -57,6 +58,16 @@ func open(params: Dictionary) -> void:
 		_ask_first(record, kept)
 	else:
 		_begin(record)
+		if params.has("choose"):
+			_choose_soon(int(params["choose"]))
+
+
+## Taps a plot once the first turn has started.
+func _choose_soon(cell: int) -> void:
+	for i in 3:
+		await get_tree().process_frame
+	if is_instance_valid(view) and can_plant():
+		_on_cell_tapped(cell)
 
 
 ## A new match between people here, or with a neighbour, takes the kept one's place.
