@@ -610,12 +610,30 @@ def icon_back(p):
     return arrow_left(c, c["green"], "#CDEFC0")
 
 
-def flip(body):
-    return ['<g transform="translate(100 0) scale(-1 1)">'] + body + ["</g>"]
+def mirror_d(d):
+    """Path data (absolute M, L, C, Q only) turned over left to right."""
+    nums = re.findall(r"[A-Z]|-?[\d.]+", d)
+    out, xy = [], 0
+    for tok in nums:
+        if tok.isalpha():
+            out.append(tok)
+            xy = 0
+        else:
+            out.append(n(100 - float(tok)) if xy % 2 == 0 else tok)
+            xy += 1
+    return " ".join(out).replace(" Z", " Z")
 
 
 def icon_next(p):
-    return flip(icon_back(p))
+    """The back arrow turned round, still lit from the upper left."""
+    c = inks(p)
+    body = arrow_left(c, c["green"], "#CDEFC0")
+    out = []
+    for el in body:
+        m = re.search(r' d="([^"]*)"', el)
+        out.append(el.replace(m.group(0), ' d="%s"' % mirror_d(m.group(1))) if m else el)
+    out[1] = shine("M57 26 C64 32 70 38 78 45", "#CDEFC0", 4.0, 0.9)
+    return out
 
 
 def icon_chevron(p):
