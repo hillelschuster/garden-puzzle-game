@@ -29,6 +29,14 @@ SETTINGS
 done
 
 sed -i "s/^version\/code=.*/version\/code=${GITHUB_RUN_NUMBER:-1}/" export_presets.cfg
+# The "your turn" notice is a little Java (notice/), so the APK is a Gradle build. The emulator
+# build of a smoke test may also be pointed at a test server on the build machine.
+CLEARTEXT=
+if [ "$PRESET" != Android ] && [ -n "${SMOKE_SERVER:-}" ]; then
+  sed -i "s|^const SERVER_URL := .*|const SERVER_URL := \"$SMOKE_SERVER\"|" online/config.gd
+  CLEARTEXT=--cleartext
+fi
+python3 notice/prepare_android.py $CLEARTEXT
 mkdir -p build
 godot --headless --path . --import > /dev/null 2>&1 || true
 godot --headless --path . --export-debug "$PRESET" "$OUT" 2>&1 | tee /tmp/export.log

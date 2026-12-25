@@ -9,6 +9,7 @@ const PATHS := {
 	"lessons": "res://lessons/lessons_screen.tscn",
 	"daily": "res://daily/daily_screen.tscn",
 	"friends": "res://online/friends_screen.tscn",
+	"account": "res://online/account_screen.tscn",
 	"replay": "res://replay/replay_screen.tscn",
 	"almanac": "res://shell/almanac.tscn",
 	"collection": "res://rewards/collection.tscn",

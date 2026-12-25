@@ -1,9 +1,12 @@
 extends Node
 ## One of two test copies of the app, started by server/ci_test.sh with
 ##   COPY=host|guest  EXCHANGE=<shared folder>  SHARED_GARDEN_SERVER=<url>
+##   AUTH_TEST_PRIVATE=<key file that stands in for Google>
 ## and its own user data folder. Together they: invite and join through the friends screen,
-## finish a match, rematch with sides swapped and finish that (the guest closes the screen
-## halfway and comes back), then start a third game in which the guest resigns.
+## finish a match (the guest plants once without a connection), rematch with sides swapped and
+## finish that (the guest closes the screen halfway and comes back), then start a third game in
+## which the guest resigns. Then both sign in, the host finds the guest by name and invites
+## them, the guest accepts, and at the end blocks the host and deletes their account.
 
 var _role := OS.get_environment("COPY")
 var _folder := OS.get_environment("EXCHANGE")
@@ -12,12 +15,14 @@ var _screen: Control
 var _controller: MatchController
 var _winner := -1
 var _stopped := ""
+var _go_offline := _role == "guest"  ## plant once with the server out of reach
+var _was_offline := false
 
 
 func _ready() -> void:
 	RemoteGardener.show_delay = 0.0
 	RemoteGardener.poll_seconds = [0.2, 0.2, 0.2]
-	get_tree().create_timer(120.0).timeout.connect(_fail.bind("timed out"))
+	get_tree().create_timer(150.0).timeout.connect(_fail.bind("timed out"))
 	_client = OnlineClient.shared()
 	_screen = load("res://online/friends_screen.tscn").instantiate()
 	add_child(_screen)
@@ -25,6 +30,7 @@ func _ready() -> void:
 
 	await _play(code, -1)
 	await _finish_game(code, 0)
+	await _until(func(): return _role == "host" or _was_offline)
 	await _again(code, 1)
 	await _play(code, 7 if _role == "guest" else -1)
 	await _finish_game(code, 1)
@@ -40,7 +46,9 @@ func _ready() -> void:
 		_open(code, -1)
 		await _until(func(): return _stopped != "", code)
 		_require(_stopped == "friend_resigned", "stopped because " + _stopped)
+		_controller.queue_free()
 	_screen._rebuild()
+	await _by_name()
 	print("copy %s: done" % _role)
 	get_tree().quit(0)
 
@@ -76,6 +84,9 @@ func _open(code: String, count: int) -> void:
 func _on_turn(_player: int) -> void:
 	var human := _controller.current_gardener() as HumanGardener
 	if human != null:
+		if _go_offline and _controller.record.moves.size() >= 4:
+			_go_offline = false
+			_drop_connection(str(_controller.record.meta["code"]))
 		var legal := _controller.state.legal_moves()
 		human.choose.call_deferred(legal[(_controller.record.moves.size() * 37 + 11) % legal.size()])
 
@@ -95,6 +106,111 @@ func _play(code: String, leave_after: int) -> void:
 			await _client.refresh(code)
 			_open(code, -1)
 			print("copy %s: came back at planting %d" % [_role, _controller.record.moves.size()])
+
+
+## The server goes out of reach, a planting is made, and later the connection comes back.
+func _drop_connection(code: String) -> void:
+	var server := OS.get_environment("SHARED_GARDEN_SERVER")
+	OS.set_environment("SHARED_GARDEN_SERVER", "http://127.0.0.1:1")
+	var cut_off := func() -> bool:
+		return not OnlineClient.reachable and not OnlineClient.entry(code)["outbox"].is_empty()
+	await _until(cut_off)
+	_require(OnlineClient.known_moves(code).size() > OnlineClient.view_of(code)["moves"].size(),
+		"the waiting planting stays on the bed")
+	OS.set_environment("SHARED_GARDEN_SERVER", server)
+	await _until(func(): return OnlineClient.entry(code)["outbox"].is_empty(), code)
+	_require(OnlineClient.reachable, "the connection is noticed again")
+	_was_offline = true
+	print("copy %s: planted without a connection; sent when it came back" % _role)
+
+
+# ---- accounts ----------------------------------------------------------------
+
+func _by_name() -> void:
+	var server := OS.get_environment("SHARED_GARDEN_SERVER")
+	await _sign_in(server)
+	var mine := "%s %d" % [_role.capitalize(), Time.get_ticks_usec() % 1000000]
+	var named := await OnlineAccount.choose_name(mine)
+	_require(named["ok"], "name: " + str(named["error"]))
+	_write(_role + "_name", mine)
+	var other := await _read(("guest" if _role == "host" else "host") + "_name")
+
+	if _role == "host":
+		_screen._find_field.text = other
+		_screen._on_find()
+		await _until(func(): return _screen._found.get_child_count() > 0)
+		_screen._on_invite_name(other)
+		await _until(func(): return _with_friend(other) != "")
+		var code := _with_friend(other)
+		await _until(func(): return OnlineClient.view_of(code)["status"] == "playing", code)
+		_screen._rebuild()
+		await _read("guest_blocked")
+		var found := await OnlineAccount.search(other)
+		_require(found["ok"] and found["data"]["players"] == [], "a player who blocked me stays hidden")
+		_write("host_done", "yes")
+	else:
+		while OnlineAccount.invites().is_empty():
+			await OnlineAccount.refresh()
+			await get_tree().create_timer(0.2).timeout
+		var invite: Dictionary = OnlineAccount.invites()[0]
+		_require(str(invite["from"]) == other, "the invite is from the host")
+		_screen._rebuild()
+		_screen._on_accept(invite)
+		await _until(func(): return _with_friend(other) != "")
+		await _until(func(): return OnlineAccount.invites().is_empty())
+		var blocked := await OnlineAccount.block(other)
+		_require(blocked["ok"], "block: " + str(blocked["error"]))
+		var reported := await OnlineAccount.report(other, "behaviour")
+		_require(reported["ok"], "report: " + str(reported["error"]))
+		_write("guest_blocked", "yes")
+		await _read("host_done")
+		var deleted := await OnlineAccount.delete_account()
+		_require(deleted["ok"] and not OnlineAccount.signed_in(), "delete: " + str(deleted["error"]))
+	print("copy %s: found, invited and blocked by name" % _role)
+
+
+## The code of the match against this gardener, or "".
+func _with_friend(name: String) -> String:
+	for code in OnlineClient.matches():
+		if OnlineClient.friend_of(code) == name:
+			return code
+	return ""
+
+
+## The app starts a sign-in; this test then plays the browser and Google.
+func _sign_in(server: String) -> void:
+	await OnlineAccount.fetch_info()
+	_require("google" in OnlineAccount.providers(), "the server offers Google")
+	var started := await OnlineAccount.start_sign_in("google")
+	_require(started["ok"], "start: " + str(started["error"]))
+	var nonce := str(started["data"]["url"]).get_slice("nonce=", 1).get_slice("&", 0)
+	var claims := {"iss": "https://accounts.google.com", "aud": "test-google", "sub": "copy-" + _role,
+		"nonce": nonce, "exp": int(Time.get_unix_time_from_system()) + 600}
+	var head := _base64url(JSON.stringify({"alg": "RS256", "kid": "test"}).to_utf8_buffer())
+	var signed := head + "." + _base64url(JSON.stringify(claims).to_utf8_buffer())
+	var key := CryptoKey.new()
+	var loaded := key.load_from_string(FileAccess.get_file_as_string(OS.get_environment("AUTH_TEST_PRIVATE")))
+	_require(loaded == OK, "the test key loads")
+	var hasher := HashingContext.new()
+	hasher.start(HashingContext.HASH_SHA256)
+	hasher.update(signed.to_utf8_buffer())
+	var signature := Crypto.new().sign(HashingContext.HASH_SHA256, hasher.finish(), key)
+
+	var http := HTTPRequest.new()
+	add_child(http)
+	http.request(server + "/v1/auth/callback/google", ["Content-Type: application/x-www-form-urlencoded"],
+		HTTPClient.METHOD_POST, "state=%s&id_token=%s.%s" % [OnlineAccount.pending()["flow"], signed,
+		_base64url(signature)])
+	var result: Array = await http.request_completed
+	http.queue_free()
+	var page := (result[3] as PackedByteArray).get_string_from_utf8()
+	var digits := page.get_slice("class=\"digits\">", 1).get_slice("<", 0)
+	var finished := await OnlineAccount.finish_sign_in(digits)
+	_require(finished["ok"], "finish: %s (%s)" % [finished["error"], result[1]])
+
+
+static func _base64url(bytes: PackedByteArray) -> String:
+	return Marshalls.raw_to_base64(bytes).replace("+", "-").replace("/", "_").replace("=", "")
 
 
 func _settled(code: String) -> bool:

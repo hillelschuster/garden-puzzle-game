@@ -20,7 +20,7 @@ The design (rules, screens, look, "done when" for each block) is the document
 | `season_turn/`, `text/en/season.json`, `tests/season_turn/` | Season turn (1) | `SeasonAnimator`, `Feedback`, sounds, vibration |
 | `art/`, `icon.svg`, `text/en/art.json` | Art (1) | `Palette`, `PlantArt`, `UiTheme`, fonts, icon |
 | `neighbours/`, `text/en/neighbours.json`, `tests/neighbours/` | Neighbours (1) | five computer opponents |
-| `online/`, `server/`, `text/en/online.json`, `tests/online/` | Online (1) | invite codes, `friends` screen, server |
+| `online/`, `server/`, `notice/`, `text/en/online.json`, `text/en/account.json`, `tests/online/` | Online (1) | invite codes, `friends` and `account` screens, server, Android "your turn" job |
 | `lessons/`, `text/en/lessons.json`, `tests/lessons/` | Lessons (2) | First Spring |
 | `daily/`, `text/en/daily.json`, `tests/daily/` | Daily Garden (2) | puzzles, streak, share card |
 | `shell/`, `text/en/shell.json`, `tests/shell/` | Shell (2) | home, neighbour ladder, almanac, settings |
@@ -79,7 +79,7 @@ Bots: `clone()` + `apply(m)` without a report is the cheap path. Each move must 
   `Palette.*`, `UiTheme.build()`.
 - `Feedback.play(&"plant")`, events listed in `season_turn/feedback.gd`.
 - `Save.get_value / set_value(section, key)`: sections `settings` (`sound`, `vibration`,
-  `reduced_motion`, `music`), `daily`, `lessons`, `online`, `rewards`. Finished matches:
+  `reduced_motion`, `music`), `daily`, `lessons`, `online`, `account`, `rewards`. Finished matches:
   `Save.add_finished_match(record, winner)` (the match screen calls it) and `Save.finished_matches()`.
 - `Strings.t("file.key", {"name": value})` reads `text/en/<file>.json`. No words on screen are
   written in code. Another language can be one file, `text/<language>/all.json` with keys

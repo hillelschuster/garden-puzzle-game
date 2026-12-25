@@ -39,6 +39,13 @@ func open(params: Dictionary) -> void:
 		record.seats = params.get("seats", record.seats)
 	Looks.dress(record.seats)
 	_build()
+	if str(record.meta.get("mode", "")) == "online":
+		var bar := OnlineMatchBar.new()
+		bar.code = str(record.meta.get("code", ""))
+		var layout := get_node("Layout")
+		layout.add_child(bar)
+		layout.move_child(bar, 0)
+		bar.place_resign(home_button)
 	controller = MatchController.new()
 	add_child(controller)
 	controller.turn_started.connect(_on_turn_started)

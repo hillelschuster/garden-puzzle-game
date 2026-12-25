@@ -32,6 +32,9 @@ jobs:
         with:
           path: ~/godot
           key: godot-editor-4.7.2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
       - run: tools/ci/get_godot.sh
       - run: tools/ci/test.sh
       # Pictures of every screen.
@@ -46,7 +49,7 @@ jobs:
 
   apk:
     needs: test
-    if: github.ref == 'refs/heads/shared-garden'
+    if: github.ref == 'refs/heads/shared-garden' || contains(github.event.head_commit.message, '[smoke]')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -60,7 +63,10 @@ jobs:
           path: |
             ~/godot
             ~/.local/share/godot/export_templates
-          key: godot-android-4.7.2
+          key: godot-android-4.7.2-gradle
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
       - uses: actions/cache@v5
         with:
           path: ~/.android-debug
@@ -73,6 +79,8 @@ jobs:
           path: shared-garden/build/shared-garden.apk
           retention-days: 5
       - if: contains(github.event.head_commit.message, '[smoke]')
+        env:
+          SMOKE_SERVER: http://10.0.2.2:8787 # the test server on this machine, seen from the emulator
         run: |
           tools/ci/build_apk.sh "Android emulator"
           tools/ci/smoke.sh
@@ -82,6 +90,7 @@ jobs:
           name: smoke
           path: |
             shared-garden/build/smoke.png
+            shared-garden/build/notice.png
             shared-garden/build/logcat.txt
           retention-days: 2
 

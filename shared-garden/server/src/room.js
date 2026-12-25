@@ -48,12 +48,17 @@ export function replay(moves) {
 
 export const isFinished = (room) => room.resigned !== null || isOver(replay(room.moves));
 
+function sameRules(room) {
+  if (room.rules !== RULES_VERSION) throw new Refused(426, "update_app");
+}
+
 function sameGame(room, game) {
   if (game !== room.game) throw new Refused(409, "old_game");
 }
 
 /** Plays planting number `ply` (0-based) of game `game`. Returns false if it was already in. */
 export function move(room, who, { game, ply, move: m }) {
+  sameRules(room);
   sameGame(room, game);
   if (!Number.isInteger(ply) || !Number.isInteger(m) || ply < 0) throw new Refused(400, "bad_request");
   if (room.keys[GUEST] === null) throw new Refused(409, "friend_not_joined");
@@ -98,6 +103,7 @@ export function rematch(room, who, { game }) {
   if (room.offers[who]) return false;
   room.offers[who] = true;
   if (room.offers[0] && room.offers[1]) {
+    room.rules = RULES_VERSION;
     room.game += 1;
     room.moves = [];
     room.resigned = null;
@@ -110,6 +116,8 @@ export function rematch(room, who, { game }) {
 export function view(room, code, who) {
   const status = room.keys[GUEST] === null ? "waiting" : isFinished(room) ? "over" : "playing";
   return {
+    // Whose turn it is, so the phone's "your turn" check needs no rules of its own.
+    turn: status === "playing" ? toMove(replay(room.moves)) : -1,
     code,
     rules: room.rules,
     game: room.game,
