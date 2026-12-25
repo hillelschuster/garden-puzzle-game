@@ -29,6 +29,10 @@ window/handheld/orientation=1
 
 common/default_scroll_deadzone=12
 
+[internationalization]
+
+rendering/root_node_layout_direction=1
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

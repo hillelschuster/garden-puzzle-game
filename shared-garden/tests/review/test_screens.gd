@@ -50,6 +50,19 @@ func test_every_screen_stays_inside_the_phone() -> void:
 		_close_app()
 
 
+## The words are English: on a phone set to a right-to-left language the screens must not come
+## out mirrored, with half of them (the drawn parts) the other way round.
+func test_a_right_to_left_phone_does_not_mirror_english() -> void:
+	var locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("he_IL")
+	_open_app(Vector2(390, 844))
+	App.goto("new_match")
+	await _frames(3)
+	check(not App.current_screen.is_layout_rtl(), "the screen reads left to right")
+	_close_app()
+	TranslationServer.set_locale(locale)
+
+
 ## An iPhone has no Back button: the daily puzzle needs a way out while it is being played.
 func test_the_daily_puzzle_can_be_left_without_a_back_button() -> void:
 	_open_app(Vector2(390, 844))
