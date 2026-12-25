@@ -19,3 +19,10 @@ const SHADE := Color8(63, 83, 150)
 const SOIL := Color8(229, 215, 182)
 const COMPOST := Color8(211, 192, 153)
 const WARNING := Color8(255, 208, 64)
+const RULE := Color8(168, 154, 118)      ## printed rules: frames and dividers that must be seen
+const SEASONS := [Color8(62, 122, 66), Color8(166, 104, 10), Color8(170, 74, 40), Color8(62, 84, 134)]
+
+
+## The ink of a season (0 spring .. 3 winter): the bed frame and the season's name.
+static func season_ink(season: int) -> Color:
+	return SEASONS[clampi(season, 0, SEASONS.size() - 1)]
