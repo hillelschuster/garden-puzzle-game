@@ -28,6 +28,7 @@ func test_back_does_not_walk_in_circles() -> void:
 
 func test_a_rematch_leaves_the_finished_match_behind() -> void:
 	var save: Variant = Save.get_value("match", "current", {})
+	Save.set_value("match", "current", {})  # else a new match asks before it starts
 	_open_app()
 	await _go("new_match")
 	await _go("match", {"seats": [{"type": "human"}, {"type": "human"}]})

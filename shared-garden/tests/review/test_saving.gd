@@ -38,6 +38,7 @@ func test_a_computer_that_plants_first_does_not_push_out_the_kept_match() -> voi
 	App.goto("match", {"seats": [{"type": "bot", "id": "beginner"}, {"type": "human"}]})
 	await _frames(3)
 	var screen: Node = App.current_screen
+	screen.replace_prompt.start_button.pressed.emit()
 	var started := Time.get_ticks_msec()
 	while not screen.can_plant() and Time.get_ticks_msec() - started < 10000:
 		await get_tree().process_frame
@@ -50,6 +51,7 @@ func test_a_computer_that_plants_first_does_not_push_out_the_kept_match() -> voi
 	App.goto("match", {"seats": [{"type": "bot", "id": "beginner"}, {"type": "human"}]})
 	await _frames(3)
 	screen = App.current_screen
+	screen.replace_prompt.start_button.pressed.emit()
 	started = Time.get_ticks_msec()
 	while not screen.can_plant() and Time.get_ticks_msec() - started < 10000:
 		await get_tree().process_frame
