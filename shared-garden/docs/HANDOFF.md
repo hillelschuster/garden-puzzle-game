@@ -14,7 +14,7 @@ and who owns which folder).
 - Anything that costs money, opens an account, accepts terms, deploys a server or publishes to a
   store needs the owner's own yes, or is theirs to do (see "Only the owner can do").
 
-## State (25 December 2026, after joining replay and the daily puzzle; the scope then grew)
+## State (25 December 2026, after joining the new look)
 
 | Part | Where | State |
 | --- | --- | --- |
@@ -28,7 +28,8 @@ and who owns which folder).
 | Shell (home, ladder, almanac, settings, one-file translation) | `shared-garden` (PR #7) | Joined |
 | Daily Garden (365 checked puzzles, streak, share card) | `shared-garden` (PR #9) | Joined; nobody has judged how hard the puzzles are |
 | Replay (step through, season clip, share sheet) | `shared-garden` (PR #8) | Joined; share sheet seen on an emulator only |
-| Added to the scope: graphics polish, a bug hunt, iPhone and App Store, sign-in (Google and Apple) with player search by name | their own `sg/*` branches and pull requests | Being built elsewhere; join each when green. A missing branch means build it |
+| Graphics polish (field-guide look, heavier season turn and planting sound) | `shared-garden` (PRs #13, #14) | Joined; sounds never listened to |
+| Added to the scope: a bug hunt, iPhone and App Store, sign-in (Google and Apple) with player search by name | their own `sg/*` branches and pull requests | Being built elsewhere; join each when green. A missing branch means build it |
 | Store package | `store/` | Draft: texts, privacy policy, icon, feature graphic. Screenshots to add |
 | Join and test | | Not started |
 
@@ -110,7 +111,8 @@ things to try are a 6x6 bed and three seasons, before new content.
 - Look: a printed field guide. A few flat inks on warm paper, bold plant shapes, shade as blue
   lines over the soil, dark and light pots to show who planted what. Calm and adult.
 - No ads, coins, pop-ups or waiting timers. Nothing interrupts a match.
-- One serif and one sans, one set of controls; no engine-default control on any screen.
+- One serif (EB Garamond) and one sans (Inter), one type scale (`art/type.gd`), one set of controls; no
+  engine-default control on any screen.
 - Every planting moves, makes a soft sound and vibrates briefly. Every tap answers at once.
 - The season turn is the signature moment: mint creeps, shade falls, plants bloom or droop.
 - Garden sounds only (soil, water, bees, a chime at the season turn). Music off by default.
