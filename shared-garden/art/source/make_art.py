@@ -496,10 +496,9 @@ def icon_next(p):
 
 def icon_chevron(p):
     c = inks(p)
-    return [path("M8 50 L30 50", stroke=c["green"], width=7.0),
-            leaf((24, 50), 0, 70, 50, c["green"], belly=0.62, stroke=c["edge"], sw=3.0),
-            half_leaf((24, 50), 0, 70, 50, "#CDEFC0", 1, 0.45, belly=0.62),
-            path("M28 50 L78 50", stroke=c["cut"], width=4.0)]
+    d = "M34 18 L68 50 L34 82"
+    return [path(d, stroke=c["edge"], width=23.0), path(d, stroke=c["green"], width=14.0),
+            shine("M36 22 L56 41", "#CDEFC0", 4.4, 0.9)]
 
 
 def icon_home(p):

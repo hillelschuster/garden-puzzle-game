@@ -104,9 +104,8 @@ static func entry(parent: Control, text: String, action: Callable, icon := "") -
 	if not icon.is_empty():
 		Icons.on_button(out, icon, 34)
 		out.add_theme_constant_override("h_separation", 14)
-	var mark := chevron(false)
-	drawing(out, Vector2(16, 16), func(on: Control):
-		on.draw_texture_rect(mark, Rect2(Vector2.ZERO, on.size), false))
+	drawing(out, Vector2(18, 18), func(on: Control):
+		Icons.draw(on, "chevron", on.size * 0.5, 9.0))
 	var arrow: Control = out.get_child(0)
 	arrow.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	arrow.offset_left = -28

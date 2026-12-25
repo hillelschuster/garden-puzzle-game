@@ -59,7 +59,7 @@ func _ready() -> void:
 		var out := Ui.button(row, Strings.t("shell." + screen), App.goto.bind(screen))
 		out.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		out.custom_minimum_size.y = 48
-		Icons.on_button(out, MARKS[screen], 26)
+		Icons.on_button(out, MARKS[screen], 30)
 		buttons[screen] = out
 
 

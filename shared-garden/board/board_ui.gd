@@ -37,6 +37,8 @@ static func _style(button: Button, ground: Color, ink: Color, edge: Color) -> vo
 	button.clip_text = true
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		var box := card()
+		box.content_margin_left = 16
+		box.content_margin_right = 16
 		box.bg_color = ground
 		box.border_color = edge
 		if state == "pressed":

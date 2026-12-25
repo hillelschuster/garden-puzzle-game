@@ -43,6 +43,8 @@ static func _labels(theme: Theme) -> void:
 
 static func _buttons(theme: Theme) -> void:
 	var normal := _box(Palette.CARD, CORNER, Palette.RULE, 1)
+	normal.content_margin_left = 16  # room for a painted icon at the edge
+	normal.content_margin_right = 16
 	var chosen := _box(Palette.SOIL, CORNER, Palette.INK, 1)
 	var off := _box(Color(Palette.SOIL, 0.6), CORNER, Palette.LINE, 1)
 	_button_boxes(theme, "Button", normal, chosen, off)
@@ -50,7 +52,12 @@ static func _buttons(theme: Theme) -> void:
 	theme.set_font("font", "Button", Type.sans_bold())
 
 	theme.set_type_variation("PrimaryButton", "Button")
-	_button_boxes(theme, "PrimaryButton", _box(Palette.NIGHT, CORNER), _box(Palette.NIGHT.darkened(0.3), CORNER), off)
+	var main := _box(Palette.NIGHT, CORNER)
+	var main_down := _box(Palette.NIGHT.darkened(0.3), CORNER)
+	for box in [main, main_down]:
+		box.content_margin_left = 16
+		box.content_margin_right = 16
+	_button_boxes(theme, "PrimaryButton", main, main_down, off)
 	_button_colors(theme, "PrimaryButton", Palette.CARD, Palette.MUTED)
 
 	# A row of a list: no box, only the hairline under it.
