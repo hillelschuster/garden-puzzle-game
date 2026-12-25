@@ -8,6 +8,7 @@ extends Control
 const Puzzle := preload("res://daily/daily_puzzle.gd")
 const Progress := preload("res://daily/daily_progress.gd")
 const ShareCard := preload("res://daily/share_card.gd")
+const EntryPanel := preload("res://board/entry_panel.gd")
 
 var day := 0
 var number := 1
@@ -16,6 +17,7 @@ var header: MatchHeader
 var goal: Label
 var view: BoardView
 var info: Label
+var entry: EntryPanel
 var hint: Label
 var seeds_title: Label
 var streak_label: Label
@@ -82,6 +84,9 @@ func _on_cell_tapped(cell: int) -> void:
 	elif _final == null and bed.is_free(cell) and placed.size() < Puzzle.PLANTINGS and _left(_selected) > 0:
 		placed.append(Garden.move(_selected, cell))
 		Feedback.play(&"plant")
+		_refresh()
+		view.drop(cell)
+		return
 	else:
 		_inspected = cell
 		Feedback.play(&"tap")
@@ -274,7 +279,13 @@ func _refresh() -> void:
 		var before := _bed_with(placed.size() - 1).forecast()
 		info.text = BoardText.preview_line(bed, Garden.move_cell(placed[-1]), before, forecast)
 	else:
-		info.text = BoardText.seed_line(_selected, _start.config)
+		info.text = BoardText.about_line(_selected, _start.config)
+	var subject := Garden.EMPTY
+	if _inspected >= 0:
+		subject = int(bed.kind[_inspected])
+	elif not over and _note == "":
+		subject = Garden.move_plant(placed[-1]) if not placed.is_empty() else _selected
+	entry.show_plant(subject)
 	if over:
 		hint.text = Strings.t("daily.tomorrow" if is_solved() else "daily.tries", {"tries": tries()})
 	elif tries() > 0:
@@ -319,33 +330,30 @@ func _build() -> void:
 	view.cell_tapped.connect(_on_cell_tapped)
 	box.add_child(view)
 
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", BoardUi.card())
-	panel.custom_minimum_size.y = 90
-	box.add_child(panel)
-	var lines := VBoxContainer.new()
-	lines.alignment = BoxContainer.ALIGNMENT_CENTER
-	panel.add_child(lines)
-	info = Label.new()
-	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info.add_theme_font_size_override("font_size", 14)
-	lines.add_child(info)
-	hint = Label.new()
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.add_theme_font_size_override("font_size", 12)
-	hint.add_theme_color_override("font_color", Palette.MUTED)
-	lines.add_child(hint)
+	entry = EntryPanel.new(96.0)
+	info = entry.body
+	hint = entry.note
+	box.add_child(entry)
 
 	var titles := HBoxContainer.new()
 	box.add_child(titles)
 	seeds_title = Label.new()
 	seeds_title.text = Strings.t("board.your_seeds")
 	seeds_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	seeds_title.add_theme_font_size_override("font_size", 15)
+	seeds_title.theme_type_variation = &"Heading"
+	seeds_title.add_theme_font_size_override("font_size", 17)
 	titles.add_child(seeds_title)
 	streak_label = Label.new()
 	streak_label.theme_type_variation = &"Caption"
 	titles.add_child(streak_label)
+	# The way out on a phone with no Back button; the day's tries are already saved.
+	var leave := Button.new()
+	leave.text = Strings.t("common.home")
+	BoardUi.word(leave)
+	leave.pressed.connect(func():
+		Feedback.play(&"tap")
+		App.goto("home"))
+	titles.add_child(leave)
 
 	tray = HBoxContainer.new()
 	tray.add_theme_constant_override("separation", 5)

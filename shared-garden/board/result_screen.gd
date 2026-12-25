@@ -2,6 +2,8 @@ extends Control
 ## The end of a match: the final bed, both scores, the winner and what to do next.
 ## open() takes {"record": MatchRecord}.
 
+const Ledger := preload("res://board/ledger.gd")
+
 var view: BoardView
 var winner_label: Label
 var rematch_button: Button
@@ -20,40 +22,26 @@ func open(params: Dictionary) -> void:
 	box.offset_right = -8
 	box.offset_top = 10
 	box.offset_bottom = -10
-	box.add_theme_constant_override("separation", 10)
+	box.add_theme_constant_override("separation", 8)
 	add_child(box)
 
-	_label(box, Strings.t("board.year_ends"), 24, Palette.INK).theme_type_variation = &"Heading"
+	var head := VBoxContainer.new()
+	head.add_theme_constant_override("separation", -2)
+	box.add_child(head)
+	_label(head, Strings.t("board.year_ends"), 16, Palette.MUTED).theme_type_variation = &"Note"
+	winner_label = _label(head, BoardText.win_line(seats, winner), Type.TITLE, Palette.INK)
+	winner_label.theme_type_variation = &"Title"
+	winner_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	view = BoardView.new()
-	view.custom_minimum_size = Vector2(300, 300)
+	view.custom_minimum_size = Vector2(240, 240)
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	view.show_state(state)
 	box.add_child(view)
 
-	var scores := HBoxContainer.new()
-	scores.alignment = BoxContainer.ALIGNMENT_CENTER
-	scores.add_theme_constant_override("separation", 40)
-	box.add_child(scores)
-	for p in 2:
-		var column := VBoxContainer.new()
-		column.custom_minimum_size.x = 150
-		scores.add_child(column)
-		var pot := Control.new()
-		pot.custom_minimum_size = Vector2(150, 34)
-		pot.draw.connect(func(): PlantArt.draw_pot(pot, Vector2(pot.size.x * 0.5, 17), 16.0, p))
-		column.add_child(pot)
-		_label(column, str(state.score[p]), 34, Palette.INK)
-		var who := BoardText.seat_name(seats, p)
-		_label(column, who, 13, Palette.MUTED)
-		var bonus := record.config.first_bonus if record.start.is_empty() else 0
-		if p == 0 and bonus > 0:
-			_label(column, Strings.t("board.head_start",
-				{"planted": state.score[0] - bonus, "bonus": bonus}), 12, Palette.MUTED)
-
-	winner_label = _label(box, BoardText.win_line(seats, winner), 22, Palette.TERRA)
-	winner_label.theme_type_variation = &"Heading"
-	winner_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var table := Ledger.new()
+	table.fill(record, seats, winner)
+	box.add_child(table)
 	if state.score[0] == state.score[1]:
 		_label(box, Strings.t("board.level"), 13, Palette.MUTED)
 
