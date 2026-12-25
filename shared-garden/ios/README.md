@@ -41,8 +41,12 @@ personal detail in this repository (it is public).
 
 ## 4. Give GitHub the four secrets
 
-In this repository on github.com: **Settings** > **Secrets and variables** > **Actions** >
-**New repository secret**, four times:
+1. In this repository on github.com: **Settings** > **Environments** > **New environment**, name
+   it `appstore`.
+2. In it, tick **Required reviewers**, add yourself and leave "Prevent self-review" unticked.
+3. Under **Deployment branches and tags** choose **Selected branches and tags**, then add a
+   **tag** rule `ios-*` and a **branch** rule `main`.
+4. Still in it, **Add environment secret** four times:
 
 | Name | Value |
 | --- | --- |
@@ -51,14 +55,16 @@ In this repository on github.com: **Settings** > **Secrets and variables** > **A
 | `ASC_ISSUER_ID` | the Issuer ID |
 | `ASC_KEY_P8` | the whole text of the `.p8` file, including the BEGIN and END lines |
 
-Only you should type these. They are never shown again, and builds from other people's forks
-cannot read them.
+Only you should type these. With the environment, no other branch or pull request can read them,
+and nothing uses them until you approve that run. Do not add them as ordinary repository secrets:
+code on any branch could read those.
 
 ## 5. Upload to TestFlight
 
 1. In the repository: **Releases** > **Draft a new release** > **Choose a tag**: type `ios-1`,
    create it, **Target** `shared-garden` > **Publish release**. Next time use `ios-2`, and so on.
-2. **Actions** tab > "Shared Garden iPhone upload". About 15 to 30 minutes. A red run says why.
+2. **Actions** tab > "Shared Garden iPhone upload" > **Review deployments** > approve. A red run
+   says why.
 3. App Store Connect > your app > **TestFlight**: after Apple has processed the build, add
    yourself under **Internal Testing**, then install it with the TestFlight app on the iPhone.
 
