@@ -105,7 +105,9 @@ function directory(env, ask) {
 /** The browser's return from Google or Apple: a form post (or a query) with the signed token. */
 async function signInReturn(request, env, url, provider) {
   if (!auth.enabled(env).includes(provider)) return refuse(404, "not_offered");
-  const form = new URLSearchParams(request.method === "POST" ? await readText(request, FORM_LIMIT) : url.search);
+  // A form post only, so the token is never part of an address.
+  if (request.method !== "POST") return refuse(405, "wrong_method");
+  const form = new URLSearchParams(await readText(request, FORM_LIMIT));
   const body = { provider, state: form.get("state"), id_token: form.get("id_token"), code: form.get("code") };
   if (!body.id_token) return pages.signInFailed(400);
   const answer = await directory(env, { route: "auth/callback", body, origin: url.origin, local: isLocal(url) });

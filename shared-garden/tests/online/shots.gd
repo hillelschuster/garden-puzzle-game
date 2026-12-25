@@ -39,6 +39,9 @@ class Camera extends Node:
 			{"record": OnlineClient.record_for("SHOT23")})
 		for code in games:
 			OnlineClient._erase(code)
+		# Not left set: a function held by a static variable at exit crashes the engine.
+		OnlineClient.fake = Callable()
+		OnlineClient.reachable = true
 		queue_free()
 
 	func _take(folder: String, shot: String, screen: String, size: Vector2i, me: Dictionary,

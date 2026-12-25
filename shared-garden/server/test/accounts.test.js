@@ -106,6 +106,15 @@ test("signing in again finds the same gardener", async () => {
   assert.equal((await signIn(undefined, "apple")).me.provider, "apple");
 });
 
+test("the token is only taken from a form post, and pages show nothing they were sent", async () => {
+  const s = (await call("POST", "/v1/auth/start", null, { provider: "google" })).data;
+  const got = await send("GET", `/v1/auth/callback/google?state=${s.flow}&id_token=x`);
+  assert.equal(got.status, 405);
+  const bad = await send("POST", "/v1/auth/callback/google", { form: { state: "<script>", id_token: "<script>" } });
+  assert.ok(bad.status >= 400);
+  assert.ok(!(await bad.text()).includes("<script>"));
+});
+
 test("only a good token from the provider signs anyone in", async () => {
   const start = async () => (await call("POST", "/v1/auth/start", null, { provider: "google" })).data;
   const nonceOf = (s) => new URL(s.url).searchParams.get("nonce");

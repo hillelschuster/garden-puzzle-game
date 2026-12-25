@@ -316,8 +316,9 @@ export class Directory {
   /** ADMIN_KEY is a secret the owner sets in Cloudflare; without one there is no admin. */
   async owner(token) {
     const key = this.env.ADMIN_KEY ?? "";
-    this.limit("admin", "all", 30);
-    if (key.length < 16 || (await hash(token ?? "")) !== (await hash(key))) throw new Refused(403, "not_allowed");
+    if (key.length >= 16 && (await hash(token ?? "")) === (await hash(key))) return;
+    this.limit("admin", "all", 30); // only wrong keys count, so guessing can't lock the owner out
+    throw new Refused(403, "not_allowed");
   }
 
   reports() {
