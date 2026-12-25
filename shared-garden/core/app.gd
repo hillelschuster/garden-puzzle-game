@@ -45,4 +45,14 @@ func _show(screen: String, params: Dictionary) -> void:
 	host.add_child(current_screen)
 	if current_screen.has_method("open"):
 		current_screen.open(params)
+	_settle(current_screen)
 	screen_changed.emit(screen)
+
+
+## The new screen comes up out of the paper, so a change of page is seen and not jumped.
+func _settle(screen: Node) -> void:
+	var page := screen as Control
+	if page == null or bool(Save.get_value("settings", "reduced_motion", false)):
+		return
+	page.modulate.a = 0.0
+	page.create_tween().tween_property(page, "modulate:a", 1.0, 0.18).set_ease(Tween.EASE_OUT)

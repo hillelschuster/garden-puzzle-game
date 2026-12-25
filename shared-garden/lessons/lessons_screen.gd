@@ -6,6 +6,7 @@ extends Control
 ## Keeps Save "lessons": "reached" (lesson to resume) and "finished" (seen to the end once).
 
 const Lessons := preload("res://lessons/lessons.gd")
+const Ui := preload("res://shell/ui.gd")
 
 enum Phase { CHOOSING, TURNING, TURNED, CLOSING }
 
@@ -71,12 +72,14 @@ func _start(index: int) -> void:
 
 
 func _plant() -> void:
+	var cell := _pending
 	var report := _state.apply(Garden.move(_selected, _pending), true)
 	phase = Phase.TURNING
 	_pending = -1
 	_inspected = -1
 	Feedback.play(&"plant")
 	_refresh()
+	view.drop(cell)
 	_animator = SeasonAnimator.new()
 	_animator.show_tally = false
 	add_child(_animator)
@@ -111,8 +114,10 @@ func _on_cell_tapped(cell: int) -> void:
 		if not Lessons.meets(Lessons.STEPS[step], _state, Garden.move(_selected, cell)):
 			_missed = true
 		Feedback.play(&"tap")
-	else:
-		_inspected = cell
+		_refresh()
+		view.drop(cell)
+		return
+	_inspected = cell
 	_refresh()
 
 
@@ -189,6 +194,7 @@ func _refresh() -> void:
 		marked = Lessons.good_cells(here, _state, here.get("plant", _selected))
 	view.set_highlight(marked)
 
+	header.season = int(here["season"]) % 4
 	header.title = Strings.t("lessons.season_%d" % int(here["season"]))
 	if phase != Phase.TURNING:
 		for p in 2:
@@ -242,6 +248,9 @@ func _build() -> void:
 	var leave := Button.new()
 	leave.text = Strings.t("common.back")
 	leave.pressed.connect(func(): App.back())
+	Ui.quiet(leave)
+	leave.icon = Ui.chevron(true)
+	leave.custom_minimum_size = Vector2(72, 44)
 	top.add_child(leave)
 	title = Label.new()
 	title.theme_type_variation = &"Heading"
@@ -273,7 +282,8 @@ func _build() -> void:
 	var lines := VBoxContainer.new()
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
 	panel.add_child(lines)
-	task = _line(lines, 15, Palette.INK)
+	task = _line(lines, 18, Palette.INK)
+	task.add_theme_font_override("font", Type.serif(500))
 	feedback = _line(lines, 14, Palette.GREEN)
 	var legend := _line(lines, 12, Palette.MUTED)
 	legend.text = Strings.t("board.legend")

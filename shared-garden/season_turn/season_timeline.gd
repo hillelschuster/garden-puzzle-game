@@ -5,6 +5,7 @@ extends RefCounted
 const ORDER: Array[StringName] = [&"intro", &"mint", &"shade", &"sunflowers", &"wither", &"score", &"hold"]
 const FLIGHT := 0.4    ## seconds a score takes to reach its tally
 const STAGGER := 0.42  ## the last score leaves this long after the first
+const SEASON_PITCH := [1.0, 1.125, 0.89, 0.75]  ## the chime sits lower as the year goes on
 
 var total := 0.0
 var landings: Array[Dictionary] = []  ## {depart, arrive, cell, player, plant, points}, in order
@@ -14,7 +15,7 @@ var _length := {}
 
 
 func _init(report: SeasonReport) -> void:
-	_add(&"intro", 0.2)
+	_add(&"intro", 0.28)
 	_add(&"mint", 0.0 if report.spreads.is_empty() else 0.6)
 	_add(&"shade", 0.35 if report.shade_at_start.has(1) else 0.0)
 	_add(&"sunflowers", 0.0 if report.withered_sunflowers.is_empty() else 0.4)
@@ -75,7 +76,7 @@ func _plan_landings(report: SeasonReport) -> void:
 
 
 func _plan_cues(report: SeasonReport) -> void:
-	_cue(0.0, &"season")
+	_cue(0.0, &"season", SEASON_PITCH[report.season % 4])
 	if not report.spreads.is_empty():
 		_cue(begin(&"mint"), &"mint")
 	if length(&"shade") > 0.0:
