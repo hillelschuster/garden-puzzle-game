@@ -114,3 +114,15 @@ static func preview_line(preview: GardenState, cell: int, before: SeasonReport, 
 	if saved > 0:
 		parts.append(Strings.t("board.saves_own", {"count": saved}))
 	return " ".join(parts)
+
+
+## "Season 2 of 4, against Rose Grower": the unfinished match, for home and the question
+## before a new one.
+static func kept_line(record: MatchRecord) -> String:
+	var state := record.state_at()
+	var args := {"season": mini(state.season + 1, record.config.seasons), "total": record.config.seasons}
+	for seat in record.seats:
+		if seat.get("type", "human") == "bot":
+			args["name"] = Strings.t("neighbours." + str(seat.get("id", "beginner")))
+			return Strings.t("shell.kept_neighbour", args)
+	return Strings.t("shell.kept_same_phone", args)

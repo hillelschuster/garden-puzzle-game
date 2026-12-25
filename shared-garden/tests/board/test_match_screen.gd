@@ -131,6 +131,7 @@ func _check_fits(screen: Node, height: float, which: String) -> void:
 
 func _open(params: Dictionary, height: float = 844.0) -> Node:
 	Engine.time_scale = SPEED
+	Save.set_value("match", "current", {})  # else a new match asks before it starts
 	_host = Control.new()
 	_host.size = Vector2(390, height)
 	add_child(_host)

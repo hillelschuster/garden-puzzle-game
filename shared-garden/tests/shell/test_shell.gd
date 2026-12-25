@@ -54,6 +54,7 @@ func test_the_ladder_seats_whoever_plants_first() -> void:
 	var before: Variant = Save.get_value("shell", "you_first", true)
 	Save.set_value("shell", "you_first", true)
 	var kept: Variant = Save.get_value("match", "current", {})
+	Save.set_value("match", "current", {})  # else a new match asks before it starts
 	_open_app()
 	App.goto("new_match")
 	await _frames(3)

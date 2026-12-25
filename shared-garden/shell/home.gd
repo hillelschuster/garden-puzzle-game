@@ -5,7 +5,6 @@ extends Control
 
 const Ui := preload("res://shell/ui.gd")
 const Plate := preload("res://shell/plate.gd")
-const Neighbours := preload("res://neighbours/neighbours.gd")
 
 var buttons: Dictionary = {}  ## text key -> Button
 
@@ -30,7 +29,7 @@ func _ready() -> void:
 	if kept != null:
 		_lead(column, "continue_match", func(): App.goto("match", {"record": kept}))
 		Ui.gap(column, 6)
-		Ui.label(column, _describe(kept), &"Caption", true)
+		Ui.label(column, BoardText.kept_line(kept), &"Caption", true)
 	if kept == null and not fresh:
 		_lead(column, "play_neighbour", func(): App.goto("new_match"))
 	else:
@@ -60,14 +59,3 @@ func _lead(parent: Control, key: String, action: Callable) -> void:
 
 func _row(parent: Control, key: String, action: Callable) -> void:
 	buttons[key] = Ui.entry(parent, Strings.t("shell." + key), action)
-
-
-## "Season 2 of 4, against Rose Grower"
-func _describe(record: MatchRecord) -> String:
-	var state := record.state_at()
-	var args := {"season": mini(state.season + 1, record.config.seasons), "total": record.config.seasons}
-	for seat in record.seats:
-		if seat.get("type", "human") == "bot":
-			args["name"] = Strings.t("neighbours." + str(seat.get("id", Neighbours.LADDER[0])))
-			return Strings.t("shell.kept_neighbour", args)
-	return Strings.t("shell.kept_same_phone", args)
