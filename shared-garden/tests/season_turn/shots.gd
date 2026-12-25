@@ -38,7 +38,10 @@ class Camera extends Node:
 		var timeline := Timeline.new(report)
 		var moments := [["season_1_mint", &"mint", 0.75, false], ["season_2_shade", &"shade", 0.6, false],
 			["season_3_wither", &"wither", 0.45, false], ["season_4_score", &"score", 0.55, false],
-			["season_5_wither_reduced_motion", &"wither", 0.45, true]]
+			["season_5_wither_reduced_motion", &"wither", 0.45, true],
+			["season_6_intro", &"intro", 0.5, false], ["season_7_mint_early", &"mint", 0.4, false],
+			["season_8_wither_late", &"wither", 0.78, false], ["season_9_score_early", &"score", 0.2, false],
+			["season_10_score_late", &"score", 0.9, false], ["season_11_score_reduced_motion", &"score", 0.4, true]]
 		var saved := PackedStringArray()
 		for moment in moments:
 			var viewport := SubViewport.new()
