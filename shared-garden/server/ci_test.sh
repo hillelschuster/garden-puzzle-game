@@ -23,8 +23,19 @@ trap finish EXIT
 
 (cd server && node --test) 2>&1 | tee "$WORK/unit.log"
 
+# A stand-in for Google and Apple: the server is given the public half of a key made here,
+# which it only honours on this machine; the tests sign with the private half.
+export AUTH_TEST_PRIVATE=$WORK/test-key.pem
+jwks=$(node -e '
+  const {generateKeyPairSync} = require("crypto"), fs = require("fs");
+  const pair = generateKeyPairSync("rsa", {modulusLength: 2048});
+  fs.writeFileSync(process.env.AUTH_TEST_PRIVATE, pair.privateKey.export({type: "pkcs8", format: "pem"}));
+  console.log(JSON.stringify({keys: [{...pair.publicKey.export({format: "jwk"}), kid: "test", alg: "RS256"}]}));')
+
 (cd server && exec setsid env CI=true WRANGLER_SEND_METRICS=false \
-  npx --yes "$WRANGLER" dev --ip 127.0.0.1 --port $PORT --persist-to "$WORK/state") > "$WORK/server.log" 2>&1 &
+  npx --yes "$WRANGLER" dev --ip 127.0.0.1 --port $PORT --persist-to "$WORK/state" \
+  --var OPEN_PER_MINUTE:300 ALL_PER_MINUTE:100000 GOOGLE_CLIENT_ID:test-google APPLE_CLIENT_ID:test-apple \
+  CONTACT:help@example.org ADMIN_KEY:test-admin-key-0123456789 "AUTH_TEST_KEYS:$jwks") > "$WORK/server.log" 2>&1 &
 SERVER=$!
 for _ in $(seq 90); do
   curl -fs "http://127.0.0.1:$PORT/v1/health" > /dev/null && break
@@ -32,7 +43,7 @@ for _ in $(seq 90); do
 done
 curl -fs "http://127.0.0.1:$PORT/v1/health"; echo
 
-(cd server && SERVER_URL=http://127.0.0.1:$PORT node --test test/api.test.js) 2>&1 | tee "$WORK/api.log"
+(cd server && SERVER_URL=http://127.0.0.1:$PORT node --test test/api.test.js test/accounts.test.js) 2>&1 | tee "$WORK/api.log"
 
 mkdir -p "$WORK/exchange"
 copy() {
@@ -46,6 +57,15 @@ wait $HOST || status=1
 wait $GUEST || status=1
 cat "$WORK/host.log" "$WORK/guest.log"
 grep -qE "SCRIPT ERROR|Parse Error" "$WORK/host.log" "$WORK/guest.log" && status=1
+
+# The limit on new codes holds in the real runtime too (last, so it blocks nobody above).
+refused=0
+for _ in $(seq 400); do
+  answer=$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:$PORT/v1/matches" \
+    -H "authorization: Bearer $(openssl rand -hex 16)" -d '{"rules":1}')
+  [ "$answer" = 429 ] && refused=1 && break
+done
+[ $refused = 1 ] || { echo "::error title=online::a flood of new codes was not refused"; status=1; }
 [ $status -eq 0 ] &&
   echo "::notice title=online::two copies finished two matches and a resignation. $(grep -h 'finished\|came back' "$WORK/host.log" "$WORK/guest.log" | tr '\n' ' ')"
 exit $status

@@ -30,6 +30,10 @@ sleep 40
 "$ADB" logcat -d > build/logcat.txt
 "$ADB" exec-out screencap -p > build/smoke.png
 PID=$("$ADB" shell pidof $APP | tr -d '\r' || true)
+if [ -n "${SMOKE_SERVER:-}" ]; then
+  STEP="the your-turn notice"
+  bash notice/smoke_notice.sh "$ADB"
+fi
 "$ADB" emu kill > /dev/null 2>&1 || true
 if [ -z "$PID" ] || grep -qE "SCRIPT ERROR|FATAL EXCEPTION|Fatal signal" build/logcat.txt; then
   grep -E "SCRIPT ERROR|FATAL|Fatal signal|godot" build/logcat.txt | head -20 | awk '{printf "%s%%0A", $0}' | sed 's/^/::error title=smoke::/'

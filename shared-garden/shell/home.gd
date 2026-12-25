@@ -29,6 +29,7 @@ func _ready() -> void:
 	_button(column, "play_same_phone",
 		func(): App.goto("match", {"seats": [{"type": "human"}, {"type": "human"}]}))
 	_button(column, "friends", func(): App.goto("friends"))
+	column.add_child(OnlineBadge.new())
 	_button(column, "daily", func(): App.goto("daily"))
 	if not fresh:
 		_button(column, "lessons", func(): App.goto("lessons"))

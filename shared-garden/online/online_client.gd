@@ -8,14 +8,22 @@ extends Node
 signal match_changed(code: String)
 ## The server would not take a planting made here; the screen no longer matches it.
 signal move_refused(code: String)
+## The server could be reached again, or can't be any more.
+signal connection_changed(reachable: bool)
 
 const RULES := 1
 const SECTION := "online"
 const RETRY_SECONDS := 5.0
+## A finished match is asked about for this long, in case the friend wants a rematch.
+const REMATCH_WATCH_SECONDS := 7 * 24 * 3600
 
 static var _shared: OnlineClient
 ## Why a match screen was just left, for the friends screen to say ("" = nothing to say).
 static var notice := ""
+## False from a call that got no answer until the next one that does.
+static var reachable := true
+## Tests only: func(method, path, key, body) -> {"status": int, "data": Dictionary}
+static var fake := Callable()
 
 var _sending: Dictionary = {}  ## codes whose outbox is being sent
 
@@ -36,6 +44,14 @@ func _ready() -> void:
 	add_child(retry)
 
 
+## The phone's own notices: going to the background and coming back.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		TurnNotice.sync()
+	elif what == NOTIFICATION_APPLICATION_RESUMED and not OnlineConfig.server_url().is_empty():
+		refresh_active()
+
+
 ## Runs a coroutine such as join.bind(code) and hands the answer to `done`, unless the screen
 ## that asked has been closed in the meantime.
 func run(action: Callable, done: Callable) -> void:
@@ -46,7 +62,7 @@ func run(action: Callable, done: Callable) -> void:
 
 # ---- what this phone knows ---------------------------------------------------
 
-## code -> {key, view, seen_game, seen, recorded, outbox, created}
+## code -> {key, view, seen_game, seen, recorded, outbox, created, changed, friend}
 static func matches() -> Dictionary:
 	return (Save.get_value(SECTION, "matches", {}) as Dictionary).duplicate(true)
 
@@ -65,12 +81,82 @@ static func _put(code: String, data: Dictionary) -> void:
 	var all := matches()
 	all[code] = data
 	Save.set_value(SECTION, "matches", all)
+	TurnNotice.sync_soon()
 
 
 static func _erase(code: String) -> void:
 	var all := matches()
 	all.erase(code)
 	Save.set_value(SECTION, "matches", all)
+	TurnNotice.sync_soon()
+
+
+## The friend's gardener name, when the match began from an invite ("" = a code was passed on).
+static func friend_of(code: String) -> String:
+	return str(entry(code).get("friend", ""))
+
+
+static func set_friend(code: String, name: String) -> void:
+	var saved := entry(code)
+	if not saved.is_empty():
+		saved["friend"] = name
+		_put(code, saved)
+
+
+## "turn", "rematch" (the friend asks for one) or "" when nothing waits for this gardener.
+static func needs_you(code: String) -> String:
+	var saved := entry(code)
+	var view: Dictionary = saved.get("view", {})
+	if view.is_empty() or saved.get("expired", false):
+		return ""
+	if view["status"] == "playing":
+		var state := record_for(code).state_at()
+		return "turn" if not state.is_over() and state.to_move() == int(view["you"]) else ""
+	if view["status"] == "over" and view["friend_rematch"] and not view["you_rematch"]:
+		return "rematch"
+	return ""
+
+
+static func waiting_for_you() -> int:
+	var count := 0
+	for code in matches():
+		if needs_you(code) != "":
+			count += 1
+	return count
+
+
+## True while the server may still have news about a match.
+static func is_active(saved: Dictionary) -> bool:
+	if saved.get("expired", false):
+		return false
+	var view: Dictionary = saved.get("view", {})
+	if view.get("status") != "over":
+		return true
+	var changed := int(saved.get("changed", saved.get("created", 0)))
+	return int(Time.get_unix_time_from_system()) - changed < REMATCH_WATCH_SECONDS
+
+
+func refresh_active() -> void:
+	var all := matches()
+	for code in all:
+		if is_active(all[code]):
+			refresh(code)
+
+
+## Adds a finished match to the history, once, whichever screen (or none) showed its end.
+func record_if_finished(code: String) -> void:
+	var saved := entry(code)
+	var view: Dictionary = saved.get("view", {})
+	if view.is_empty() or view["status"] != "over" or int(view["resigned"]) >= 0:
+		return
+	var game := int(view["game"])
+	if int(saved.get("recorded", -1)) == game:
+		return
+	var record := record_for(code)
+	var state := record.state_at()
+	if state.is_over():
+		Save.add_finished_match(record, state.winner())
+		mark_recorded(code, game)
 
 
 static func _clean(data: Dictionary) -> Dictionary:
@@ -98,6 +184,8 @@ func _store(code: String, data: Dictionary) -> void:
 	if not old.is_empty() and int(view["rev"]) <= int(old["rev"]):
 		return
 	saved["view"] = view
+	saved["changed"] = int(Time.get_unix_time_from_system())
+	saved.erase("expired")
 	_put(code, saved)
 	match_changed.emit(code)
 
@@ -185,7 +273,7 @@ static func record_for(code: String, count: int = -1) -> MatchRecord:
 
 func create_match() -> Dictionary:
 	var key := _new_key()
-	var reply := await _request(HTTPClient.METHOD_POST, "/v1/matches", key, {"rules": RULES})
+	var reply := await request(HTTPClient.METHOD_POST, "/v1/matches", key, {"rules": RULES})
 	return _joined(reply, key)
 
 
@@ -200,7 +288,7 @@ func join(code: String) -> Dictionary:
 	var key: String = keys.get(code, _new_key())
 	keys[code] = key
 	Save.set_value(SECTION, "joining", keys)
-	var reply := await _request(HTTPClient.METHOD_POST, "/v1/matches/%s/join" % code, key, {"rules": RULES})
+	var reply := await request(HTTPClient.METHOD_POST, "/v1/matches/%s/join" % code, key, {"rules": RULES})
 	return _joined(reply, key)
 
 
@@ -210,7 +298,7 @@ func refresh(code: String) -> Dictionary:
 	var saved := entry(code)
 	if saved.is_empty():
 		return _answer(code, "no_such_match")
-	var reply := await _request(HTTPClient.METHOD_GET, "/v1/matches/" + code, saved["key"])
+	var reply := await request(HTTPClient.METHOD_GET, "/v1/matches/" + code, saved["key"])
 	return _took(code, reply)
 
 
@@ -231,7 +319,8 @@ func queue_move(code: String, game: int, ply: int, move: int) -> void:
 	flush(code)
 
 
-## Sends the waiting plantings in order. Stops if the server can't be reached.
+## Sends the waiting plantings in order. Stops, and tries again later, when the server can't
+## be reached or what answered isn't it (a hotel's sign-in page, say).
 func flush(code: String) -> void:
 	await _until_idle(code)
 	_sending[code] = true
@@ -241,27 +330,29 @@ func flush(code: String) -> void:
 		if outbox.is_empty():
 			break
 		var next: Dictionary = outbox[0]
-		var reply := await _request(HTTPClient.METHOD_POST, "/v1/matches/%s/moves" % code, saved["key"],
+		var reply := await request(HTTPClient.METHOD_POST, "/v1/matches/%s/moves" % code, saved["key"],
 			{"game": int(next["game"]), "ply": int(next["ply"]), "move": int(next["move"])})
 		var status: int = reply["status"]
-		if status == 0 or status >= 500 or status == 429:
-			break  # try again later
+		var taken := status == 200 and _is_view(reply["data"], code)
+		var refused: bool = status >= 400 and status < 500 and status != 429 and reply["data"].has("error")
+		if not taken and not refused:
+			break
 		saved = entry(code)
 		if saved.is_empty():
 			break
 		outbox = saved.get("outbox", [])
-		if status == 200:
+		if taken:
 			outbox.pop_front()
 		else:
 			outbox.clear()  # refused (the friend resigned, say): the server's view wins
 		saved["outbox"] = outbox
 		_put(code, saved)
-		if status == 200:
+		if taken:
 			_store(code, reply["data"])
+			match_changed.emit(code)
 		else:
-			var fresh := await _request(HTTPClient.METHOD_GET, "/v1/matches/" + code, saved["key"])
-			if fresh["status"] == 200:
-				_store(code, fresh["data"])
+			var fresh := await request(HTTPClient.METHOD_GET, "/v1/matches/" + code, saved["key"])
+			_took(code, fresh)
 			match_changed.emit(code)
 			move_refused.emit(code)
 			break
@@ -275,6 +366,7 @@ func resign(code: String) -> Dictionary:
 
 ## Asks for another game with sides swapped; it starts once both have asked.
 func rematch(code: String) -> Dictionary:
+	record_if_finished(code)
 	return await _act(code, "rematch")
 
 
@@ -294,11 +386,16 @@ func _act(code: String, action: String) -> Dictionary:
 	if saved.is_empty():
 		return _answer(code, "no_such_match")
 	var view: Dictionary = saved.get("view", {})
-	var reply := await _request(HTTPClient.METHOD_POST, "/v1/matches/%s/%s" % [code, action], saved["key"],
+	var reply := await request(HTTPClient.METHOD_POST, "/v1/matches/%s/%s" % [code, action], saved["key"],
 		{"game": int(view.get("game", 0))})
-	if reply["status"] == 200 and reply["data"].get("status") == "cancelled":
+	var cancelled: bool = reply["status"] == 200 and reply["data"].get("status") == "cancelled"
+	# Cancelling again after the answer got lost finds nothing: that is what was wanted.
+	var already: bool = action == "resign" and view.get("status") == "waiting" and _is_gone(reply)
+	if cancelled or already:
 		forget(code)
 		return _answer(code, "")
+	if reply["status"] == 409 and reply["data"].get("error") == "old_game":
+		await refresh(code)
 	return _took(code, reply)
 
 
@@ -321,10 +418,11 @@ func _retry() -> void:
 func _joined(reply: Dictionary, key: String) -> Dictionary:
 	var data: Dictionary = reply["data"]
 	var code := str(data.get("code", ""))
-	if reply["status"] not in [200, 201] or code.is_empty():
+	if reply["status"] not in [200, 201] or code.is_empty() or not _is_view(data, code):
 		return _answer("", _error(reply))
+	var now := int(Time.get_unix_time_from_system())
 	_put(code, {"key": key, "view": _clean(data), "seen_game": 0, "seen": 0, "recorded": -1,
-		"outbox": [], "created": int(Time.get_unix_time_from_system())})
+		"outbox": [], "created": now, "changed": now})
 	var keys: Dictionary = Save.get_value(SECTION, "joining", {})
 	keys.erase(code)
 	Save.set_value(SECTION, "joining", keys)
@@ -333,16 +431,28 @@ func _joined(reply: Dictionary, key: String) -> Dictionary:
 
 
 func _took(code: String, reply: Dictionary) -> Dictionary:
-	if reply["status"] == 200:
+	if reply["status"] == 200 and _is_view(reply["data"], code):
 		_store(code, reply["data"])
 		return _answer(code, "")
-	if reply["status"] == 404:
+	if _is_gone(reply):
 		var saved := entry(code)
-		if not saved.is_empty():
+		if not saved.is_empty() and not saved.get("expired", false):
 			saved["expired"] = true
+			saved["outbox"] = []
 			_put(code, saved)
 			match_changed.emit(code)
 	return _answer(code, _error(reply))
+
+
+## A match as the server describes one, and the one that was asked about.
+static func _is_view(data: Dictionary, code: String) -> bool:
+	return str(data.get("code", "")) == code and str(data.get("status", "")) in ["waiting", "playing", "over"] \
+		and data.get("moves") is Array and data.has("rev")
+
+
+## Only the server's own words say a match is gone; a stray 404 from a network doesn't.
+static func _is_gone(reply: Dictionary) -> bool:
+	return str(reply["data"].get("error", "")) in ["no_such_match", "not_your_match"]
 
 
 static func _answer(code: String, error: String) -> Dictionary:
@@ -350,7 +460,8 @@ static func _answer(code: String, error: String) -> Dictionary:
 
 
 static func _error(reply: Dictionary) -> String:
-	if reply["status"] == 0:
+	# No answer, or a friendly page from something that isn't our server.
+	if reply["status"] == 0 or (reply["status"] < 300 and not reply["data"].has("error")):
 		return "offline"
 	return str(reply["data"].get("error", "server"))
 
@@ -366,18 +477,32 @@ static func _is_code(code: String) -> bool:
 	return true
 
 
+## One call to the server, also used for accounts.
 ## {"status": int (0 = not reached), "data": Dictionary}
-func _request(method: HTTPClient.Method, path: String, key: String, body: Variant = null) -> Dictionary:
-	var failed := {"status": 0, "data": {}}
+func request(method: HTTPClient.Method, path: String, key: String, body: Variant = null) -> Dictionary:
 	if not is_inside_tree():
 		await tree_entered
+	var reply := await _send(method, path, key, body)
+	var now: bool = reply["status"] != 0 and reply["status"] < 500
+	if now != reachable:
+		reachable = now
+		connection_changed.emit(now)
+	return reply
+
+
+func _send(method: HTTPClient.Method, path: String, key: String, body: Variant) -> Dictionary:
+	var failed := {"status": 0, "data": {}}
+	if fake.is_valid():
+		return fake.call(method, path, key, body)
 	var server := OnlineConfig.server_url()
 	if server.is_empty():
 		return failed
 	var http := HTTPRequest.new()
 	http.timeout = 15.0
 	add_child(http)
-	var headers := PackedStringArray(["Authorization: Bearer " + key])
+	var headers := PackedStringArray()
+	if not key.is_empty():
+		headers.append("Authorization: Bearer " + key)
 	var text := ""
 	if body != null:
 		headers.append("Content-Type: application/json")

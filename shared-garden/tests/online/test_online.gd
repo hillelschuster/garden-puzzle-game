@@ -89,3 +89,168 @@ func test_a_resigned_match_stops_the_remote_seat() -> void:
 	check_eq(reasons, ["friend_resigned"], "told why")
 	controller.queue_free()
 	OnlineClient._erase(CODE)
+
+
+# ---- connection, errors and accounts, with a stand-in server -------------------
+
+func _reply(status: int, data: Dictionary = {}) -> Dictionary:
+	return {"status": status, "data": data}
+
+
+func _view(moves: Array, extra: Dictionary = {}) -> Dictionary:
+	var view := {"code": CODE, "game": 0, "you": 0, "status": "playing", "moves": moves,
+		"resigned": null, "rematch": {"you": false, "friend": false}, "rev": 5}
+	view.merge(extra, true)
+	return view
+
+
+func _waiting_planting() -> Array:
+	var moves := _game()
+	_fake(0, [])
+	var saved := OnlineClient.entry(CODE)
+	saved["outbox"] = [{"game": 0, "ply": 0, "move": moves[0]}]
+	OnlineClient._put(CODE, saved)
+	return moves
+
+
+func _done() -> void:
+	OnlineClient.fake = Callable()
+	OnlineClient.reachable = true
+	OnlineClient._erase(CODE)
+
+
+func test_a_planting_waits_through_no_connection_and_strange_answers() -> void:
+	var moves := _waiting_planting()
+	var client := OnlineClient.shared()
+	# No answer, a hotel's sign-in page, a proxy's own 404 and a busy server: all try again.
+	for answer in [_reply(0), _reply(200), _reply(404), _reply(429, {"error": "slow_down"}), _reply(502)]:
+		OnlineClient.fake = func(_method, _path, _key, _body): return answer
+		await client.flush(CODE)
+		check_eq(OnlineClient.entry(CODE)["outbox"].size(), 1, "kept after %s" % answer)
+		check(not OnlineClient.entry(CODE).get("expired", false), "not given up after %s" % answer)
+	check(not OnlineClient.reachable, "a server error counts as unreachable")
+	var heard: Array = []
+	var listen := func(now: bool): heard.append(now)
+	client.connection_changed.connect(listen)
+	OnlineClient.fake = func(_method, _path, _key, _body): return _reply(200, _view([moves[0]]))
+	await client.flush(CODE)
+	check_eq(OnlineClient.entry(CODE)["outbox"], [], "sent")
+	check_eq(heard, [true], "told that the connection is back")
+	client.connection_changed.disconnect(listen)
+	_done()
+
+
+func test_a_refused_planting_gives_way_to_the_server() -> void:
+	var moves := _waiting_planting()
+	var client := OnlineClient.shared()
+	OnlineClient.fake = func(method, _path, _key, _body):
+		if method == HTTPClient.METHOD_POST:
+			return _reply(409, {"error": "match_over"})
+		return _reply(200, _view([], {"status": "over", "resigned": 1}))
+	var refused: Array = []
+	var listen := func(code: String): refused.append(code)
+	client.move_refused.connect(listen)
+	await client.flush(CODE)
+	check_eq([refused, OnlineClient.entry(CODE)["outbox"]], [[CODE], []], "dropped and told")
+	check_eq(OnlineClient.view_of(CODE)["resigned"], 1, "the server's view")
+	client.move_refused.disconnect(listen)
+	_done()
+
+
+func test_only_the_servers_word_ends_a_match() -> void:
+	_fake(0, [])
+	OnlineClient.fake = func(_method, _path, _key, _body): return _reply(404, {"error": "no_such_match"})
+	var answer := await OnlineClient.shared().refresh(CODE)
+	check_eq(answer["error"], "no_such_match", "said why")
+	check(OnlineClient.entry(CODE)["expired"], "marked")
+	check_eq(OnlineClient.needs_you(CODE), "", "nothing to do there")
+	_done()
+
+
+func test_who_is_waited_for() -> void:
+	var moves := _game()
+	_fake(0, [])
+	check_eq(OnlineClient.needs_you(CODE), "turn", "the first planting is mine")
+	_fake(1, [])
+	check_eq(OnlineClient.needs_you(CODE), "", "the friend's")
+	_fake(1, moves, {"status": "over", "friend_rematch": true})
+	check_eq(OnlineClient.needs_you(CODE), "rematch", "asked to play again")
+	_done()
+
+
+func test_a_rematch_keeps_the_finished_match_in_the_history() -> void:
+	var moves := _game()
+	_fake(0, moves, {"status": "over", "friend_rematch": true})
+	var before := Save.finished_matches().size()
+	OnlineClient.fake = func(_method, _path, _key, _body):
+		return _reply(200, _view([], {"game": 1, "you": 1, "rev": 9}))
+	await OnlineClient.shared().rematch(CODE)
+	check_eq(Save.finished_matches().size(), before + 1, "noted once")
+	check_eq(OnlineClient.view_of(CODE)["game"], 1, "the new game")
+	Save.set_value("history", "matches", Save.finished_matches().slice(0, before))
+	_done()
+
+
+func test_the_notice_job_is_told_only_when_switched_on() -> void:
+	_fake(1, [])
+	OnlineClient.set_friend(CODE, "Fern")
+	var was := TurnNotice.enabled()
+	Save.set_value("online", "notify", false)
+	check_eq(TurnNotice.payload()["matches"], [], "nothing when off")
+	Save.set_value("online", "notify", true)
+	var told := TurnNotice.payload()
+	var mine: Array = told["matches"].filter(func(m): return m["code"] == CODE)
+	check_eq(mine, [{"code": CODE, "key": "0".repeat(32), "seen_rev": 1, "name": "Fern"}], "what to ask")
+	check(str(told["words"]["turn_name"]).contains("{name}"), "the words go along")
+	Save.set_value("online", "notify", was)
+	_done()
+
+
+func test_the_account_is_forgotten_when_the_server_signs_it_out() -> void:
+	Save.set_value("account", "token", "f".repeat(64))
+	OnlineClient.fake = func(_method, _path, _key, _body): return _reply(401, {"error": "signed_out"})
+	var answer := await OnlineAccount.refresh()
+	check_eq([answer["error"], OnlineAccount.signed_in()], ["signed_out", false], "forgotten")
+	_done()
+
+
+func test_the_match_screen_of_a_friend_match_has_its_bar() -> void:
+	_fake(0, [])
+	OnlineClient.fake = func(_method, _path, _key, _body): return _reply(0)
+	OnlineClient.reachable = false
+	var screen: Control = load("res://board/match_screen.tscn").instantiate()
+	add_child(screen)
+	screen.open({"record": OnlineClient.record_for(CODE)})
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var bar := screen.get_node("Layout").get_child(0) as OnlineMatchBar
+	check(bar != null, "the bar is on top")
+	if bar != null:
+		check_eq(bar.text(), Strings.t("online.bar_offline"), "says there is no connection")
+	screen.queue_free()
+	await get_tree().process_frame
+	_done()
+
+
+func test_the_friends_and_account_screens_open() -> void:
+	OS.set_environment("SHARED_GARDEN_SERVER", "http://server.invalid")
+	_fake(0, [])
+	Save.set_value("account", "token", "f".repeat(64))
+	Save.set_value("account", "me", {"name": "Iris", "findable": true, "blocked": [{"id": "ab", "name": "Weed"}],
+		"invites": [{"id": "1", "from": "Fern", "code": "ABC234", "at": 0}]})
+	OnlineClient.fake = func(_method, _path, _key, _body): return _reply(0)
+	for path in ["res://online/friends_screen.tscn", "res://online/account_screen.tscn"]:
+		var screen: Control = load(path).instantiate()
+		add_child(screen)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var words := screen.find_children("*", "Label", true, false).map(func(label): return label.text)
+		check(not words.is_empty(), path + " shows words")
+		check(words.all(func(text): return not str(text).begins_with("online.")
+			and not str(text).begins_with("account.")), path + " has all its words: %s" % [words])
+		screen.queue_free()
+		await get_tree().process_frame
+	OS.set_environment("SHARED_GARDEN_SERVER", "")
+	Save.set_value("account", "token", "")
+	Save.set_value("account", "me", {})
+	_done()

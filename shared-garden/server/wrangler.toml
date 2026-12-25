@@ -1,17 +1,31 @@
-# The friend-match server: one Cloudflare Worker and one Durable Object per invite code.
-# SQLite-backed Durable Objects are the kind the free plan allows.
+# The friend-match server: one Cloudflare Worker, one Durable Object per invite code, one for
+# accounts and one per address for limits. SQLite-backed Durable Objects are the kind the free
+# plan allows.
 name = "shared-garden"
 main = "src/worker.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
+# Client IDs, the contact line and keys are set by the owner in the Cloudflare dashboard, never
+# here (this repository is public). keep_vars stops a deploy from wiping them.
+keep_vars = true
 
 [[durable_objects.bindings]]
 name = "ROOMS"
 class_name = "Room"
 
+# Counts new codes, joins and sign-ins per address, in memory, so nobody can flood or guess.
+[[durable_objects.bindings]]
+name = "GATES"
+class_name = "Gate"
+
+# Accounts, gardener names, invites, blocks and reports.
+[[durable_objects.bindings]]
+name = "DIRECTORY"
+class_name = "Directory"
+
 [[migrations]]
 tag = "v1"
-new_sqlite_classes = ["Room"]
+new_sqlite_classes = ["Room", "Gate", "Directory"]
 
 # No request logs: the server keeps nothing about who plays.
 [observability]

@@ -61,7 +61,9 @@ func open(params: Dictionary) -> void:
 	if seats.all(func(seat): return seat.get("type", "human") != "remote"):
 		rematch_button = _button(box, "board.rematch", false, _rematch.bind(record))
 	elif _can_ask_friend(record):
-		rematch_button = _button(box, "board.rematch", false, _ask_friend.bind(record.meta["code"]))
+		var asked: bool = OnlineClient.view_of(str(record.meta["code"])).get("friend_rematch", false)
+		rematch_button = _button(box, "online.accept_rematch" if asked else "board.rematch", false,
+			_ask_friend.bind(record.meta["code"]))
 	_button(box, "common.home", false, func(): App.goto("home"))
 
 
