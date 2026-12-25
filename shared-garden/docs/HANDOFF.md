@@ -14,7 +14,7 @@ and who owns which folder).
 - Anything that costs money, opens an account, accepts terms, deploys a server or publishes to a
   store needs the owner's own yes, or is theirs to do (see "Only the owner can do").
 
-## State (25 December 2026, after joining the look and the bug fixes)
+## State (25 December 2026, after joining rewards and online sign-in)
 
 | Part | Where | State |
 | --- | --- | --- |
@@ -30,7 +30,9 @@ and who owns which folder).
 | Replay (step through, season clip, share sheet) | `shared-garden` (PR #8) | Joined; share sheet seen on an emulator only |
 | Graphics polish (field-guide look, heavier season turn and planting sound) | `shared-garden` (PRs #13, #14, #19: painted icons and light effects) | Joined; sounds never listened to, effects only seen as stills |
 | Bug hunt (saving, Back, small phones, neighbours, whole-match tests) | `shared-garden` (PRs #10, #11, #15 to #18) | Joined |
-| Online hardening: offline states, limits, rematch and resign, "your turn" notice (Android), optional Google and Apple sign-in, names, search, invites, block, report, delete | branch `sg/online-hardening` | Pull request; sign-in off until the owner sets it up (`server/DEPLOY.md`) |
+| Online hardening: offline states, limits, rematch and resign, "your turn" notice (Android), optional Google and Apple sign-in, names, search, invites, block, report, delete | `shared-garden` (PR #20) | Joined; all online parts off until the owner sets them up (`server/DEPLOY.md`) |
+| Rewards (20 stars, unlockable pot trims and bed frames, Collection screen) | `shared-garden` (PR #22) | Joined; animations only seen as stills |
+| New English text and tutorial | branch `sg/words` | Being written elsewhere; join when green. It renames labels and keys; conflicts with rewards at the top of `daily/daily_screen.gd` (keep both sides) |
 | Added to the scope: iPhone and App Store | its own `sg/*` branch and pull request | Being built elsewhere; join when green. A missing branch means build it |
 | Store package | `store/` | Draft: texts, privacy policy, icon, feature graphic. Screenshots to add |
 | Join and test | | Not started |
@@ -54,8 +56,8 @@ the lessons without help, and no text reads stiff or generated.
 
 ## What remains, in order
 
-1. Merge the pull requests for the added scope and for the owner's review (graphics, writing and
-   tutorial, rewards) as they turn green, then check the screens.
+1. Merge the remaining pull requests (new text and tutorial, iPhone) as they turn green, then check
+   the screens.
 2. Join and test: every screen looked at, fixes, every "Done when" met.
 3. Finish the store package (`store/README.md`).
 
@@ -122,7 +124,7 @@ things to try are a 6x6 bed and three seasons, before new content.
 ## Screens and feel
 
 - Screens: home, match, result, neighbour ladder (new match), daily, friends (invite code),
-  lessons, almanac, settings, replay.
+  lessons, almanac, settings, replay, account (sign-in), collection (rewards).
 - A turn screen shows both scores, the planting order, the bed, the seed tray and the warnings.
 - Look: a printed field guide. A few flat inks on warm paper, bold plant shapes, shade as blue
   lines over the soil, dark and light pots to show who planted what. Calm and adult.
@@ -176,6 +178,8 @@ things to try are a 6x6 bed and three seasons, before new content.
 - Try the APK on their Android phone and say what feels wrong.
 - Friend matches online and sign-in: the steps in `server/DEPLOY.md` (accounts, terms and keys
   are the owner's).
+- To get the deploy button: merge pull request #12 (it targets `main`) after setting up the
+  environment in `server/DEPLOY.md`.
 - iPhone: join the Apple Developer Program, then sign and upload the build.
 - Publish on Google Play: developer account with identity check; new personal accounts need 12
   testers who stay in for 14 days before public release, then a review.
