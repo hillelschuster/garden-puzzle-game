@@ -28,7 +28,7 @@ and who owns which folder).
 | Shell (home, ladder, almanac, settings, one-file translation) | `shared-garden` (PR #7) | Joined |
 | Daily Garden (365 checked puzzles, streak, share card) | `shared-garden` (PR #9) | Joined; nobody has judged how hard the puzzles are |
 | Replay (step through, season clip, share sheet) | `shared-garden` (PR #8) | Joined; share sheet seen on an emulator only |
-| Graphics polish (field-guide look, heavier season turn and planting sound) | `shared-garden` (PRs #13, #14) | Joined; sounds never listened to |
+| Graphics polish (field-guide look, heavier season turn and planting sound) | `shared-garden` (PRs #13, #14, #19: painted icons and light effects) | Joined; sounds never listened to, effects only seen as stills |
 | Bug hunt (saving, Back, small phones, neighbours, whole-match tests) | `shared-garden` (PRs #10, #11, #15 to #18) | Joined |
 | Added to the scope: iPhone and App Store, sign-in (Google and Apple) with player search by name | their own `sg/*` branches and pull requests | Being built elsewhere; join each when green. A missing branch means build it |
 | Store package | `store/` | Draft: texts, privacy policy, icon, feature graphic. Screenshots to add |

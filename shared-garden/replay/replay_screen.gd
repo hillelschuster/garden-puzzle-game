@@ -337,6 +337,8 @@ func _build() -> void:
 	next_button = _button(controls, "replay.next", _on_next)
 	Icons.on_button(next_button, "next", 18)
 	next_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	for button in [previous_button, play_button, next_button]:
+		_narrow(button)  # three in a row: the words need the room beside the icons
 
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 8)
@@ -347,6 +349,15 @@ func _build() -> void:
 	share_button = _button(bottom, "replay.share", share_clip)
 	BoardUi.primary(share_button)
 	Icons.on_button(share_button, "share", 22, true)
+
+
+func _narrow(button: Button) -> void:
+	button.add_theme_constant_override("h_separation", 4)
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var box: StyleBox = button.get_theme_stylebox(state).duplicate()
+		box.content_margin_left = 4
+		box.content_margin_right = 4
+		button.add_theme_stylebox_override(state, box)
 
 
 func _button(parent: Control, key: String, action: Callable) -> Button:
