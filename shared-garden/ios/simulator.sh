@@ -42,7 +42,8 @@ for device in "${DEVICES[@]}"; do
   xcrun simctl launch --stdout="$PWD/$folder/log.txt" --stderr="$PWD/$folder/errors.txt" "$device" $APP --shots
   docs="$(xcrun simctl get_app_container "$device" $APP data)/Documents"
   last=""
-  for i in $(seq 1 600); do
+  deadline=$((SECONDS + 900))
+  while [ $SECONDS -lt $deadline ]; do
     name=$(cat "$docs/shot" 2>/dev/null || true)
     if [ "$name" = done ]; then break; fi
     if [ -n "$name" ] && [ "$name" != "$last" ]; then
@@ -53,10 +54,20 @@ for device in "${DEVICES[@]}"; do
     fi
     sleep 0.3
   done
-  test "$(cat "$docs/shot" 2>/dev/null)" = done
+  if [ "$(cat "$docs/shot" 2>/dev/null)" != done ]; then
+    xcrun simctl spawn "$device" launchctl list > /tmp/processes
+    running=$(grep -q "$APP" /tmp/processes && echo "still running" || echo stopped)
+    echo "::error title=ios simulator::the tour stopped after '$last', app $running:%0A$(cat "$folder/log.txt" "$folder/errors.txt" 2>/dev/null | tail -20 | tr '\n' ' ')"
+    false
+  fi
   if grep -hE "SCRIPT ERROR|Parse Error" "$folder/log.txt" "$folder/errors.txt"; then
     echo "::error title=ios simulator::script errors:%0A$(grep -hE -A2 'SCRIPT ERROR|Parse Error' "$folder/log.txt" "$folder/errors.txt" | head -20 | awk '{printf "%s%%0A", $0}')"; false
   fi
   engine=$(grep -hE "ERROR|WARNING|share sheet|OpenGL|Godot Engine" "$folder/log.txt" "$folder/errors.txt" | head -15 | awk '{printf "%s%%0A", $0}' || true)
   echo "::notice title=ios $device::$(ls "$folder"/*.png | xargs -n1 basename | tr '\n' ' ')%0A$engine"
+  # App Store Connect refuses pictures with an alpha channel, which the simulator's PNGs have.
+  for png in "$folder"/*.png; do
+    sips -s format jpeg -s formatOptions 95 "$png" --out "${png%.png}.jpg" > /dev/null
+    rm "$png"
+  done
 done

@@ -2,6 +2,7 @@
 // It adds one class with static methods:
 //   ClassDB.class_call_static("GardenNative", "share", message, file_path) -> bool
 //   ClassDB.class_call_static("GardenNative", "open_url", https_address) -> bool
+//   ClassDB.class_call_static("GardenNative", "close_page") -> bool
 // open_url shows a web page in Apple's own in-app Safari sheet, which App Review asks for where
 // an app sends someone to sign in (instead of throwing them out to the browser).
 // On a Mac (the computer that exports the app) it loads and does nothing.
@@ -79,7 +80,22 @@ static bool open_url(NSString *address) {
 	if (url == nil || !([url.scheme isEqualToString:@"https"] || [url.scheme isEqualToString:@"http"])) return false;
 	UIViewController *top = top_controller();
 	if (top == nil || [top isKindOfClass:SFSafariViewController.class]) return false;
-	[top presentViewController:[[SFSafariViewController alloc] initWithURL:url] animated:YES completion:nil];
+	SFSafariViewController *page = [[SFSafariViewController alloc] initWithURL:url];
+	// A card over the game, not a full screen: Godot stops drawing when its view leaves the screen.
+	page.modalPresentationStyle = UIModalPresentationPageSheet;
+	[top presentViewController:page animated:YES completion:nil];
+	return true;
+#else
+	return false;
+#endif
+}
+
+// Puts away whatever is over the game (the web page or the share sheet). The screen tour uses it.
+static bool close_page(void) {
+#if TARGET_OS_IOS
+	UIViewController *top = top_controller();
+	if (top.presentingViewController == nil) return false;
+	[top dismissViewControllerAnimated:YES completion:nil];
 	return true;
 #else
 	return false;
@@ -97,9 +113,12 @@ typedef struct {
 static bool run_share(NSString *message, NSString *path) { return share(message, path); }
 static bool run_open_url(NSString *address, NSString *unused) { return open_url(address); }
 
+static bool run_close_page(NSString *unused, NSString *also_unused) { return close_page(); }
+
 static const Method methods[] = {
 	{"share", 2, {"message", "path"}, run_share},
 	{"open_url", 1, {"url", NULL}, run_open_url},
+	{"close_page", 0, {NULL, NULL}, run_close_page},
 };
 
 // Called with Variants...

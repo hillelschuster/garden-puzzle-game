@@ -70,7 +70,8 @@ In App Store Connect, under the app:
 
 1. **Version 1.0:** paste the texts from [store/listing.md](store/listing.md), and upload the
    pictures from the branch `sg/ios-screens` (folders `iPhone-17-Pro` and `iPhone-17-Pro-Max`;
-   leave out `first-start`, `share_sheet` and any picture of a screen that is not ready).
+   leave out `first-start`, `share_sheet`, `web_page`, `back_from_web_page` and any picture of a
+   screen that is not ready, such as `friends` before internet play is live).
 2. **App Privacy:** answer as in [store/privacy-answers.md](store/privacy-answers.md), and give
    the privacy policy address there.
 3. **Age rating**, **price** (Free) and **Digital Services Act** status: see

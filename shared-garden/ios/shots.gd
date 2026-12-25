@@ -33,6 +33,10 @@ func _ready() -> void:
 	Share.web_page("https://github.com/hillelschuster/garden-puzzle-game/blob/shared-garden/shared-garden/store/privacy-policy.md")
 	await get_tree().create_timer(8.0).timeout
 	await _picture("web_page")
+	# Closing the page must bring the game back, still running.
+	print("page closed: ", ClassDB.class_call_static(&"GardenNative", &"close_page"))
+	await get_tree().create_timer(2.0).timeout
+	await _picture("back_from_web_page")
 	var sent := Share.file(_sample_file(), "text/plain", "Shared Garden")
 	print("share sheet opened: ", sent)
 	await _picture("share_sheet" if sent else "share_sheet_failed")
@@ -47,7 +51,7 @@ func _sample_file() -> String:
 func _picture(screen: String) -> void:
 	await get_tree().create_timer(2.0).timeout
 	_write("shot", screen)
-	for i in 300:  # up to 30 seconds
+	for i in 1800:  # up to 3 minutes: a picture can take that long on CI's Intel Macs
 		if FileAccess.file_exists("user://ack_" + screen):
 			return
 		await get_tree().create_timer(0.1).timeout
