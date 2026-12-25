@@ -14,7 +14,7 @@ and who owns which folder).
 - Anything that costs money, opens an account, accepts terms, deploys a server or publishes to a
   store needs the owner's own yes, or is theirs to do (see "Only the owner can do").
 
-## State (25 December 2026, after joining the new look)
+## State (25 December 2026, after joining the look and the bug fixes)
 
 | Part | Where | State |
 | --- | --- | --- |
@@ -29,7 +29,8 @@ and who owns which folder).
 | Daily Garden (365 checked puzzles, streak, share card) | `shared-garden` (PR #9) | Joined; nobody has judged how hard the puzzles are |
 | Replay (step through, season clip, share sheet) | `shared-garden` (PR #8) | Joined; share sheet seen on an emulator only |
 | Graphics polish (field-guide look, heavier season turn and planting sound) | `shared-garden` (PRs #13, #14) | Joined; sounds never listened to |
-| Added to the scope: a bug hunt, iPhone and App Store, sign-in (Google and Apple) with player search by name | their own `sg/*` branches and pull requests | Being built elsewhere; join each when green. A missing branch means build it |
+| Bug hunt (saving, Back, small phones, neighbours, whole-match tests) | `shared-garden` (PRs #10, #11, #15, #16, #17) | Joined |
+| Added to the scope: iPhone and App Store, sign-in (Google and Apple) with player search by name | their own `sg/*` branches and pull requests | Being built elsewhere; join each when green. A missing branch means build it |
 | Store package | `store/` | Draft: texts, privacy policy, icon, feature graphic. Screenshots to add |
 | Join and test | | Not started |
 
@@ -122,6 +123,7 @@ things to try are a 6x6 bed and three seasons, before new content.
 
 ## Build and test
 
+- `tests/review/test_screens.gd` fails any screen that does not fit 390x750.
 - Godot 4.7.2. GitHub Actions (`.github/workflows/shared-garden.yml`) tests every push that touches
   `shared-garden/`, and builds the APK on the `shared-garden` branch.
 - APK: Actions tab, latest "Shared Garden" run on `shared-garden`, artifact `shared-garden-apk`
