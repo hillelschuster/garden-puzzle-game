@@ -26,15 +26,25 @@ through it; GitHub runs that on every push (from `tools/ci/test.sh`).
 
 ## Going live (not done yet)
 
-Needs a free Cloudflare account, made by the owner of the project. Then, from this folder on a
-computer with Node 22 or newer:
+Needs a free Cloudflare account, made by the owner of the project. Then one of these.
+
+**In the browser, no computer setup.** In the Cloudflare dashboard: Workers & Pages, Create
+application, Import a repository, connect GitHub and pick this repository. Keep the name
+`shared-garden` (it must match `wrangler.toml`), set the root directory to `shared-garden/server`
+and the production branch to `shared-garden` (once friend matches are merged there), then Save and
+Deploy. Not tried yet.
+
+**From a computer with Node 22 or newer**, in this folder:
 
 ```
 npx wrangler@4.177.0 login     # opens the browser to sign in
-npx wrangler@4.177.0 deploy    # prints the address, https://shared-garden.<account>.workers.dev
+npx wrangler@4.177.0 deploy    # prints the address
 ```
 
-Put that address in `../online/config.gd` (`SERVER_URL`) and build the app again.
+Either way the address looks like `https://shared-garden.<account>.workers.dev`. Put it in
+`../online/config.gd` (`SERVER_URL`) and build the app again. Then check `<address>/v1/health`.
+
+The free plan stops answering when its daily allowance is used up, rather than charging.
 
 If the rules change, change `engine/`, `reference/` and `src/rules.js` together and raise
 `RULES_VERSION` (server) and `OnlineClient.RULES` (app).
