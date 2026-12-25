@@ -1,12 +1,27 @@
 extends Control
-## Temporary match screen (Board block replaces it): pick a seed, tap a free plot.
+## A match on this phone: pick a seed, tap a plot, then confirm or undo. Shade is drawn on the
+## plots and every plant that would wither if the season ended now carries a warning.
 ## open() takes {"record": MatchRecord} or {"seats": [seat, seat]}.
+
+const SKIP_PAUSE := 1.2
 
 var controller: MatchController
 var view: BoardView
-var _status: Label
-var _tray: HBoxContainer
+var header: MatchHeader
+var info: Label
+var seeds_title: Label
+var cards: Array[SeedCard] = []
+var primary: Button
+var undo_button: Button
+
+var _shown: GardenState              ## the position on screen (the controller may be ahead)
 var _selected := Garden.SUNFLOWER
+var _pending := -1                   ## plot chosen and not yet confirmed
+var _inspected := -1                 ## plot the person tapped to ask about
+var _last := -1                      ## plot of the latest planting
+var _input_player := -1              ## the person now choosing (-1 = nobody)
+var _note := ""                      ## what the last season turn did
+var _animator: SeasonAnimator
 
 
 func open(params: Dictionary) -> void:
@@ -17,90 +32,322 @@ func open(params: Dictionary) -> void:
 	_build()
 	controller = MatchController.new()
 	add_child(controller)
-	controller.turn_started.connect(func(_player): _refresh())
+	controller.turn_started.connect(_on_turn_started)
 	controller.match_ended.connect(_on_match_ended)
 	if not controller.start(record, self):
-		_status.text = Strings.t("board.seat_unavailable")
+		info.text = Strings.t("board.seat_unavailable")
+		primary.text = Strings.t("common.home")
+		primary.pressed.connect(func(): App.goto("home"))
 		return
+	if not record.moves.is_empty() and record.moves[record.moves.size() - 1] != Garden.SKIP:
+		_last = Garden.move_cell(record.moves[record.moves.size() - 1], controller.state.config.cell_count())
+	_shown = controller.state.clone()
 	_refresh()
 
 
-func present_planting(_player: int, _move: int, state: GardenState) -> void:
-	view.show_state(state)
+## True while a person on this phone may plant.
+func can_plant() -> bool:
+	return _input_player >= 0
+
+
+func pending_cell() -> int:
+	return _pending
+
+
+# ---- called by MatchController ------------------------------------------------
+
+func present_planting(player: int, move: int, state: GardenState) -> void:
+	_input_player = -1
+	_pending = -1
+	_inspected = -1
+	_note = ""
+	_shown = state.clone()
+	_last = -1 if move == Garden.SKIP else Garden.move_cell(move, _shown.config.cell_count())
+	_refresh()
+	if move == Garden.SKIP:
+		primary.text = Strings.t("board.passes", {"name": BoardText.seat_name(controller.record.seats, player)})
+		await _pause(SKIP_PAUSE)
 
 
 func present_season(report: SeasonReport) -> void:
-	var animator := SeasonAnimator.new()
-	add_child(animator)
-	await animator.play(view, report)
-	animator.queue_free()
+	_input_player = -1
+	view.set_preview(-1)
+	view.set_highlight(PackedInt32Array())
+	var no_mint: Array[Dictionary] = []
+	view.set_spreads(no_mint)
+	header.active = -1
+	for p in 2:
+		header.score[p] = report.score_before[p]
+	header.queue_redraw()
+	info.text = Strings.t("board.turning", {"season": report.season + 1})
+	primary.text = Strings.t("board.skip")
+	primary.disabled = false
+	undo_button.visible = false
+	_animator = SeasonAnimator.new()
+	add_child(_animator)
+	_animator.score_landed.connect(_on_score_landed)
+	await _animator.play(view, report)
+	_animator.queue_free()
+	_animator = null
+	var count := report.all_withered().size()
+	_note = Strings.t("board.turned_none" if count == 0 else "board.turned",
+		{"season": report.season + 1, "count": count})
+	_shown = report.after.clone()
+	_last = -1
 	_refresh()
 
 
-func _build() -> void:
-	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	box.offset_left = 8
-	box.offset_right = -8
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 12)
-	add_child(box)
-	_status = Label.new()
-	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(_status)
-	view = BoardView.new()
-	view.custom_minimum_size = Vector2(374, 374)
-	view.cell_tapped.connect(_on_cell_tapped)
-	box.add_child(view)
-	_tray = HBoxContainer.new()
-	_tray.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_child(_tray)
-	for plant in Garden.PLANTS:
-		var b := Button.new()
-		b.toggle_mode = true
-		b.custom_minimum_size = Vector2(58, 56)
-		b.add_theme_font_size_override("font_size", 13)
-		b.pressed.connect(func():
-			_selected = plant
-			_refresh())
-		_tray.add_child(b)
+# ---- input -------------------------------------------------------------------
 
-
-func _refresh() -> void:
-	var state := controller.state
-	view.show_state(state)
-	var warnings := PackedInt32Array()
-	if not state.is_over():
-		for dead in state.forecast().all_withered():
-			warnings.append(dead["cell"])
-	view.set_warnings(warnings)
-	var player := 0 if state.is_over() else state.to_move()
-	if not state.is_over() and state.seeds_left(player, _selected) == 0:
-		for plant in Garden.PLANTS:
-			if state.seeds_left(player, plant) > 0:
-				_selected = plant
-				break
-	for i in 6:
-		var b: Button = _tray.get_child(i)
-		var left := state.seeds_left(player, i + 1)
-		b.text = "%s\n%d" % [Strings.t("common.plant_" + Garden.NAMES[i + 1]), left]
-		b.disabled = left == 0
-		b.set_pressed_no_signal(i + 1 == _selected)
-	if not state.is_over():
-		_status.text = Strings.t("board.status", {
-			"season": state.season + 1, "player": state.to_move() + 1,
-			"a": state.score[0], "b": state.score[1]})
+func _on_turn_started(player: int) -> void:
+	_shown = controller.state.clone()
+	_pending = -1
+	_inspected = -1
+	var skips := controller.state.legal_moves()[0] == Garden.SKIP
+	_input_player = player if controller.current_gardener().is_human() and not skips else -1
+	_refresh()
 
 
 func _on_cell_tapped(cell: int) -> void:
-	if controller.state.is_over():
+	if _animator != null:
+		_animator.skip()
+		return
+	if _shown == null or _shown.is_over():
+		return
+	if can_plant() and _shown.is_free(cell):
+		_pending = cell
+		_inspected = -1
+		Feedback.play(&"tap")
+	else:
+		_inspected = cell
+	_note = ""
+	_refresh()
+
+
+func _on_seed_pressed(plant: int) -> void:
+	if _animator != null or _shown == null or _shown.is_over():
+		return
+	if _shown.seeds_left(_tray_player(), plant) == 0:
+		return
+	_selected = plant
+	_inspected = -1
+	_note = ""
+	Feedback.play(&"tap")
+	_refresh()
+
+
+func _on_undo() -> void:
+	_pending = -1
+	_inspected = -1
+	Feedback.play(&"undo")
+	_refresh()
+
+
+func _on_primary() -> void:
+	if _animator != null:
+		_animator.skip()
+		return
+	if not can_plant() or _pending < 0:
 		return
 	var gardener := controller.current_gardener() as HumanGardener
-	if gardener != null:
-		gardener.choose(Garden.move(_selected, cell, controller.state.config.cell_count()))
+	if gardener == null:
+		return
+	var move := Garden.move(_selected, _pending, _shown.config.cell_count())
+	if gardener.choose(move):
+		_input_player = -1  # a second tap must not plant again
+		primary.disabled = true
+		undo_button.visible = false
+		Feedback.play(&"plant")
+
+
+func _on_score_landed(player: int, points: int) -> void:
+	header.score[player] += points
+	header.queue_redraw()
 
 
 func _on_match_ended(winner: int) -> void:
 	Save.add_finished_match(controller.record, winner)
 	App.goto("result", {"record": controller.record})
+
+
+## A wait that ends with the screen: the timer is a child, so leaving drops it.
+func _pause(seconds: float) -> void:
+	var timer := Timer.new()
+	timer.one_shot = true
+	add_child(timer)
+	timer.start(seconds)
+	await timer.timeout
+	timer.queue_free()
+
+
+# ---- drawing -----------------------------------------------------------------
+
+## Whose seeds the tray shows: the person choosing, else the only person, else who is to move.
+func _tray_player() -> int:
+	if can_plant():
+		return _input_player
+	var seats := controller.record.seats
+	for p in 2:
+		if BoardText.is_you(seats, p):
+			return p
+	if _shown.is_over():
+		return 0
+	# The season's last planting is shown before it resolves: keep the tray of whoever made it.
+	return _shown.player_at(_shown.season, mini(_shown.ply, _shown.config.plantings_per_season() - 1))
+
+
+## The position with the chosen seed in its plot. It comes from apply(), so a season's last
+## planting is shown as it stands before anything resolves.
+func _preview_state() -> GardenState:
+	var trial := _shown.clone()
+	var report := trial.apply(Garden.move(_selected, _pending, trial.config.cell_count()), true)
+	return report.before if report != null else trial
+
+
+func _refresh() -> void:
+	var seats := controller.record.seats
+	var config := _shown.config
+	var over := _shown.is_over()
+	var player := _tray_player()
+	if not over and _shown.seeds_left(player, _selected) == 0:
+		for plant in Garden.PLANTS:
+			if _shown.seeds_left(player, plant) > 0:
+				_selected = plant
+				break
+
+	var now: SeasonReport = null      # forecast of the position as it stands
+	var with_seed: SeasonReport = null
+	var board := _shown
+	# Mid season or the moment before it turns. A finished match has nothing left to forecast.
+	if not over:
+		now = _shown.forecast()
+		if _pending >= 0:
+			board = _preview_state()
+			with_seed = board.forecast()
+	var forecast := with_seed if with_seed != null else now
+	view.show_state(board)
+	view.set_preview(_pending)
+	var warnings := PackedInt32Array()
+	var spreads: Array[Dictionary] = []
+	if forecast != null:
+		for dead in forecast.all_withered():
+			warnings.append(dead["cell"])
+		spreads = forecast.spreads
+	view.set_warnings(warnings)
+	view.set_spreads(spreads)
+	var marked := _inspected
+	if marked < 0 and _pending < 0:
+		marked = _last
+	view.set_highlight(PackedInt32Array([marked]) if marked >= 0 else PackedInt32Array())
+
+	for p in 2:
+		header.names[p] = BoardText.seat_name(seats, p)
+		header.score[p] = _shown.score[p]
+	var season := mini(_shown.season, config.seasons - 1)
+	header.title = Strings.t("board.season", {"season": season + 1, "total": config.seasons})
+	var turns: Array[int] = []
+	for i in config.plantings_per_season():
+		turns.append(_shown.player_at(season, i))
+	header.turns = turns
+	header.done = turns.size() if over else _shown.ply
+	header.active = -1 if over or _shown.ply >= turns.size() else _shown.to_move()
+	header.queue_redraw()
+
+	if BoardText.is_you(seats, player):
+		seeds_title.text = Strings.t("board.your_seeds")
+	else:
+		seeds_title.text = Strings.t("board.seeds_of", {"name": BoardText.seat_name(seats, player)})
+	for card in cards:
+		var left := _shown.seeds_left(player, card.plant)
+		card.set_seed(left, card.plant == _selected and left > 0)
+
+	if _inspected >= 0:
+		info.text = BoardText.cell_line(board, _inspected, forecast, seats)
+	elif _pending >= 0:
+		info.text = BoardText.preview_line(board, _pending, now, with_seed)
+	elif _note != "":
+		info.text = _note
+	elif over:
+		info.text = Strings.t("board.over")
+	else:
+		info.text = BoardText.seed_line(_selected, config)
+
+	undo_button.visible = can_plant() and _pending >= 0
+	var args := {"plant": BoardText.plant_name(_selected).to_lower()}
+	if can_plant():
+		primary.disabled = _pending < 0
+		primary.text = Strings.t("board.confirm" if _pending >= 0 else "board.choose_plot", args)
+	else:
+		primary.disabled = true
+		if over or _shown.ply >= turns.size():
+			primary.text = Strings.t("board.over" if over else "board.season_ends")
+		else:
+			primary.text = Strings.t("board.waiting", {"name": BoardText.seat_name(seats, _shown.to_move())})
+
+
+func _build() -> void:
+	var box := VBoxContainer.new()
+	box.name = "Layout"
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.offset_left = 8
+	box.offset_right = -8
+	box.offset_top = 6
+	box.offset_bottom = -8
+	box.add_theme_constant_override("separation", 8)
+	add_child(box)
+
+	header = MatchHeader.new()
+	box.add_child(header)
+
+	view = BoardView.new()
+	view.custom_minimum_size = Vector2(320, 320)
+	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	view.cell_tapped.connect(_on_cell_tapped)
+	box.add_child(view)
+
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", BoardUi.card())
+	panel.custom_minimum_size.y = 82
+	box.add_child(panel)
+	var lines := VBoxContainer.new()
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	panel.add_child(lines)
+	info = Label.new()
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.add_theme_font_size_override("font_size", 14)
+	lines.add_child(info)
+	var legend := Label.new()
+	legend.text = Strings.t("board.legend")
+	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	legend.add_theme_font_size_override("font_size", 12)
+	legend.add_theme_color_override("font_color", Palette.MUTED)
+	lines.add_child(legend)
+
+	seeds_title = Label.new()
+	seeds_title.add_theme_font_size_override("font_size", 15)
+	box.add_child(seeds_title)
+
+	var tray := HBoxContainer.new()
+	tray.add_theme_constant_override("separation", 5)
+	box.add_child(tray)
+	for plant in Garden.PLANTS:
+		var card := SeedCard.new(plant)
+		card.pressed.connect(_on_seed_pressed.bind(plant))
+		tray.add_child(card)
+		cards.append(card)
+
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 8)
+	box.add_child(buttons)
+	undo_button = Button.new()
+	undo_button.text = Strings.t("board.undo")
+	BoardUi.secondary(undo_button)
+	undo_button.custom_minimum_size.x = 104
+	undo_button.visible = false
+	undo_button.pressed.connect(_on_undo)
+	buttons.add_child(undo_button)
+	primary = Button.new()
+	primary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	BoardUi.primary(primary)
+	primary.pressed.connect(_on_primary)
+	buttons.add_child(primary)
