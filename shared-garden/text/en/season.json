@@ -1,0 +1,16 @@
+{
+  "end_0": "Spring ends",
+  "end_1": "Summer ends",
+  "end_2": "Autumn ends",
+  "end_3": "Winter ends",
+  "mint": "Mint creeps",
+  "shade": "Shade falls",
+  "wither": "Plants wither",
+  "holds": "Nothing withers",
+  "score": "The garden blooms",
+  "reason_shaded": "Shaded",
+  "reason_no_shade": "No shade",
+  "reason_mint": "Mint",
+  "reason_no_hive": "No hive",
+  "safe": "Compost"
+}
