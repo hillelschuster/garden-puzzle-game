@@ -114,6 +114,7 @@ func _draw() -> void:
 	_draw_shade_falling()
 	_draw_dying(report.withered_sunflowers, &"sunflowers")
 	_draw_dying(report.withered, &"wither")
+	_draw_bloom()
 	_draw_scores()
 	_draw_reasons()
 	_draw_header()
@@ -244,6 +245,34 @@ func _draw_tag(cell: Rect2, text: String, colour: Color) -> void:
 		HORIZONTAL_ALIGNMENT_CENTER, box.size.x, font_size, Palette.CARD)
 
 
+## While the points go out the bed falls back a little and every plant that scored stands lit.
+func _draw_bloom() -> void:
+	if not timeline.during(&"score", time):
+		return
+	var p := timeline.progress(&"score", time)
+	var strength := smoothstep(0.0, 0.18, p) * (1.0 - smoothstep(0.82, 1.0, p))
+	draw_rect(_board().grow(BoardView.FRAME), Color(Palette.NIGHT, 0.24 * strength))
+	for landing in timeline.landings:
+		var depart: float = landing["depart"]
+		if time < depart:
+			continue
+		var r := view.cell_rect(landing["cell"])
+		var age := clampf((time - depart) / 0.55, 0.0, 1.0)
+		Shine.glow(self, r.get_center(), r.size.x * (0.92 if reduced else 0.8 + 0.25 * sin(age * PI)),
+			Color(Shine.GOLD, 0.95 * strength))
+		var grown := 1.0 if reduced else 1.0 + 0.2 * sin(age * PI)
+		_draw_piece(r, landing["plant"], landing["player"], grown)
+		draw_arc(r.get_center(), r.size.x * 0.49 * grown, 0.0, TAU, 40, Color(Shine.WARM, strength), 2.0, true)
+		if reduced or age >= 1.0:
+			continue
+		for i in 4:
+			var way := Vector2.from_angle(TAU * i / 4.0 - 0.8 + age)
+			var side := r.size.x * (0.52 if i % 2 == 0 else 0.34) * sin(clampf(age * 1.3 - i * 0.08, 0.0, 1.0) * PI)
+			var at := r.get_center() + way * r.size.x * (0.44 + 0.22 * age)
+			Shine.spark(self, at, side, Shine.GOLD)
+			Shine.spark(self, at, side * 0.55, Color.WHITE)
+
+
 func _draw_scores() -> void:
 	for landing in timeline.landings:
 		var depart: float = landing["depart"]
@@ -253,11 +282,6 @@ func _draw_scores() -> void:
 		var r := view.cell_rect(landing["cell"])
 		var player: int = landing["player"]
 		var age := clampf((time - depart) / (arrive - depart), 0.0, 1.0)
-		# Bloom: a gold ring, and a small hop of the plant.
-		draw_arc(r.get_center(), r.size.x * (0.46 if reduced else 0.3 + 0.24 * age), 0.0, TAU, 40,
-			Color(Palette.SUN, 1.0 - age * 0.7), 3.0, true)
-		if not reduced and age < 0.6:
-			_draw_piece(r, landing["plant"], player, 1.0 + 0.2 * sin(age / 0.6 * PI))
 		if time >= arrive:
 			continue
 		var at := r.get_center()

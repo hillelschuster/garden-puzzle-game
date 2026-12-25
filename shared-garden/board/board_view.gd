@@ -75,7 +75,12 @@ func drop(cell: int) -> void:
 
 
 func _process(delta: float) -> void:
+	var was := _drop
 	_drop += minf(delta, 1.0 / 30.0) / DROP
+	# The moment a planted pot (not one still being chosen) meets the soil.
+	if was < 0.55 and _drop >= 0.55 and _dropping >= 0 and _dropping != _preview and _state != null:
+		var plot := cell_rect(_dropping)
+		Shine.burst(self, plot.get_center(), plot.size.x * 0.62)
 	if _drop >= 1.0:
 		_drop = 1.0
 		_dropping = -1
