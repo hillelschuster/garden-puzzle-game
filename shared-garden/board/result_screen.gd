@@ -3,6 +3,10 @@ extends Control
 ## open() takes {"record": MatchRecord}.
 
 const Ledger := preload("res://board/ledger.gd")
+const Rewards := preload("res://rewards/rewards.gd")
+const Looks := preload("res://rewards/looks.gd")
+const Moment := preload("res://rewards/moment.gd")
+const StarRow := preload("res://rewards/star_row.gd")
 
 var view: BoardView
 var winner_label: Label
@@ -14,6 +18,7 @@ func open(params: Dictionary) -> void:
 	var state := record.state_at()
 	var seats := record.seats
 	var winner := 1 if state.score[1] > state.score[0] else 0
+	Looks.dress(seats)
 
 	var box := VBoxContainer.new()
 	box.name = "Layout"
@@ -44,6 +49,7 @@ func open(params: Dictionary) -> void:
 	box.add_child(table)
 	if state.score[0] == state.score[1]:
 		_label(box, Strings.t("board.level"), 13, Palette.MUTED)
+	_star_line(box, seats)
 
 	Icons.on_button(_button(box, "board.replay", true, func(): App.goto("replay", {"record": record})),
 		"play", 18, true)
@@ -59,6 +65,29 @@ func open(params: Dictionary) -> void:
 	if seats[winner].get("type", "human") == "human":
 		Shine.sweep(winner_label, 0.6)
 		Shine.petals(self)
+	Moment.show_new(self)
+
+
+## Against a computer player: the stars held there and the next one to play for.
+func _star_line(parent: Control, seats: Array) -> void:
+	var rivals := seats.filter(func(seat): return seat.get("type", "human") == "bot")
+	if rivals.size() != 1:
+		return
+	Rewards.sync()
+	var id := str(rivals[0].get("id", ""))
+	var row := HBoxContainer.new()
+	row.name = "Stars"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+	var have := Rewards.stars()
+	row.add_child(StarRow.new(Rewards.GOALS.map(func(goal): return "%s.%s" % [id, goal] in have), 9.0))
+	var next := Rewards.next_goal(id)
+	var label := Label.new()
+	label.theme_type_variation = &"Caption"
+	label.text = Strings.t("rewards.all_three") if next.is_empty() \
+		else Strings.t("rewards.next_star", {"goal": Moment.goal_words(next)})
+	row.add_child(label)
 
 
 ## True for the friend match just finished, while it is still the friend's current game and

@@ -4,6 +4,7 @@ extends Control
 ## open() takes {"record": MatchRecord} or {"seats": [seat, seat]}.
 
 const EntryPanel := preload("res://board/entry_panel.gd")
+const Looks := preload("res://rewards/looks.gd")
 const ReplacePrompt := preload("res://board/replace_prompt.gd")
 const SKIP_PAUSE := 1.2
 
@@ -36,6 +37,7 @@ func open(params: Dictionary) -> void:
 	if record == null:
 		record = MatchRecord.new()
 		record.seats = params.get("seats", record.seats)
+	Looks.dress(record.seats)
 	_build()
 	controller = MatchController.new()
 	add_child(controller)

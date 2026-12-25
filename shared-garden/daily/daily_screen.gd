@@ -9,6 +9,8 @@ const Puzzle := preload("res://daily/daily_puzzle.gd")
 const Progress := preload("res://daily/daily_progress.gd")
 const ShareCard := preload("res://daily/share_card.gd")
 const EntryPanel := preload("res://board/entry_panel.gd")
+const Looks := preload("res://rewards/looks.gd")
+const Moment := preload("res://rewards/moment.gd")
 
 var day := 0
 var number := 1
@@ -42,6 +44,7 @@ func open(params: Dictionary) -> void:
 	number = Puzzle.number_of(day)
 	_start = Puzzle.start(number)
 	_entry = Progress.of(day)
+	Looks.dress([{"type": "human"}])  # the dark pots are yours
 	_build()
 	if params.has("finished"):
 		_entry = {"tries": int(params["finished"]), "solved": true, "moves": Array(Puzzle.solution(number))}
@@ -178,6 +181,7 @@ func _end_the_year() -> void:
 	_refresh()
 	if is_solved():
 		Shine.petals(self)
+	Moment.show_new(self)
 
 
 func _on_score_landed(player: int, points: int) -> void:

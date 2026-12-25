@@ -5,6 +5,10 @@ extends Control
 
 signal cell_tapped(cell: int)
 
+const Rewards := preload("res://rewards/rewards.gd")
+const Looks := preload("res://rewards/looks.gd")
+const BedLights := preload("res://rewards/bed_lights.gd")
+
 const COMPOST_DOT := Color8(128, 96, 62)
 const BED_EDGE := Color8(198, 180, 140)  ## the soil seen between the plots
 const FRAME := 7.0                       ## the mat and rule around the bed
@@ -20,6 +24,7 @@ var _preview := -1
 var _dropping := -1          ## plot whose pot is still landing (-1 = none)
 var _drop := 1.0             ## 0 = just let go, 1 = at rest
 var _ghost := Control.new()  ## the seed not yet confirmed, drawn see-through
+var _lights := BedLights.new()  ## the moving light of an unlocked garden look
 var _marks := Control.new()  ## warnings and outlines, above the pieces
 
 
@@ -28,6 +33,8 @@ func _init() -> void:
 		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		add_child(layer)
+	add_child(_lights)
+	move_child(_lights, _marks.get_index())  # warnings stay on top of the light
 	_ghost.self_modulate = Color(1, 1, 1, 0.65)
 	_ghost.draw.connect(_draw_ghost)
 	_marks.draw.connect(_draw_marks)
@@ -119,9 +126,14 @@ func _redraw() -> void:
 ## The frame carries the ink of the season the bed is in.
 func _draw_frame() -> void:
 	var bed := bed_rect()
-	var ink := Palette.season_ink(mini(_state.season, _state.config.seasons - 1))
-	draw_rect(bed.grow(FRAME), Palette.CARD)
-	draw_rect(bed.grow(FRAME - 0.5), ink, false, 1.0)
+	var look := Rewards.worn("bed")
+	_lights.set_bed(bed, FRAME, look)
+	if look == "field":
+		var ink := Palette.season_ink(mini(_state.season, _state.config.seasons - 1))
+		draw_rect(bed.grow(FRAME), Palette.CARD)
+		draw_rect(bed.grow(FRAME - 0.5), ink, false, 1.0)
+	else:
+		Looks.draw_frame(self, look, bed, FRAME)
 	draw_rect(bed.grow(2.0), BED_EDGE)
 
 

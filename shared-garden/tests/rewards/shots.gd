@@ -1,0 +1,24 @@
+extends RefCounted
+## Pictures of the rewards: a collection part way along, the celebration, and a result against a
+## computer player. The looks chosen here show in the other pictures too.
+
+const Rewards := preload("res://rewards/rewards.gd")
+
+
+static func shots() -> Array:
+	var have := ["lessons", "beginner.win", "beginner.margin", "beginner.roses", "rose_grower.win",
+		"rose_grower.roses", "mint_spreader.win", "streak.3"]
+	Save.set_value("rewards", "stars", have)
+	# All marked as seen, so no celebration covers the ordinary pictures.
+	Save.set_value("rewards", "shown", Rewards.all_ids())
+	Save.set_value("rewards", "pot", "gold")
+	Save.set_value("rewards", "bed", "fireflies")
+	var won := MatchRecord.new()
+	won.moves = PackedInt32Array([290, 93, 293, 95, 262, 47, 236, 83, 29, 38, 41, 224,
+		218, 266, 227, 122, 163, 109, 157, 3, 156, 166, 118, 12])
+	won.seats = [{"type": "human"}, {"type": "bot", "id": "beginner"}]
+	return [
+		{"name": "reward_moment", "screen": "collection",
+			"params": {"moment": ["rose_grower.win", "rose_grower.roses", "mint_spreader.win"]}},
+		{"name": "reward_result", "screen": "result", "params": {"record": won}},
+	]

@@ -4,7 +4,9 @@ extends Control
 
 const Ui := preload("res://shell/ui.gd")
 const Neighbours := preload("res://neighbours/neighbours.gd")
-const Stats := preload("res://shell/almanac_stats.gd")
+const Rewards := preload("res://rewards/rewards.gd")
+const StarRow := preload("res://rewards/star_row.gd")
+const Collection := preload("res://rewards/collection.gd")
 
 const EMBLEMS := {
 	"beginner": Garden.LETTUCE, "rose_grower": Garden.ROSE, "mint_spreader": Garden.MINT,
@@ -31,14 +33,19 @@ func _ready() -> void:
 	you_first.toggled.connect(func(on): Save.set_value("shell", "you_first", on))
 	Ui.label(column, Strings.t("shell.first_rule"), &"Caption")
 	Ui.gap(column, 8)
+	Ui.label(column, Strings.t("rewards.goals_title"), &"Caption")
+	for goal in Rewards.GOALS:
+		Collection.goal_line(column, goal)
 
 	var ladder := VBoxContainer.new()
 	ladder.add_theme_constant_override("separation", 0)
 	column.add_child(ladder)
 	Ui.rule(ladder)
-	var beaten: Array = Stats.from_history(Save.finished_matches())["beaten"]
+	Rewards.sync()
+	var have := Rewards.stars()
 	for id in Neighbours.LADDER:
-		cards[id] = _neighbour(ladder, id, id in beaten)
+		cards[id] = _neighbour(ladder, id,
+			Rewards.GOALS.map(func(goal): return "%s.%s" % [id, goal] in have))
 
 
 func seats_against(id: String) -> Array:
@@ -59,8 +66,8 @@ func _choice(parent: Control, key: String, group: ButtonGroup) -> CheckBox:
 	return box
 
 
-## A button as tall as its two lines: plant, name and style, and a tick once beaten.
-func _neighbour(column: Control, id: String, beaten: bool) -> Button:
+## A button as tall as its two lines: plant, name and style, and the stars earned there.
+func _neighbour(column: Control, id: String, earned: Array) -> Button:
 	var card := Ui.button(column, "", func(): App.goto("match", {"seats": seats_against(id)}))
 	card.theme_type_variation = &"EntryButton"
 	card.name = id
@@ -87,12 +94,7 @@ func _neighbour(column: Control, id: String, beaten: bool) -> Button:
 	Ui.label(words, Strings.t("neighbours." + id), &"Heading")
 	Ui.label(words, Strings.t("neighbours.%s_about" % id), &"Caption")
 
-	if beaten:
-		var mark := VBoxContainer.new()
-		mark.alignment = BoxContainer.ALIGNMENT_CENTER
-		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(mark)
-		Ui.tick(mark).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		var word := Ui.label(mark, Strings.t("shell.beaten"), &"Caption", true)
-		word.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var stars := StarRow.new(earned, 9.0)
+	stars.name = "Stars"
+	row.add_child(stars)
 	return card

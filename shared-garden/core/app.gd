@@ -4,6 +4,8 @@ extends Node
 
 signal screen_changed(screen: String)
 
+const Looks := preload("res://rewards/looks.gd")
+
 var host: Control           ## set by core/main.gd
 var current: String = ""
 var current_screen: Node
@@ -52,6 +54,7 @@ func _show(screen: String, params: Dictionary) -> void:
 		host.remove_child(current_screen)
 		current_screen.queue_free()
 	current = screen
+	Looks.dress([])  # pots are plain until a screen with a garden says whose they are
 	current_screen = load(Screens.PATHS[screen]).instantiate()
 	current_screen.set_meta("params", params)
 	host.add_child(current_screen)
