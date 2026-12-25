@@ -61,7 +61,7 @@ func _ready() -> void:
 		App.goto("collection"))
 	column.add_child(stars)
 	buttons["collection"] = stars
-	Ui.gap(column, 4)
+	Ui.gap(column, 8)
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)

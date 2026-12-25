@@ -137,7 +137,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(NIGHT, 0.975))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(NIGHT, 0.99))
 
 
 func _radius() -> float:
