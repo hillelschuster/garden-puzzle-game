@@ -31,8 +31,12 @@ for device in "${DEVICES[@]}"; do
   xcrun simctl launch --stdout=/tmp/app.out --stderr=/tmp/app.err "$device" $APP
   sleep 30
   xcrun simctl io "$device" screenshot "$folder/first-start.png" > /dev/null
-  xcrun simctl spawn "$device" launchctl list | grep -q $APP ||
-    { echo "::error title=ios simulator::the app stopped after starting:%0A$(tail -30 /tmp/app.out /tmp/app.err | awk '{printf "%s%%0A", $0}')"; false; }
+  # (Not piped straight into grep -q: with pipefail its early exit counts as a failure.)
+  xcrun simctl spawn "$device" launchctl list > /tmp/processes
+  if ! grep -q "$APP" /tmp/processes; then
+    echo "::error title=ios simulator::the app stopped after starting:%0A$(cat /tmp/app.out /tmp/app.err 2>/dev/null | tail -30 | tr '\n' ' ')"
+    false
+  fi
   xcrun simctl terminate "$device" $APP
   STEP="the screen tour on $device"
   xcrun simctl launch --stdout="$PWD/$folder/log.txt" --stderr="$PWD/$folder/errors.txt" "$device" $APP --shots

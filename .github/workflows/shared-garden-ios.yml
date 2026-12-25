@@ -27,7 +27,8 @@ jobs:
   simulator:
     # Intel: Godot's iPhone simulator library has no Apple-silicon code.
     runs-on: macos-26-intel
-    timeout-minutes: 50
+    # Booting an iPhone on GitHub's Intel Macs alone can take ten minutes.
+    timeout-minutes: 65
     strategy:
       fail-fast: false
       matrix:
@@ -42,7 +43,7 @@ jobs:
           key: godot-ios-4.7.2
       - run: SHOTS=1 ios/build.sh
       - run: ios/simulator.sh "${{ matrix.device }}"
-        timeout-minutes: 35
+        timeout-minutes: 50
       - if: always()
         uses: actions/upload-artifact@v6
         with:
@@ -66,6 +67,7 @@ jobs:
 
   screens:
     needs: simulator
+    if: ${{ !cancelled() }} # keep the pictures of the iPhone that did work
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     # Only this job may write, and it runs nothing from the repository.
