@@ -1,0 +1,25 @@
+{
+	"start": "The bed before the first seed.",
+	"planted": "{name} planted a {plant}.",
+	"move": "Planting {move} of {total}",
+	"season_end": "End of season {season}",
+	"opening": "Press Play to watch the year",
+	"previous": "Previous",
+	"next": "Next",
+	"play": "Play",
+	"pause": "Pause",
+	"again": "Play again",
+	"share": "Share season clip",
+	"making": "Making the clip: {percent}%",
+	"sent": "Choose where to send the clip.",
+	"unavailable": "Sharing is not available on this device.",
+	"failed": "The clip could not be made. Try again.",
+	"share_message": "Four seasons in a Shared Garden.",
+	"no_match": "There is no match to show.",
+
+	"clip_title": "Shared Garden",
+	"clip_start": "A new bed",
+	"clip_planted": "{name}: {plant}",
+	"clip_season": "Season {season} is over",
+	"clip_passes": "No free plot"
+}
