@@ -63,7 +63,7 @@ static func draw_trim(ci: CanvasItem, id: String, center: Vector2, radius: float
 			# The light caught on the leaf, and the glint where it is brightest.
 			ci.draw_arc(center, rim - radius * 0.012, LIGHT_FROM - 0.42, LIGHT_FROM + 0.42, 12,
 				Color(1, 1, 0.94, 0.8), maxf(0.7, radius * 0.035), true)
-			Shine.spark(ci, center + Vector2.from_angle(LIGHT_FROM) * rim, radius * 0.42, Color(1, 1, 0.95, 0.9))
+			Shine.spark(ci, center + Vector2.from_angle(LIGHT_FROM) * rim, radius * 0.32, Color(1, 1, 0.95, 0.75))
 		"blossom":
 			_ring(ci, center, rim, radius * 0.1, BLOSSOM_DEEP, BLOSSOM, BLOSSOM_PALE)
 			for i in 5:
@@ -78,7 +78,7 @@ static func draw_trim(ci: CanvasItem, id: String, center: Vector2, radius: float
 				ci.draw_circle(at, maxf(0.6, radius * 0.035), Color(1, 1, 1, 0.9), true, -1.0, true)
 			var lit := center + Vector2.from_angle(LIGHT_FROM) * rim
 			Shine.glow(ci, lit, radius * 0.26, Color(ICE, 0.6))
-			Shine.spark(ci, lit, radius * 0.46, Color.WHITE)
+			Shine.spark(ci, lit, radius * 0.38, Color(1, 1, 1, 0.9))
 
 
 ## The garden's bed in a look, drawn over the plain wooden bed and under the plots.

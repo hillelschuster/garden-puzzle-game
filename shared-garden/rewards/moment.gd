@@ -196,7 +196,7 @@ func _show_reveal() -> void:
 
 ## Deep night with a warm light rising behind the stars.
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(NIGHT, 0.985))
+	draw_rect(Rect2(Vector2.ZERO, size), NIGHT)
 	var at := _stage.global_position - global_position + _stage.size * 0.5
 	BedArt.draw_glow(self, at, size.x * 0.95, Color(0.95, 0.62, 0.28, 0.16))
 	BedArt.draw_glow(self, at, size.x * 0.45, Color(1.0, 0.82, 0.48, 0.14))
