@@ -6,6 +6,7 @@ extends RefCounted
 static func shots() -> Array:
 	var out: Array = []
 	for shot in [
+			["step1", {"lesson": 0}],
 			["step1_tapped", {"lesson": 0, "tap": 24}],
 			["step1_done", {"lesson": 0, "tap": 24, "turned": true}],
 			["step2", {"lesson": 0, "step": 1}],
