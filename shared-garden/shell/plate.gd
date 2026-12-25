@@ -6,7 +6,7 @@ extends Control
 const Ui := preload("res://shell/ui.gd")
 
 const COLUMNS := 3
-const ROW := 90.0
+const ROW := 96.0
 const PAD := 12.0
 const SOIL := 28.0   ## the round of soil each plant grows in; it fades out at its edge
 const PLANT := 22.0
@@ -35,9 +35,9 @@ func _draw() -> void:
 		_soil(centre, i)
 		BedArt.draw_contact_shadow(self, centre, PLANT * 0.9, 0.45)
 		PlantArt.draw_plant(self, plant, centre, PLANT, 1)
-		draw_string(name_font, at + Vector2(0, 74), BoardText.plant_name(plant),
+		draw_string(name_font, at + Vector2(0, 77), BoardText.plant_name(plant),
 			HORIZONTAL_ALIGNMENT_CENTER, width, 17, Palette.INK)
-		draw_string(role_font, at + Vector2(0, 89), Strings.t("shell.role_" + Garden.NAMES[plant]),
+		draw_string(role_font, at + Vector2(0, 92), Strings.t("shell.role_" + Garden.NAMES[plant]),
 			HORIZONTAL_ALIGNMENT_CENTER, width, 14, Palette.MUTED)
 	# Hairlines between the specimens that fade at their ends, as on a printed plate.
 	for column in range(1, COLUMNS):

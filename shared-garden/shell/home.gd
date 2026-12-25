@@ -132,7 +132,7 @@ func _under(parent: Control, text: String) -> void:
 
 
 func _row(parent: Control, key: String, action: Callable) -> void:
-	buttons[key] = Ui.list_row(parent, Strings.t("shell." + key), action, MARKS[key], 46)
+	buttons[key] = Ui.list_row(parent, Strings.t("shell." + key), action, MARKS[key], 44)
 
 
 ## The cream disc behind a corner button's icon, lying on the paper with a soft shadow.
