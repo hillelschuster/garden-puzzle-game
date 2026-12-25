@@ -3,7 +3,7 @@
 	"stars": "{count} of {total} stars",
 	"next_look": "Next: {name} at {stars}",
 	"all_looks": "Every look is yours",
-	"goals_title": "Each computer player has three stars:",
+	"goals_title": "Win 3 stars against each computer player:",
 	"goal_win": "Win",
 	"goal_margin": "Win by {points} or more",
 	"goal_roses": "Win with both your roses alive",

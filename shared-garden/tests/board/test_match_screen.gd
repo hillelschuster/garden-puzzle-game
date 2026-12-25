@@ -65,7 +65,7 @@ func test_the_bed_warns_before_a_plant_is_confirmed() -> void:
 	screen.view.cell_tapped.emit(0)
 	check(screen.view.warnings().has(0), "a rose with no hive carries a warning")
 	check_eq(screen.info.text, Strings.t("board.here_withers",
-		{"plant": "Rose", "why": Strings.t("board.why_no_hive", {"range": 2})}), "and says why")
+		{"plant": "rose", "why": Strings.t("board.why_no_hive", {"range": 2})}), "and says why")
 	check_eq(screen.controller.state.seeds_left(0, Garden.ROSE), 2, "the seed is still in the tray")
 	# Changing the seed changes the forecast for the same plot.
 	screen.cards[Garden.PLANTS.find(Garden.HIVE)].pressed.emit()

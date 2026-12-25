@@ -1,12 +1,12 @@
 {
 	"beginner": "Beginner",
-	"rose_grower": "Rose Grower",
+	"rose_grower": "Rose Lover",
 	"mint_spreader": "Mint Spreader",
 	"shade_maker": "Shade Maker",
-	"old_hand": "Old Hand",
-	"beginner_about": "Still learning. Plants where it looks nice.",
-	"rose_grower_about": "Sets up hives and loves a rose.",
-	"mint_spreader_about": "Plants mint early and lets it run.",
-	"shade_maker_about": "Puts sunflowers where they shade your plants.",
-	"old_hand_about": "Thinks three plantings ahead."
+	"old_hand": "Expert",
+	"beginner_about": "Easy. Makes a lot of mistakes.",
+	"rose_grower_about": "Loves planting roses and hives.",
+	"mint_spreader_about": "Plants mint early and lets it spread.",
+	"shade_maker_about": "Uses sunflowers to shade your plants.",
+	"old_hand_about": "Very hard. Thinks 3 turns ahead."
 }

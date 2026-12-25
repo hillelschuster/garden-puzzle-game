@@ -14,7 +14,7 @@ and who owns which folder).
 - Anything that costs money, opens an account, accepts terms, deploys a server or publishes to a
   store needs the owner's own yes, or is theirs to do (see "Only the owner can do").
 
-## State (25 December 2026, after joining rewards and online sign-in)
+## State (25 December 2026, after joining the new wording and tutorial)
 
 | Part | Where | State |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ and who owns which folder).
 | Art (pieces, theme, fonts, icon) | `shared-garden` (PR #3) | Joined |
 | Friend matches (server + app) | `shared-garden` (PR #4) | Joined; switched off until the server is live (below) |
 | Neighbours (five computer opponents) | `shared-garden` (PR #6) | Joined; no phone has timed them |
-| Lessons (First Spring) | `shared-garden` (PR #5) | Joined; no person has timed them |
+| Tutorial ("How to play") | `shared-garden` (PR #5) | Joined; no person has timed them |
 | Shell (home, ladder, almanac, settings, one-file translation) | `shared-garden` (PR #7) | Joined |
 | Daily Garden (365 checked puzzles, streak, share card) | `shared-garden` (PR #9) | Joined; nobody has judged how hard the puzzles are |
 | Replay (step through, season clip, share sheet) | `shared-garden` (PR #8) | Joined; share sheet seen on an emulator only |
@@ -32,7 +32,7 @@ and who owns which folder).
 | Bug hunt (saving, Back, small phones, neighbours, whole-match tests) | `shared-garden` (PRs #10, #11, #15 to #18) | Joined |
 | Online hardening: offline states, limits, rematch and resign, "your turn" notice (Android), optional Google and Apple sign-in, names, search, invites, block, report, delete | `shared-garden` (PR #20) | Joined; all online parts off until the owner sets them up (`server/DEPLOY.md`) |
 | Rewards (20 stars, unlockable pot trims and bed frames, Collection screen) | `shared-garden` (PR #22) | Joined; animations only seen as stills |
-| New English text and tutorial | branch `sg/words` | Being written elsewhere; join when green. It renames labels and keys; conflicts with rewards at the top of `daily/daily_screen.gd` (keep both sides) |
+| New English text and a nine-step tutorial ("How to play") | `shared-garden` (PR #23) | Joined; no new player has tried it. Wording rules: `docs/WRITING.md` |
 | Added to the scope: iPhone and App Store | its own `sg/*` branch and pull request | Being built elsewhere; join when green. A missing branch means build it |
 | Store package | `store/` | Draft: texts, privacy policy, icon, feature graphic. Screenshots to add |
 | Join and test | | Not started |
@@ -70,8 +70,7 @@ the lessons without help, and no text reads stiff or generated.
 
 ## What remains, in order
 
-1. Merge the remaining pull requests (new text and tutorial, iPhone) as they turn green, then check
-   the screens.
+1. Merge the iPhone pull request when it turns green, then check the screens.
 2. Join and test: every screen looked at, fixes, every "Done when" met.
 3. Finish the store package (`store/README.md`).
 
@@ -85,9 +84,9 @@ the lessons without help, and no text reads stiff or generated.
 | Neighbours | `neighbours/` | Beginner, Rose Grower, Mint Spreader, Shade Maker, Old Hand | each plays differently, each moves in under 2 s on a phone, the ladder goes from easy to hard, and you choose who goes first |
 | Friend match | `online/`, `server/` | invite code, move when you like, rematch with sides swapped, resign | two phones finish a match over a day; two test copies finish one in CI |
 | Same phone | `board/` | two players pass the phone | full match with no account |
-| Lessons ("First Spring") | `lessons/` | four short playable lessons: shade; hive and rose; mint and lettuce; season scoring | finished in under 3 minutes; a new player needs no other help |
+| Tutorial ("How to play") | `lessons/` | nine short playable steps: goal, shade, hive and rose, mint and lettuce, compost | finished in under 3 minutes; a new player needs no other help |
 | Daily Garden | `daily/` | one puzzle a day, the same for everyone ("3 plantings left, win this bed"), streak, spoiler-free share card | a year (365) of puzzles ships inside the app, each solution checked by computer; works with no connection |
-| Shell | `shell/` | home, neighbour ladder, new match, almanac (win record, neighbours beaten, puzzle streak), settings (sound, vibration, reduced motion) | every part here is reachable; playable with sound off and in grayscale; almanac survives a restart; all words in `text/en/` |
+| Shell | `shell/` | home, neighbour ladder, new match, Stats (win record, opponents beaten, puzzle streak; `almanac` in code), settings (sound, vibration, reduced motion) | every part here is reachable; playable with sound off and in grayscale; stats survive a restart; all words in `text/en/` |
 | Replay | `replay/` | step through a match, export a short (about 10 s) season clip, the phone's share sheet (`Share`) | a clip can be sent from the share sheet |
 | Join and test | all | integration and screen-by-screen review | no known crash, every "Done when" met |
 | Store package | `store/` | icon, screenshots, description, privacy policy | ready for the owner to upload |
@@ -137,8 +136,10 @@ things to try are a 6x6 bed and three seasons, before new content.
 
 ## Screens and feel
 
-- Screens: home, match, result, neighbour ladder (new match), daily, friends (invite code),
-  lessons, almanac, settings, replay, account (sign-in), collection (rewards).
+- On screen the words are "game", "garden", "square", "die", "opponent" (`docs/WRITING.md`); code
+  keeps "match", "bed", "plot", "wither", "neighbour".
+- Screens: home, match, result, opponents (new match), daily, friends (invite code),
+  tutorial, stats, settings, replay, account (sign-in), collection (rewards).
 - A turn screen shows both scores, the planting order, the bed, the seed tray and the warnings.
 - Look: a printed field guide. A few flat inks on warm paper, bold plant shapes, shade as blue
   lines over the soil, dark and light pots to show who planted what. Calm and adult.
@@ -181,6 +182,7 @@ things to try are a 6x6 bed and three seasons, before new content.
 - The share sheet and clip export have no built-in Godot support (see INTERFACES.md).
 - The debug signing key lives in the CI cache. If it is lost, the old test app must be removed
   before a new one installs. A store release needs its own upload key, kept by the owner.
+- The test APK is a debug Gradle build and much larger than a release build would be.
 - Only 64-bit ARM phones are built for. App id `app.sharedgarden.game` can change until the first
   store upload.
 - Unproven: that it is fun (needs real testers: do they play a third match, are they back after a

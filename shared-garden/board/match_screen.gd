@@ -6,6 +6,7 @@ extends Control
 const EntryPanel := preload("res://board/entry_panel.gd")
 const Looks := preload("res://rewards/looks.gd")
 const ReplacePrompt := preload("res://board/replace_prompt.gd")
+const BedKey := preload("res://board/bed_key.gd")
 const SKIP_PAUSE := 1.2
 
 var controller: MatchController
@@ -13,7 +14,7 @@ var view: BoardView
 var header: MatchHeader
 var info: Label
 var entry: EntryPanel
-var legend: Label
+var legend: BedKey
 var home_button: Button
 var seeds_title: Label
 var cards: Array[SeedCard] = []
@@ -388,9 +389,10 @@ func _build() -> void:
 
 	entry = EntryPanel.new()
 	info = entry.body
-	legend = entry.note
-	legend.text = Strings.t("board.legend")
+	entry.note.visible = false
+	legend = BedKey.new()
 	legend.visible = false
+	entry.add_under(legend)
 	box.add_child(entry)
 
 	var titles := HBoxContainer.new()

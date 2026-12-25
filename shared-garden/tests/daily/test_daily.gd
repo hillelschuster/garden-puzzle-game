@@ -111,7 +111,7 @@ func test_a_puzzle_is_solved_by_tapping() -> void:
 	check_eq(int(Save.get_value("daily", "best", 0)), 1, "and the best one")
 	check_eq(str(Save.get_value("daily", "last_solved", "")), Progress.date_of(DAY), "and the date")
 	screen.primary.pressed.emit()
-	check_eq(screen.last_shared, "Shared Garden daily #%d\n🍂🌹 solved on try 2\nStreak: 1 day" % screen.number,
+	check_eq(screen.last_shared, "Shared Garden puzzle #%d\n🍂🌹 solved on try 2\nStreak: 1 day" % screen.number,
 		"the shared text gives nothing away")
 
 	_close()
