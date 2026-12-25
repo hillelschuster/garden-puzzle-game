@@ -36,7 +36,7 @@ func _load_folder(lang: String) -> void:
 		if not data is Dictionary:
 			push_error("bad text file " + file)
 			continue
-		var prefix := "" if file == "all.json" else file.get_basename() + "."
+		var prefix: String = "" if file == "all.json" else file.get_basename() + "."
 		for key in data:
 			_table[prefix + key] = data[key]
 
