@@ -5,4 +5,8 @@ command -v xvfb-run > /dev/null || { sudo apt-get update -qq && sudo apt-get ins
 mkdir -p build/screens
 SHOTS_DIR=$PWD/build/screens timeout 300 xvfb-run -a -s "-screen 0 390x844x24" \
   godot --path . --rendering-driver opengl3 --audio-driver Dummy --resolution 390x844 res://tools/screenshots/screenshots.tscn
-ls build/screens
+# The same screens large, for the store listing.
+mkdir -p build/screens/store
+SHOTS_DIR=$PWD/build/screens/store timeout 600 xvfb-run -a -s "-screen 0 1170x2532x24" \
+  godot --path . --rendering-driver opengl3 --audio-driver Dummy --resolution 1170x2532 res://tools/screenshots/screenshots.tscn
+ls build/screens build/screens/store
