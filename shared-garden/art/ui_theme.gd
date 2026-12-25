@@ -43,6 +43,8 @@ static func _labels(theme: Theme) -> void:
 
 static func _buttons(theme: Theme) -> void:
 	var normal := _box(Palette.CARD, CORNER, Palette.RULE, 1)
+	normal.content_margin_left = 16  # room for a painted icon at the edge
+	normal.content_margin_right = 16
 	var chosen := _box(Palette.SOIL, CORNER, Palette.INK, 1)
 	var off := _box(Color(Palette.SOIL, 0.6), CORNER, Palette.LINE, 1)
 	_button_boxes(theme, "Button", normal, chosen, off)
@@ -50,7 +52,12 @@ static func _buttons(theme: Theme) -> void:
 	theme.set_font("font", "Button", Type.sans_bold())
 
 	theme.set_type_variation("PrimaryButton", "Button")
-	_button_boxes(theme, "PrimaryButton", _box(Palette.NIGHT, CORNER), _box(Palette.NIGHT.darkened(0.3), CORNER), off)
+	var main := _box(Palette.NIGHT, CORNER)
+	var main_down := _box(Palette.NIGHT.darkened(0.3), CORNER)
+	for box in [main, main_down]:
+		box.content_margin_left = 16
+		box.content_margin_right = 16
+	_button_boxes(theme, "PrimaryButton", main, main_down, off)
 	_button_colors(theme, "PrimaryButton", Palette.CARD, Palette.MUTED)
 
 	# A row of a list: no box, only the hairline under it.
@@ -89,21 +96,44 @@ static func _toggles(theme: Theme) -> void:
 		_button_boxes(theme, type, plain, plain, plain)
 		_button_colors(theme, type, Palette.INK, Palette.MUTED)
 
-	var on := _icon(48, '<rect x="2" y="12" width="44" height="24" rx="12" fill="#263468"/><circle cx="34" cy="24" r="9" fill="#FAF5E8"/>')
-	var off := _icon(48, '<rect x="3" y="13" width="42" height="22" rx="11" fill="#E5D7B6" stroke="#656555" stroke-width="2"/><circle cx="14" cy="24" r="8" fill="#656555"/>')
+	# The switches and radios are pieces of the game: a track of soil or leaf, a pot for a knob.
+	var sheen := '<defs><linearGradient id="t" gradientUnits="userSpaceOnUse" x1="0" y1="12" x2="0" y2="36">' \
+		+ '<stop offset="0" stop-color="#245A3D"/><stop offset="1" stop-color="#3E8A5E"/></linearGradient></defs>'
+	var on := _painted(48, sheen + '<rect x="2" y="12" width="44" height="24" rx="12" fill="url(#t)" stroke="#59331A" stroke-width="1.6"/>' \
+		+ _pot_at(1, 33.5, 24.0, 11.0))
+	var off := _painted(48, '<rect x="2" y="12" width="44" height="24" rx="12" fill="#E5D7B6" stroke="#8B7A55" stroke-width="1.6"/>' \
+		+ _pot_at(1, 14.5, 24.0, 10.0))
 	for suffix in ["", "_disabled", "_mirrored", "_disabled_mirrored"]:
 		theme.set_icon("checked" + suffix, "CheckButton", on)
 		theme.set_icon("unchecked" + suffix, "CheckButton", off)
 
-	var box_on := _icon(24, '<rect x="2" y="2" width="20" height="20" rx="5" fill="#263468"/><path d="M7 12 L11 16 L18 8" fill="none" stroke="#FAF5E8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>')
-	var box_off := _icon(24, '<rect x="3" y="3" width="18" height="18" rx="4" fill="#FAF5E8" stroke="#656555" stroke-width="2"/>')
-	var radio_on := _icon(24, '<circle cx="12" cy="12" r="9" fill="#FAF5E8" stroke="#263468" stroke-width="2.5"/><circle cx="12" cy="12" r="5" fill="#263468"/>')
-	var radio_off := _icon(24, '<circle cx="12" cy="12" r="9" fill="#FAF5E8" stroke="#656555" stroke-width="2"/>')
+	var box_on := _painted(24, '<rect x="2" y="2" width="20" height="20" rx="5" fill="#2C6B49" stroke="#59331A" stroke-width="1.4"/><path d="M7 12 L11 16 L18 8" fill="none" stroke="#FAF5E8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>')
+	var box_off := _painted(24, '<rect x="3" y="3" width="18" height="18" rx="4" fill="#FAF5E8" stroke="#8B7A55" stroke-width="1.6"/>')
+	var radio_on := _painted(26, _pot_at(0, 13.0, 13.0, 12.0) + '<circle cx="13" cy="13" r="4.4" fill="#FAF5E8"/>')
+	var radio_off := _painted(26, _pot_at(1, 13.0, 13.0, 11.0))
 	for suffix in ["", "_disabled"]:
 		theme.set_icon("checked" + suffix, "CheckBox", box_on)
 		theme.set_icon("unchecked" + suffix, "CheckBox", box_off)
 		theme.set_icon("radio_checked" + suffix, "CheckBox", radio_on)
 		theme.set_icon("radio_unchecked" + suffix, "CheckBox", radio_off)
+
+
+## A pot of the game drawn inside another drawing.
+static func _pot_at(player: int, x: float, y: float, radius: float) -> String:
+	var svg: String = ArtShapes.SVG["pot_%d" % player]
+	var body := svg.substr(svg.find(">") + 1).trim_suffix("</svg>")
+	var scale := radius / 47.0
+	return '<g transform="translate(%f %f) scale(%f)">%s</g>' % [x - 50.0 * scale, y - 50.0 * scale, scale, body]
+
+
+## A drawing `size` units square, made sharp enough for a phone.
+static func _painted(size: int, body: String) -> ImageTexture:
+	var image := Image.new()
+	image.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">%s</svg>'
+		% [size, size, size, size, body], 3.0)
+	var texture := ImageTexture.create_from_image(image)
+	texture.set_size_override(Vector2i(size, size))
+	return texture
 
 
 static func _fields(theme: Theme) -> void:
@@ -142,7 +172,7 @@ static func _panels(theme: Theme) -> void:
 	theme.set_color("title_color", "Window", Palette.INK)
 	theme.set_font("title_font", "Window", Type.serif(600))
 	theme.set_font_size("title_font_size", "Window", 20)
-	var close := _icon(16, '<path d="M3 3 L13 13 M13 3 L3 13" fill="none" stroke="#1F3029" stroke-width="2.5" stroke-linecap="round"/>')
+	var close := Icons.sized("close", 16)
 	theme.set_icon("close", "Window", close)
 	theme.set_icon("close_pressed", "Window", close)
 	theme.set_stylebox("panel", "AcceptDialog", _box(Palette.CARD, CORNER))

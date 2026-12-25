@@ -14,7 +14,7 @@ and who owns which folder).
 - Anything that costs money, opens an account, accepts terms, deploys a server or publishes to a
   store needs the owner's own yes, or is theirs to do (see "Only the owner can do").
 
-## State (25 December 2026, after joining the look and the bug fixes)
+## State (25 December 2026, after joining rewards and online sign-in)
 
 | Part | Where | State |
 | --- | --- | --- |
@@ -28,9 +28,12 @@ and who owns which folder).
 | Shell (home, ladder, almanac, settings, one-file translation) | `shared-garden` (PR #7) | Joined |
 | Daily Garden (365 checked puzzles, streak, share card) | `shared-garden` (PR #9) | Joined; nobody has judged how hard the puzzles are |
 | Replay (step through, season clip, share sheet) | `shared-garden` (PR #8) | Joined; share sheet seen on an emulator only |
-| Graphics polish (field-guide look, heavier season turn and planting sound) | `shared-garden` (PRs #13, #14) | Joined; sounds never listened to |
-| Bug hunt (saving, Back, small phones, neighbours, whole-match tests) | `shared-garden` (PRs #10, #11, #15, #16, #17) | Joined |
-| Added to the scope: iPhone and App Store, sign-in (Google and Apple) with player search by name | their own `sg/*` branches and pull requests | Being built elsewhere; join each when green. A missing branch means build it |
+| Graphics polish (field-guide look, heavier season turn and planting sound) | `shared-garden` (PRs #13, #14, #19: painted icons and light effects) | Joined; sounds never listened to, effects only seen as stills |
+| Bug hunt (saving, Back, small phones, neighbours, whole-match tests) | `shared-garden` (PRs #10, #11, #15 to #18) | Joined |
+| Online hardening: offline states, limits, rematch and resign, "your turn" notice (Android), optional Google and Apple sign-in, names, search, invites, block, report, delete | `shared-garden` (PR #20) | Joined; all online parts off until the owner sets them up (`server/DEPLOY.md`) |
+| Rewards (20 stars, unlockable pot trims and bed frames, Collection screen) | `shared-garden` (PR #22) | Joined; animations only seen as stills |
+| New English text and tutorial | branch `sg/words` | Being written elsewhere; join when green. It renames labels and keys; conflicts with rewards at the top of `daily/daily_screen.gd` (keep both sides) |
+| Added to the scope: iPhone and App Store | its own `sg/*` branch and pull request | Being built elsewhere; join when green. A missing branch means build it |
 | Store package | `store/` | Draft: texts, privacy policy, icon, feature graphic. Screenshots to add |
 | Join and test | | Not started |
 
@@ -49,15 +52,26 @@ instead of "Test version").
   and `store/privacy-policy.md` together.
 - New non-resource files the game reads go in the Android preset's `include_filter`; the iPhone
   build copies it.
-- After `sg/online-hardening` is joined too: in `online/account_screen.gd` the sign-in page
-  should open with `Share.web_page(url)` rather than `OS.shell_open(url)` (Apple expects sign-in
-  pages to open inside the app).
 - iPhone screen pictures: branch `sg/ios-screens`. A commit on `shared-garden` or `sg/ios` makes
   new ones.
 
+## The owner's review of the first build (25 December 2026)
+
+The app was tried and liked. Aim for **one polished version, in English**, before showing it again:
+
+- **One painted style** for all plants and icons (the painted look is the one that was liked), a
+  little richer, with light and shine effects. It must not look cheap.
+- **Every word rewritten**: the tutorial was unclear and read as machine-written. All phrasing plain,
+  natural and quick to understand; a new player should understand fast.
+- **Reasons to play**: rewards, with shine.
+
+Done when: every screen has been looked at, all art is in the one style, a new player gets through
+the lessons without help, and no text reads stiff or generated.
+
 ## What remains, in order
 
-1. Merge the pull requests for the added scope as they turn green, then check the screens.
+1. Merge the remaining pull requests (new text and tutorial, iPhone) as they turn green, then check
+   the screens.
 2. Join and test: every screen looked at, fixes, every "Done when" met.
 3. Finish the store package (`store/README.md`).
 
@@ -124,7 +138,7 @@ things to try are a 6x6 bed and three seasons, before new content.
 ## Screens and feel
 
 - Screens: home, match, result, neighbour ladder (new match), daily, friends (invite code),
-  lessons, almanac, settings, replay.
+  lessons, almanac, settings, replay, account (sign-in), collection (rewards).
 - A turn screen shows both scores, the planting order, the bed, the seed tray and the warnings.
 - Look: a printed field guide. A few flat inks on warm paper, bold plant shapes, shade as blue
   lines over the soil, dark and light pots to show who planted what. Calm and adult.
@@ -159,7 +173,8 @@ things to try are a 6x6 bed and three seasons, before new content.
 ## Known gaps and risks
 
 - Not tried on a real phone: look, sounds, vibration, launcher icon, safe areas, Back button.
-- No "your turn" notification in friend matches: a player sees the friend's move on opening the app.
+- The "your turn" notice is Android only, checks about every 15 minutes, and has been seen on an
+  emulator only. Sign-in has been tried only with test keys, never with Google or Apple.
 - Godot's renderer needs more shader uniforms than the minimum a phone must offer. The old
   SwiftShader emulator renderer showed a blank screen for that reason (CI uses ANGLE now). Real
   phones usually offer far more, but try an old cheap one before release.
@@ -175,9 +190,10 @@ things to try are a 6x6 bed and three seasons, before new content.
 ## Only the owner can do
 
 - Try the APK on their Android phone and say what feels wrong.
-- Friend matches online: put the server live (steps below).
-- Sign-in: create the Google and Apple developer credentials the sign-in pull request asks for
-  (accounts and their terms are the owner's).
+- Friend matches online and sign-in: the steps in `server/DEPLOY.md` (accounts, terms and keys
+  are the owner's).
+- To get the deploy button: merge pull request #12 (it targets `main`) after setting up the
+  environment in `server/DEPLOY.md`.
 - iPhone: join the Apple Developer Program ($99 a year), then the steps in `ios/README.md`.
 - Publish on Google Play: developer account with identity check; new personal accounts need 12
   testers who stay in for 14 days before public release, then a review.
@@ -186,25 +202,29 @@ things to try are a 6x6 bed and three seasons, before new content.
 
 The branch `sg/screens-shell` was a temporary set of screen pictures and can be deleted.
 
+## What the server stores (for the store privacy answers)
+
+Playing by code, not linked to any account: hashes of a random key per gardener per match, the
+moves, who resigned or asked for a rematch. Deleted after 14 days if nobody joins, else 60 days
+untouched.
+
+Signed in, linked to the account: a hash of the Google or Apple account number, which of the two,
+the chosen gardener name, whether it can be searched, sign-in sessions (hashed, 180 days unused),
+invites with their match code (14 days), blocks, reports (with the reported name), and with Apple a
+token kept only to revoke it on deletion. No email, real name or picture. IP addresses are used in
+memory for limits and not written down. Name filter, report, block, contact and account deletion
+(which revokes the Apple token when the owner's Apple key is set) are built.
+
+iPhone sign-in needs only `GardenNative.open_url` from `ios/` (already called); no Apple
+entitlement or native sign-in, because it is a web page and a six-digit number.
+
 ## Going live with friend matches
 
-The server is written and tested in CI, never deployed. It needs a free Cloudflare account made
-by the owner (accepting Cloudflare's terms is theirs). Then one of these:
+The server is written and tested in CI, never deployed. The owner's steps, with the manual deploy
+workflow (`.github/workflows/deploy-server.yml`, kept on `main` so its Run button shows), are in
+[../server/DEPLOY.md](../server/DEPLOY.md). Then put the address in
+`shared-garden/online/config.gd` (`SERVER_URL`) and play one match across two phones.
 
-- **In the browser:** Cloudflare dashboard, Workers & Pages, Create application, Import a
-  repository, connect GitHub and pick this repository. Keep the name `shared-garden` (it must match
-  `server/wrangler.toml`), set the root directory to `shared-garden/server` and the production
-  branch to `shared-garden`, then Save and Deploy. Not tried yet.
-- **From a computer with Node 22 or newer**, in `shared-garden/server/`:
-  `npx wrangler@4.177.0 login`, then `npx wrangler@4.177.0 deploy`.
-
-Then:
-
-1. The address looks like `https://shared-garden.<account>.workers.dev`. Open `<address>/v1/health`;
-   it should answer `ok`.
-2. Put the address in `shared-garden/online/config.gd` (`SERVER_URL`), push to `shared-garden`, and
-   install the new APK on two phones.
-3. Play one match across both, including a rematch.
-
-The store's privacy policy must mention the server. It keeps no names or accounts (details in
-`server/README.md`).
+The Android APK is now a Gradle build (`notice/prepare_android.py` adds the "your turn" job). The
+debug signing key sits in the Actions cache, which a pull request from a fork could read: a store
+release needs its own key, kept by the owner.

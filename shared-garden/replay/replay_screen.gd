@@ -5,6 +5,7 @@ extends Control
 const Steps := preload("res://replay/replay_steps.gd")
 const Strip := preload("res://replay/replay_strip.gd")
 const Clip := preload("res://replay/season_clip.gd")
+const Looks := preload("res://rewards/looks.gd")
 const PLAY_PAUSE := 0.6   ## seconds between plantings while playing
 const CLIP_PATH := "user://clips/shared-garden.gif"
 
@@ -31,6 +32,7 @@ var _made := false  ## the clip of this match is already saved
 
 func open(params: Dictionary) -> void:
 	record = params.get("record")
+	Looks.dress(record.seats if record != null else [])
 	_build()
 	if record == null:
 		info.text = Strings.t("replay.no_match")
@@ -232,6 +234,8 @@ func _refresh_buttons() -> void:
 	elif index >= steps.size() - 1:
 		key = "replay.again"
 	play_button.text = Strings.t(key)
+	var mark: String = {"replay.play": "play", "replay.pause": "pause", "replay.again": "again"}[key]
+	Icons.on_button(play_button, mark, 18)
 
 
 # ---- the season clip ---------------------------------------------------------
@@ -330,8 +334,13 @@ func _build() -> void:
 	controls.add_theme_constant_override("separation", 8)
 	box.add_child(controls)
 	previous_button = _button(controls, "replay.previous", _on_previous)
+	Icons.on_button(previous_button, "back", 18)
 	play_button = _button(controls, "replay.play", func(): set_playing(not playing))
 	next_button = _button(controls, "replay.next", _on_next)
+	Icons.on_button(next_button, "next", 18)
+	next_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	for button in [previous_button, play_button, next_button]:
+		_narrow(button)  # three in a row: the words need the room beside the icons
 
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 8)
@@ -341,6 +350,16 @@ func _build() -> void:
 	back.custom_minimum_size.x = 104
 	share_button = _button(bottom, "replay.share", share_clip)
 	BoardUi.primary(share_button)
+	Icons.on_button(share_button, "share", 22, true)
+
+
+func _narrow(button: Button) -> void:
+	button.add_theme_constant_override("h_separation", 4)
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var box: StyleBox = button.get_theme_stylebox(state).duplicate()
+		box.content_margin_left = 4
+		box.content_margin_right = 4
+		button.add_theme_stylebox_override(state, box)
 
 
 func _button(parent: Control, key: String, action: Callable) -> Button:

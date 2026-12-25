@@ -20,10 +20,10 @@ if [ ! -x "$DIR/godot" ]; then
   unzip -q -o "/tmp/$EDITOR_ZIP" -d "$DIR"
   mv "$DIR/Godot_v$VERSION-stable_linux.x86_64" "$DIR/godot"
 fi
-if [ "${1:-}" = "templates" ] && [ ! -f "$TEMPLATES/android_debug.apk" ]; then
+if [ "${1:-}" = "templates" ] && [ ! -f "$TEMPLATES/android_source.zip" ]; then
   fetch "$TEMPLATE_ZIP"
   mkdir -p "$TEMPLATES"
-  unzip -q -o -j "/tmp/$TEMPLATE_ZIP" templates/android_debug.apk templates/android_release.apk templates/version.txt -d "$TEMPLATES"
+  unzip -q -o -j "/tmp/$TEMPLATE_ZIP" templates/android_debug.apk templates/android_release.apk templates/android_source.zip templates/version.txt -d "$TEMPLATES"
   rm "/tmp/$TEMPLATE_ZIP"
 fi
 [ -z "${GITHUB_PATH:-}" ] || echo "$DIR" >> "$GITHUB_PATH"

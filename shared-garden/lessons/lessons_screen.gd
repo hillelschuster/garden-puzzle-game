@@ -7,6 +7,8 @@ extends Control
 
 const Lessons := preload("res://lessons/lessons.gd")
 const Ui := preload("res://shell/ui.gd")
+const Looks := preload("res://rewards/looks.gd")
+const Moment := preload("res://rewards/moment.gd")
 
 enum Phase { CHOOSING, TURNING, TURNED, CLOSING }
 
@@ -34,6 +36,7 @@ var _animator: SeasonAnimator
 
 func open(params: Dictionary) -> void:
 	_seats = [{"name": Strings.t("board.you")}, {"name": Strings.t("lessons.rival")}]
+	Looks.dress([{"type": "human"}])  # the dark pots are yours
 	_build()
 	var lesson := int(params.get("lesson", Save.get_value("lessons", "reached", 0)))
 	if lesson >= Lessons.COUNT:
@@ -100,6 +103,7 @@ func _close_book() -> void:
 	closing_page.visible = true
 	Save.set_value("lessons", "finished", true)
 	Save.set_value("lessons", "reached", 0)
+	Moment.show_new(self)
 
 
 # ---- input -------------------------------------------------------------------

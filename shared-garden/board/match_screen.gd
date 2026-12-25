@@ -4,6 +4,8 @@ extends Control
 ## open() takes {"record": MatchRecord} or {"seats": [seat, seat]}.
 
 const EntryPanel := preload("res://board/entry_panel.gd")
+const Looks := preload("res://rewards/looks.gd")
+const ReplacePrompt := preload("res://board/replace_prompt.gd")
 const SKIP_PAUSE := 1.2
 
 var controller: MatchController
@@ -27,6 +29,7 @@ var _input_player := -1              ## the person now choosing (-1 = nobody)
 var _note := ""                      ## what the last season turn did
 var _recorded := false               ## this finished match is in the history already
 var _animator: SeasonAnimator
+var replace_prompt: ReplacePrompt      ## on screen while the question is open, else null
 
 
 func open(params: Dictionary) -> void:
@@ -34,12 +37,45 @@ func open(params: Dictionary) -> void:
 	if record == null:
 		record = MatchRecord.new()
 		record.seats = params.get("seats", record.seats)
+	Looks.dress(record.seats)
 	_build()
+	if str(record.meta.get("mode", "")) == "online":
+		var bar := OnlineMatchBar.new()
+		bar.code = str(record.meta.get("code", ""))
+		var layout := get_node("Layout")
+		layout.add_child(bar)
+		layout.move_child(bar, 0)
+		bar.place_resign(home_button)
 	controller = MatchController.new()
 	add_child(controller)
 	controller.turn_started.connect(_on_turn_started)
 	controller.planted.connect(func(_player, _move): _write_down())
 	controller.match_ended.connect(_on_match_ended)
+	var kept := Save.unfinished_match()
+	if kept != null and _would_replace(record):
+		_ask_first(record, kept)
+	else:
+		_begin(record)
+
+
+## A new match between people here, or with a neighbour, takes the kept one's place.
+func _would_replace(record: MatchRecord) -> bool:
+	return record.moves.is_empty() and record.start.is_empty() \
+		and not record.seats.any(func(seat): return seat.get("type", "human") == "remote")
+
+
+func _ask_first(record: MatchRecord, kept: MatchRecord) -> void:
+	replace_prompt = ReplacePrompt.new()
+	add_child(replace_prompt)
+	replace_prompt.ask(kept)
+	replace_prompt.keep_old.connect(func(): App.goto("match", {"record": kept}))
+	replace_prompt.start_new.connect(func():
+		replace_prompt.queue_free()
+		replace_prompt = null
+		_begin(record))
+
+
+func _begin(record: MatchRecord) -> void:
 	if not controller.start(record, self):
 		info.text = Strings.t("board.seat_unavailable")
 		primary.text = Strings.t("common.home")
@@ -369,6 +405,7 @@ func _build() -> void:
 	home_button = Button.new()
 	home_button.text = Strings.t("common.home")
 	BoardUi.word(home_button)
+	Icons.on_button(home_button, "home", 20)
 	home_button.pressed.connect(func():
 		Feedback.play(&"tap")
 		App.goto("home"))
@@ -389,6 +426,7 @@ func _build() -> void:
 	undo_button = Button.new()
 	undo_button.text = Strings.t("board.undo")
 	BoardUi.secondary(undo_button)
+	Icons.on_button(undo_button, "undo", 20)
 	undo_button.custom_minimum_size.x = 104
 	undo_button.visible = false
 	undo_button.pressed.connect(_on_undo)

@@ -1,17 +1,25 @@
 extends Control
-## "Play a friend": make or type a code, and the list of this phone's matches.
+## "Play a friend": invites waiting for you, this phone's matches (the ones waiting for you
+## first), and the ways to start one: by a gardener's name, or with a code.
 
 const Ui := preload("res://shell/ui.gd")
-const REFRESH_SECONDS := 10.0
+const REFRESH_SECONDS := 15.0
 
 var _client: OnlineClient
 var _notice: Label
-var _code_field: LineEdit
+var _offline: Label
+var _who: VBoxContainer      ## the account card
+var _invites: VBoxContainer
 var _list: VBoxContainer
+var _find_card: Control
+var _find_field: LineEdit
+var _found: VBoxContainer
+var _code_field: LineEdit
 var _invite: Button
 var _join: Button
-var _shown := ""      ## what the list was last built from
-var _confirm := ""    ## code whose Resign button waits for a second tap
+var _shown := ""             ## what the lists were last built from
+var _confirm := ""           ## code whose Resign button waits for a second tap
+var _more := ""              ## code whose Report and Block buttons are open
 
 
 func _ready() -> void:
@@ -25,6 +33,21 @@ func _ready() -> void:
 		Ui.button(box, Strings.t("shell.play_neighbour"), func(): App.goto("new_match"))
 		return
 	_notice.hide()  # shown when there is something to say
+	_offline = _label(box, Strings.t("online.offline_banner"))
+	_offline.theme_type_variation = &"Caption"
+
+	_who = _section(box)
+	_invites = _section(box)
+	_list = _section(box)
+
+	_find_card = Ui.card(box)
+	_label(_find_card, Strings.t("online.find_note"))
+	var find_row := HBoxContainer.new()
+	_find_card.add_child(find_row)
+	_find_field = _field(find_row, "online.find_hint", 16)
+	_find_field.text_submitted.connect(func(_text): _on_find())
+	_button(find_row, Strings.t("online.find"), _on_find)
+	_found = _section(_find_card)
 
 	var invite := Ui.card(box)
 	_label(invite, Strings.t("online.invite_note"))
@@ -35,22 +58,23 @@ func _ready() -> void:
 	_label(join, Strings.t("online.have_code"))
 	var row := HBoxContainer.new()
 	join.add_child(row)
-	_code_field = LineEdit.new()
-	_code_field.placeholder_text = Strings.t("online.code_hint")
-	_code_field.max_length = 8
-	_code_field.context_menu_enabled = false  # the engine's own menu would not match the app
-	_code_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_code_field.custom_minimum_size.y = 48
+	_code_field = _field(row, "online.code_hint", 8)
 	_code_field.text_submitted.connect(func(_text): _on_join())
-	row.add_child(_code_field)
 	_join = _button(row, Strings.t("online.join"), _on_join)
 
-	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 10)
-	box.add_child(_list)
+	if TurnNotice.supported():
+		var notices := Ui.card(box)
+		var notify := CheckButton.new()
+		notify.text = Strings.t("online.notify")
+		notify.mouse_filter = Control.MOUSE_FILTER_PASS
+		notify.button_pressed = TurnNotice.enabled()
+		notify.toggled.connect(TurnNotice.set_enabled)
+		notices.add_child(notify)
+		_label(notices, Strings.t("online.notify_note")).theme_type_variation = &"Caption"
 
 	_client = OnlineClient.shared()
 	_client.match_changed.connect(_on_match_changed)
+	_client.connection_changed.connect(_on_connection)
 	var timer := Timer.new()
 	timer.wait_time = REFRESH_SECONDS
 	timer.autostart = true
@@ -61,48 +85,104 @@ func _ready() -> void:
 		OnlineClient.notice = ""
 	_rebuild()
 	_refresh_all()
+	_client.run(OnlineAccount.fetch_info, _on_news)
 
 
 func _refresh_all() -> void:
-	var all := OnlineClient.matches()
-	for code in all:
-		if not all[code].get("expired", false):
-			_client.refresh(code)
+	_client.refresh_active()
+	if OnlineAccount.signed_in():
+		_client.run(OnlineAccount.refresh, _on_news)
 
 
 func _on_match_changed(_code: String) -> void:
 	_rebuild()
 
 
-# ---- the list ----------------------------------------------------------------
+func _on_connection(_reachable: bool) -> void:
+	_rebuild()
+
+
+func _on_news(_answer: Dictionary) -> void:
+	_rebuild()
+
+
+# ---- what is on screen --------------------------------------------------------
 
 func _rebuild() -> void:
+	_offline.visible = not OnlineClient.reachable
 	var all := OnlineClient.matches()
 	var codes: Array = all.keys()
-	codes.sort_custom(func(a, b): return int(all[a].get("created", 0)) > int(all[b].get("created", 0)))
-	var signature := _confirm
+	var rank := {}
 	for code in codes:
-		signature += "%s:%s:%s:%s;" % [code, all[code]["view"]["rev"], all[code].get("expired", false),
-			all[code].get("recorded", -1)]
-	if signature == _shown and _list.get_child_count() > 0:
+		rank[code] = _rank(code, all[code])
+	codes.sort_custom(func(a, b):
+		if rank[a] != rank[b]:
+			return rank[a] < rank[b]
+		return int(all[a].get("changed", 0)) > int(all[b].get("changed", 0)))
+	var me := OnlineAccount.me()
+	var signature := str([_confirm, _more, OnlineAccount.signed_in(), OnlineAccount.providers(),
+		me.get("name", ""), me.get("invites", [])])
+	for code in codes:
+		signature += "%s:%s:%s:%s:%s;" % [code, all[code]["view"]["rev"], all[code].get("expired", false),
+			all[code].get("friend", ""), rank[code]]
+	# The card itself, not only the column inside it.
+	(_find_card.get_parent() as Control).visible = OnlineAccount.signed_in() and OnlineAccount.my_name() != ""
+	if signature == _shown:
 		return
 	_shown = signature
-	for child in _list.get_children():
-		_list.remove_child(child)
-		child.queue_free()
+	_build_who()
+	_build_invites()
+	_clear(_list)
 	if codes.is_empty():
 		_label(_list, Strings.t("online.none"))
 	for code in codes:
 		_add_match(code, all[code])
 
 
+## 0 waits for this gardener, then playing, waiting to be joined, finished, gone.
+func _rank(code: String, saved: Dictionary) -> int:
+	if saved.get("expired", false):
+		return 4
+	if OnlineClient.needs_you(code) != "":
+		return 0
+	return {"playing": 1, "waiting": 2}.get(str(saved["view"]["status"]), 3)
+
+
+func _build_who() -> void:
+	_clear(_who)
+	if OnlineAccount.signed_in():
+		var card := Ui.card(_who)
+		var mine := OnlineAccount.my_name()
+		_label(card, Strings.t("online.you_are", {"name": mine}) if mine != "" else Strings.t("online.no_name"))
+		_button(card, Strings.t("account.title" if mine != "" else "account.choose_name"),
+			func(): App.goto("account"))
+	elif not OnlineAccount.providers().is_empty():
+		var card := Ui.card(_who)
+		_label(card, Strings.t("online.sign_in_note"))
+		_button(card, Strings.t("online.sign_in"), func(): App.goto("account"))
+
+
+func _build_invites() -> void:
+	_clear(_invites)
+	for invite in OnlineAccount.invites():
+		var card := Ui.card(_invites)
+		_label(card, Strings.t("online.invites_you", {"name": invite["from"]})).theme_type_variation = &"Heading"
+		var row := _row(card)
+		_button(row, Strings.t("online.accept"), _on_accept.bind(invite)).theme_type_variation = &"PrimaryButton"
+		_button(row, Strings.t("online.decline"), _on_decline.bind(str(invite["id"])))
+		_button(row, Strings.t("online.block"), _on_block.bind(str(invite["from"])))
+
+
 func _add_match(code: String, saved: Dictionary) -> void:
 	var view: Dictionary = saved["view"]
+	var friend := str(saved.get("friend", ""))
 	var card := Ui.card(_list)
-	_label(card, Strings.t("online.match_line", {"code": code, "state": _state_text(saved)}))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	card.add_child(row)
+	var who := friend if friend != "" else code
+	_label(card, Strings.t("online.match_line", {"code": who, "state": _state_text(saved)}))
+	var detail := _detail_text(saved)
+	if detail != "":
+		_label(card, detail).theme_type_variation = &"Caption"
+	var row := _row(card)
 	if saved.get("expired", false):
 		_button(row, Strings.t("online.remove"), _client.forget.bind(code))
 		return
@@ -111,14 +191,28 @@ func _add_match(code: String, saved: Dictionary) -> void:
 			_button(row, Strings.t("online.send_code"), _send_code.bind(code))
 			_button(row, Strings.t("online.cancel"), _on_resign.bind(code))
 		"playing":
-			_button(row, Strings.t("online.open"), _open_match.bind(code))
+			var open := _button(row, Strings.t("online.open"), _open_match.bind(code))
+			if OnlineClient.needs_you(code) == "turn":
+				open.theme_type_variation = &"PrimaryButton"
 			var key := "online.resign_confirm" if _confirm == code else "online.resign"
 			_button(row, Strings.t(key), _on_resign.bind(code))
 		"over":
-			_button(row, Strings.t("online.result"), _open_match.bind(code))
+			# A resigned match has no finished bed to show.
+			if int(view["resigned"]) < 0:
+				_button(row, Strings.t("online.result"), _open_match.bind(code))
 			if not view["you_rematch"]:
-				_button(row, Strings.t("online.rematch"), _on_rematch.bind(code))
+				var again := "online.accept_rematch" if view["friend_rematch"] else "online.rematch"
+				_button(row, Strings.t(again), _on_rematch.bind(code))
 			_button(row, Strings.t("online.remove"), _client.forget.bind(code))
+	# A named gardener can be reported or blocked from the match.
+	if friend != "" and OnlineAccount.signed_in():
+		if _more != code:
+			_button(row, Strings.t("online.more"), _on_more.bind(code))
+		else:
+			var more := _row(card)
+			_button(more, Strings.t("online.report_name"), _on_report.bind(friend, "name"))
+			_button(more, Strings.t("online.report_behaviour"), _on_report.bind(friend, "behaviour"))
+			_button(more, Strings.t("online.block"), _on_block.bind(friend))
 
 
 func _state_text(saved: Dictionary) -> String:
@@ -129,8 +223,8 @@ func _state_text(saved: Dictionary) -> String:
 		"waiting":
 			return Strings.t("online.waiting")
 		"playing":
-			var state := OnlineClient.record_for(view["code"]).state_at()
-			return Strings.t("online.your_turn" if state.to_move() == int(view["you"]) else "online.friend_turn")
+			return Strings.t("online.your_turn" if OnlineClient.needs_you(view["code"]) == "turn"
+				else "online.friend_turn")
 	var text: String
 	if int(view["resigned"]) >= 0:
 		text = Strings.t("online.you_resigned" if int(view["resigned"]) == int(view["you"]) else "online.friend_resigned")
@@ -145,7 +239,32 @@ func _state_text(saved: Dictionary) -> String:
 	return text
 
 
-# ---- actions -----------------------------------------------------------------
+## "Season 2 of 4 · you 5, friend 3 · 2 hours ago"
+func _detail_text(saved: Dictionary) -> String:
+	var view: Dictionary = saved["view"]
+	var parts: PackedStringArray = []
+	if view["status"] == "playing":
+		var state := OnlineClient.record_for(view["code"]).state_at()
+		var you := int(view["you"])
+		parts.append(Strings.t("online.progress", {"season": mini(state.season + 1, state.config.seasons),
+			"total": state.config.seasons, "a": state.score[you], "b": state.score[1 - you]}))
+	var changed := int(saved.get("changed", 0))
+	if changed > 0:
+		parts.append(ago(int(Time.get_unix_time_from_system()) - changed))
+	return " · ".join(parts)
+
+
+static func ago(seconds: int) -> String:
+	if seconds < 90:
+		return Strings.t("online.just_now")
+	if seconds < 5400:
+		return Strings.t("online.minutes_ago", {"n": roundi(seconds / 60.0)})
+	if seconds < 129600:
+		return Strings.t("online.hours_ago", {"n": roundi(seconds / 3600.0)})
+	return Strings.t("online.days_ago", {"n": roundi(seconds / 86400.0)})
+
+
+# ---- actions: codes ------------------------------------------------------------
 
 func _on_invite() -> void:
 	_busy(true)
@@ -201,21 +320,113 @@ func _send_code(code: String) -> void:
 		_say("online.copied", {"code": code})
 
 
+# ---- actions: gardeners by name -------------------------------------------------
+
+func _on_find() -> void:
+	var text := _find_field.text.strip_edges()
+	_clear(_found)
+	if text.length() < 3:
+		_label(_found, Strings.t("online.find_short"))
+		return
+	_client.run(OnlineAccount.search.bind(text), _on_found)
+
+
+func _on_found(answer: Dictionary) -> void:
+	_clear(_found)
+	if not answer["ok"]:
+		_say_error(answer)
+		return
+	var players: Array = answer["data"].get("players", [])
+	if players.is_empty():
+		_label(_found, Strings.t("online.find_none"))
+	for player in players:
+		var row := _row(_found)
+		var label := _label(row, str(player))
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_button(row, Strings.t("online.invite_them"), _on_invite_name.bind(str(player)))
+
+
+## A match for them: make a code, then leave it for that gardener.
+func _on_invite_name(gardener: String) -> void:
+	_clear(_found)
+	_say("online.working")
+	_client.run(_invite_gardener.bind(gardener), _on_name_invited.bind(gardener))
+
+
+func _invite_gardener(gardener: String) -> Dictionary:
+	var made := await _client.create_match()
+	if not made["ok"]:
+		return made
+	var sent := await OnlineAccount.invite(gardener, made["code"])
+	if not sent["ok"]:
+		await _client.resign(made["code"])  # nobody will join it
+		return sent
+	OnlineClient.set_friend(made["code"], str(sent["data"].get("to", gardener)))
+	return made
+
+
+func _on_name_invited(answer: Dictionary, gardener: String) -> void:
+	if answer["ok"]:
+		_find_field.text = ""
+		_say("online.invited", {"name": gardener})
+	else:
+		_say_error(answer)
+	_rebuild()
+
+
+func _on_accept(invite: Dictionary) -> void:
+	_say("online.working")
+	_client.run(_take_invite.bind(invite), _on_joined)
+
+
+func _take_invite(invite: Dictionary) -> Dictionary:
+	var joined := await _client.join(str(invite["code"]))
+	# Kept if the server couldn't be reached; done with if joined or no longer possible.
+	if joined["ok"] or joined["error"] in ["no_such_match", "match_full", "own_match", "not_your_match"]:
+		await OnlineAccount.answer_invite(str(invite["id"]))
+	if joined["ok"]:
+		OnlineClient.set_friend(joined["code"], str(invite["from"]))
+	return joined
+
+
+func _on_decline(id: String) -> void:
+	_client.run(OnlineAccount.answer_invite.bind(id), _on_done)
+
+
+func _on_more(code: String) -> void:
+	_more = code
+	_rebuild()
+
+
+func _on_block(gardener: String) -> void:
+	_more = ""
+	_client.run(OnlineAccount.block.bind(gardener), _on_said.bind("online.blocked", gardener))
+
+
+func _on_report(gardener: String, reason: String) -> void:
+	_more = ""
+	_client.run(OnlineAccount.report.bind(gardener, reason), _on_said.bind("online.reported", gardener))
+
+
+func _on_said(answer: Dictionary, key: String, gardener: String) -> void:
+	if answer["ok"]:
+		_say(key, {"name": gardener})
+	else:
+		_say_error(answer)
+	_rebuild()
+
+
 ## Opens the match where this phone left off, so the friend's new plantings play out; a
 ## finished one that was already watched goes straight to the result.
 func _open_match(code: String) -> void:
 	var saved := OnlineClient.entry(code)
 	var view: Dictionary = saved["view"]
 	var count := OnlineClient.resume_index(code)
-	var game := int(view["game"])
 	var watched := count >= OnlineClient.known_moves(code).size()
 	if str(view["status"]) == "over" and (watched or int(view["resigned"]) >= 0):
 		var record := OnlineClient.record_for(code)
-		var state := record.state_at()
-		if state.is_over() and int(saved.get("recorded", -1)) != game:
-			Save.add_finished_match(record, state.winner())
-			_client.mark_recorded(code, game)
-		if state.is_over():
+		_client.record_if_finished(code)
+		if record.state_at().is_over():
 			App.goto("result", {"record": record})
 		return
 	App.goto("match", {"record": OnlineClient.record_for(code, count)})
@@ -238,11 +449,44 @@ func _say_error(answer: Dictionary) -> void:
 	_say(key if Strings.has(key) else "online.error_server")
 
 
+func _section(box: Control) -> VBoxContainer:
+	var out := VBoxContainer.new()
+	out.add_theme_constant_override("separation", 10)
+	box.add_child(out)
+	return out
+
+
+func _row(box: Control) -> HFlowContainer:
+	var row := HFlowContainer.new()  # wraps on a narrow phone
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	box.add_child(row)
+	return row
+
+
+func _clear(box: Control) -> void:
+	for child in box.get_children():
+		box.remove_child(child)
+		child.queue_free()
+
+
+func _field(box: Control, hint: String, length: int) -> LineEdit:
+	var field := LineEdit.new()
+	field.placeholder_text = Strings.t(hint)
+	field.max_length = length
+	field.context_menu_enabled = false  # the engine's own menu would not match the app
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	field.custom_minimum_size.y = 48
+	box.add_child(field)
+	return field
+
+
 func _label(box: Control, text: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if box is HFlowContainer:
+		label.custom_minimum_size.x = 150
 	box.add_child(label)
 	return label
 

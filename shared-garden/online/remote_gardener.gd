@@ -78,7 +78,7 @@ func _check() -> bool:
 	if _wanted < 0:
 		return true
 	var view := OnlineClient.view_of(_code())
-	if view.is_empty() or int(view["game"]) != _game():
+	if view.is_empty() or int(view["game"]) != _game() or OnlineClient.entry(_code()).get("expired", false):
 		_stop("gone")
 	elif (view["moves"] as Array).size() > _wanted:
 		_poll.stop()
@@ -87,7 +87,7 @@ func _check() -> bool:
 		elif _show.is_stopped():
 			_show.start(show_delay)
 	elif int(view["resigned"]) >= 0:
-		_stop("friend_resigned")
+		_stop(_resigned_reason(view))
 	else:
 		return false
 	return true
@@ -112,7 +112,7 @@ func _on_match_changed(code: String) -> void:
 func _on_move_refused(code: String) -> void:
 	if code == _code():
 		var view := OnlineClient.view_of(code)
-		_stop("friend_resigned" if int(view.get("resigned", -1)) >= 0 else "gone")
+		_stop(_resigned_reason(view) if int(view.get("resigned", -1)) >= 0 else "gone")
 
 
 func _on_poll() -> void:
@@ -124,10 +124,12 @@ func _on_poll() -> void:
 	_poll.start(poll_seconds[step])
 
 
+## This seat is the friend's, so a resignation from the other one is this phone's own.
+func _resigned_reason(view: Dictionary) -> String:
+	return "friend_resigned" if int(view["resigned"]) == player else "you_resigned"
+
+
 func _stop(reason: String) -> void:
 	cancel()
 	stopped.emit(reason)
-	# Back to the friends screen the match was opened from.
-	if App.current == "match":
-		OnlineClient.notice = reason
-		App.back()
+	OnlineMatchBar.leave(reason)

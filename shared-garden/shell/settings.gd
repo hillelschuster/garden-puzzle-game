@@ -5,6 +5,7 @@ const Ui := preload("res://shell/ui.gd")
 
 ## Save key in section "settings" -> its value before anyone changes it.
 const TOGGLES := {"sound": true, "vibration": true, "reduced_motion": false}
+const MARKS := {"sound": "bell", "vibration": "shake", "reduced_motion": "snail"}
 
 var toggles: Dictionary = {}  ## key -> CheckButton
 
@@ -77,6 +78,7 @@ func _toggle(parent: Control, key: String) -> CheckButton:
 	var out := CheckButton.new()
 	out.text = Strings.t("shell." + key)
 	out.custom_minimum_size.y = 44
+	Icons.on_button(out, MARKS[key], 32)
 	out.mouse_filter = Control.MOUSE_FILTER_PASS
 	out.button_pressed = bool(Save.get_value("settings", key, TOGGLES[key]))
 	out.toggled.connect(_on_toggled.bind(key))

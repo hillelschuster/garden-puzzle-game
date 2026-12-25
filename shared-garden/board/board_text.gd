@@ -16,7 +16,8 @@ static func seat_name(seats: Array, player: int) -> String:
 		"bot":
 			return Strings.t("neighbours." + str(seat.get("id", "beginner")))
 		"remote":
-			return Strings.t("board.friend")
+			var friend := OnlineClient.friend_of(str(seat.get("code", "")))
+			return friend if friend != "" else Strings.t("board.friend")
 	if is_you(seats, player):
 		return Strings.t("board.you")
 	return Strings.t("board.dark_pots" if player == 0 else "board.light_pots")
@@ -113,3 +114,15 @@ static func preview_line(preview: GardenState, cell: int, before: SeasonReport, 
 	if saved > 0:
 		parts.append(Strings.t("board.saves_own", {"count": saved}))
 	return " ".join(parts)
+
+
+## "Season 2 of 4, against Rose Grower": the unfinished match, for home and the question
+## before a new one.
+static func kept_line(record: MatchRecord) -> String:
+	var state := record.state_at()
+	var args := {"season": mini(state.season + 1, record.config.seasons), "total": record.config.seasons}
+	for seat in record.seats:
+		if seat.get("type", "human") == "bot":
+			args["name"] = Strings.t("neighbours." + str(seat.get("id", "beginner")))
+			return Strings.t("shell.kept_neighbour", args)
+	return Strings.t("shell.kept_same_phone", args)

@@ -8,3 +8,6 @@ build/
 *.apk
 *.idsig
 __pycache__/
+/android/
+server/node_modules/
+__pycache__/

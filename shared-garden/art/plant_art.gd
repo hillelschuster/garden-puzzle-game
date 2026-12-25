@@ -3,6 +3,8 @@ class_name PlantArt
 ## from a CanvasItem's _draw(). The shapes are vectors (shapes.gd), turned into textures at the
 ## size they reach the screen, so they stay sharp on every phone.
 
+const Looks := preload("res://rewards/looks.gd")
+
 const PLANT_SPAN := 100.0 / 42.0          ## side of a plant's picture, in radii
 const POT_SPAN := 2.0 * 50.0 / 47.0 * 0.95
 const WARNING_SPAN := 2.08
@@ -30,6 +32,7 @@ static func draw_shade(ci: CanvasItem, rect: Rect2, strength: float = 1.0) -> vo
 
 static func draw_pot(ci: CanvasItem, center: Vector2, radius: float, player: int) -> void:
 	_stamp(ci, "pot_%d" % clampi(player, 0, 1), center, radius * POT_SPAN)
+	Looks.pot_trim(ci, center, radius, player)  # an unlocked trim, on the person's own pots
 
 
 ## The plant alone, without its pot. `player` only picks colours that read on that pot
