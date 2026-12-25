@@ -96,7 +96,7 @@ jobs:
 
   screens:
     needs: [test, apk]
-    if: github.ref == 'refs/heads/shared-garden' || github.ref == 'refs/heads/sg/online-hardening'
+    if: github.ref == 'refs/heads/shared-garden'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     # Only this job may write, and it runs nothing from the repository.
@@ -117,7 +117,7 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
         run: |
-          git init -q -b sg/screens-shell
+          git init -q -b sg/screens
           git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screen pictures of $GITHUB_SHA"
-          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" sg/screens-shell
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" sg/screens
