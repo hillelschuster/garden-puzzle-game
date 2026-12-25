@@ -3,6 +3,7 @@ extends Control
 ## blocked, signing out and deleting the account.
 
 const Ui := preload("res://shell/ui.gd")
+const Look := preload("res://online/online_look.gd")
 
 var _box: VBoxContainer
 var _notice: Label
@@ -21,7 +22,8 @@ func _ready() -> void:
 	_body.add_theme_constant_override("separation", 10)
 	_box.add_child(_body)
 	if OnlineConfig.server_url().is_empty():
-		_say("online.off")
+		Ui.gap(_body, 6)
+		Look.empty_card(_body, "person", Strings.t("online.off"))
 		return
 	_client = OnlineClient.shared()
 	_build()
@@ -56,8 +58,10 @@ func _build() -> void:
 
 
 func _build_sign_in() -> void:
-	var card := Ui.card(_body)
-	Ui.label(card, Strings.t("account.why"), &"", true)
+	var card := Ui.card(_body, 12)
+	var art := Look.medallion(card, "person", 76.0, true)
+	art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	Ui.label(card, Strings.t("account.why"), &"Heading", true).add_theme_font_size_override("font_size", 20)
 	var offered := OnlineAccount.providers()
 	if offered.is_empty():
 		Ui.label(card, Strings.t("account.not_offered"), &"Caption", true)
@@ -69,7 +73,9 @@ func _build_sign_in() -> void:
 
 
 func _build_code() -> void:
-	var card := Ui.card(_body)
+	var card := Ui.card(_body, 12)
+	var art := Look.medallion(card, "lock", 60.0, true)
+	art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	Ui.label(card, Strings.t("account.enter_code"), &"", true)
 	_code_field = _field(card, "account.code_hint", 7)
 	_code_field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
@@ -84,42 +90,75 @@ func _build_code() -> void:
 func _build_profile() -> void:
 	var me := OnlineAccount.me()
 	var mine := str(me.get("name", ""))
-	var card := Ui.card(_body)
-	Ui.label(card, Strings.t("account.name"), &"Heading", true)
-	_name_field = _field(card, "account.name_hint", 16)
+	var card := Ui.card(_body, 12)
+	var head := Look.headed(card, "person")
+	Look.name_label(head, Strings.t("account.name"), 20)
+	var entry := HBoxContainer.new()
+	entry.add_theme_constant_override("separation", 8)
+	card.add_child(entry)
+	_name_field = _field(entry, "account.name_hint", 16)
+	_name_field.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_name_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var save := Ui.button(entry, Strings.t("account.save_name"), _on_name, mine == "")
+	save.custom_minimum_size = Vector2(0, 48)
+	save.add_theme_font_size_override("font_size", 15)
 	_name_field.text = mine
 	_name_field.text_submitted.connect(func(_text): _on_name())
-	Ui.button(card, Strings.t("account.save_name"), _on_name, mine == "")
-	Ui.label(card, Strings.t("account.name_note"), &"Caption", true)
+	Ui.label(card, Strings.t("account.name_note"), &"Caption")
 
+	var findable := Ui.card(_body, 0)
+	var row := Look.headed(findable, "search")
 	var find := CheckButton.new()
 	find.text = Strings.t("account.findable")
 	find.mouse_filter = Control.MOUSE_FILTER_PASS
+	find.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	find.button_pressed = bool(me.get("findable", true))
 	find.toggled.connect(func(on: bool): _client.run(OnlineAccount.set_findable.bind(on), _on_done.bind("")))
-	Ui.card(_body).add_child(find)
+	row.add_child(find)
 
 	var blocked: Array = me.get("blocked", [])
 	if not blocked.is_empty():
-		var list := Ui.card(_body)
-		Ui.label(list, Strings.t("account.blocked"), &"Heading", true)
+		var list := Ui.card(_body, 6)
+		Look.name_label(Look.headed(list, "lock"), Strings.t("account.blocked"), 20)
 		for one in blocked:
 			var label := str(one["name"]) if str(one["name"]) != "" else Strings.t("account.unnamed")
-			Ui.button(list, Strings.t("account.unblock", {"name": label}), func():
+			var unblock := Ui.button(list, Strings.t("account.unblock", {"name": label}), func():
 				_client.run(OnlineAccount.unblock.bind(str(one["id"])), _on_done.bind("")))
+			Icons.on_button(unblock, "close", 16)
+			unblock.add_theme_font_size_override("font_size", 15)
+			unblock.custom_minimum_size.y = 46
 
-	var leave := Ui.card(_body)
-	Ui.button(leave, Strings.t("account.sign_out"), func():
+	var leave := Ui.card(_body, 8)
+	var out := Ui.button(leave, Strings.t("account.sign_out"), func():
 		_client.run(OnlineAccount.sign_out, _on_signed_out))
-	Ui.button(leave, Strings.t("account.delete_confirm" if _confirm_delete else "account.delete"), _on_delete)
+	Icons.on_button(out, "back", 20)
+	var delete := Ui.button(leave, Strings.t("account.delete_confirm" if _confirm_delete else "account.delete"), _on_delete)
+	Look.quiet(delete, true)
+	delete.add_theme_font_size_override("font_size", 15)
+	if _confirm_delete:
+		# The second tap deletes for good: say so in the button itself.
+		for state in ["normal", "hover"]:
+			var box := (delete.get_theme_stylebox(state) as StyleBoxFlat)
+			box.bg_color = Color(Look.DANGER, 0.08)
+			box.border_color = Color(Look.DANGER, 0.5)
+			box.set_border_width_all(1)
 	Ui.label(leave, Strings.t("account.delete_note"), &"Caption", true)
 
 
 func _build_links() -> void:
-	var card := Ui.card(_body)
-	Ui.button(card, Strings.t("account.privacy"), func(): OS.shell_open(OnlineAccount.privacy_url()))
-	Ui.button(card, Strings.t("account.support"), func(): OS.shell_open(OnlineAccount.support_url()))
+	var card := Ui.card(_body, 0)
+	var privacy := Ui.entry(card, Strings.t("account.privacy"), func(): OS.shell_open(OnlineAccount.privacy_url()), "book")
+	var support := Ui.entry(card, Strings.t("account.support"), func(): OS.shell_open(OnlineAccount.support_url()), "letter")
+	for link in [privacy, support]:
+		link.custom_minimum_size.y = 54
+		link.add_theme_font_size_override("font_size", 18)
+		Icons.on_button(link, "book" if link == privacy else "letter", 26)
+		link.add_theme_constant_override("h_separation", 12)
+	# The last row needs no hairline under it.
+	support.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	support.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
 	if OnlineAccount.contact() != "":
+		Ui.gap(card, 6)
 		Ui.label(card, Strings.t("account.contact", {"contact": OnlineAccount.contact()}), &"Caption", true)
 
 

@@ -3,6 +3,7 @@ extends Control
 ## first), and the ways to start one: by a gardener's name, or with a code.
 
 const Ui := preload("res://shell/ui.gd")
+const Look := preload("res://online/online_look.gd")
 const REFRESH_SECONDS := 15.0
 
 var _client: OnlineClient
@@ -26,11 +27,15 @@ func _ready() -> void:
 	var box := Ui.page(self, Strings.t("online.title"))
 	_notice = _label(box, "")
 	if OnlineConfig.server_url().is_empty():
-		_notice.text = Strings.t("online.off")
-		Ui.gap(box, 8)
-		Ui.button(box, Strings.t("shell.play_same_phone"),
+		_notice.hide()
+		Ui.gap(box, 6)
+		var empty := Look.empty_card(box, "pots", Strings.t("online.off"))
+		Ui.gap(empty, 2)
+		var same := Ui.button(empty, Strings.t("shell.play_same_phone"),
 			func(): App.goto("match", {"seats": [{"type": "human"}, {"type": "human"}]}), true)
-		Ui.button(box, Strings.t("shell.play_neighbour"), func(): App.goto("new_match"))
+		Icons.on_button(same, "pots", 24, true)
+		var computer := Ui.button(empty, Strings.t("shell.play_neighbour"), func(): App.goto("new_match"))
+		Icons.on_button(computer, "hat", 24)
 		return
 	_notice.hide()  # shown when there is something to say
 	_offline = _label(box, Strings.t("online.offline_banner"))
@@ -40,37 +45,42 @@ func _ready() -> void:
 	_invites = _section(box)
 	_list = _section(box)
 
-	_find_card = Ui.card(box)
-	_label(_find_card, Strings.t("online.find_note"))
-	var find_row := HBoxContainer.new()
-	_find_card.add_child(find_row)
-	_find_field = _field(find_row, "online.find_hint", 16)
-	_find_field.text_submitted.connect(func(_text): _on_find())
-	_button(find_row, Strings.t("online.find"), _on_find)
-	_found = _section(_find_card)
-
-	var invite := Ui.card(box)
-	_label(invite, Strings.t("online.invite_note"))
+	var invite := Ui.card(box, 12)
+	_lead(Look.headed(invite, "share"), Strings.t("online.invite_note"))
 	_invite = _button(invite, Strings.t("online.invite"), _on_invite)
 	_invite.theme_type_variation = &"PrimaryButton"
+	_invite.custom_minimum_size.y = 52
+	Icons.on_button(_invite, "share", 22, true)
 
-	var join := Ui.card(box)
-	_label(join, Strings.t("online.have_code"))
-	var row := HBoxContainer.new()
-	join.add_child(row)
+	var join := Ui.card(box, 12)
+	_lead(Look.headed(join, "letter"), Strings.t("online.have_code"))
+	var row := _pair(join)
 	_code_field = _field(row, "online.code_hint", 8)
 	_code_field.text_submitted.connect(func(_text): _on_join())
 	_join = _button(row, Strings.t("online.join"), _on_join)
+	Look.compact(_join)
+
+	_find_card = Ui.card(box, 12)
+	_lead(Look.headed(_find_card, "search"), Strings.t("online.find_note"))
+	var find_row := _pair(_find_card)
+	_find_field = _field(find_row, "online.find_hint", 16)
+	_find_field.text_submitted.connect(func(_text): _on_find())
+	Look.compact(_button(find_row, Strings.t("online.find"), _on_find))
+	_found = _section(_find_card)
 
 	if TurnNotice.supported():
-		var notices := Ui.card(box)
+		var notices := Ui.card(box, 4)
+		var head := Look.headed(notices, "bell")
 		var notify := CheckButton.new()
 		notify.text = Strings.t("online.notify")
 		notify.mouse_filter = Control.MOUSE_FILTER_PASS
+		notify.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		notify.button_pressed = TurnNotice.enabled()
 		notify.toggled.connect(TurnNotice.set_enabled)
-		notices.add_child(notify)
-		_label(notices, Strings.t("online.notify_note")).theme_type_variation = &"Caption"
+		head.add_child(notify)
+		var note := _label(notices, Strings.t("online.notify_note"))
+		note.theme_type_variation = &"Caption"
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 	_client = OnlineClient.shared()
 	_client.match_changed.connect(_on_match_changed)
@@ -134,7 +144,8 @@ func _rebuild() -> void:
 	_build_invites()
 	_clear(_list)
 	if codes.is_empty():
-		_label(_list, Strings.t("online.none"))
+		var none := _label(Ui.card(_list), Strings.t("online.none"))
+		none.theme_type_variation = &"Note"
 	for code in codes:
 		_add_match(code, all[code])
 
@@ -151,68 +162,136 @@ func _rank(code: String, saved: Dictionary) -> int:
 func _build_who() -> void:
 	_clear(_who)
 	if OnlineAccount.signed_in():
-		var card := Ui.card(_who)
+		var card := Ui.card(_who, 10)
 		var mine := OnlineAccount.my_name()
-		_label(card, Strings.t("online.you_are", {"name": mine}) if mine != "" else Strings.t("online.no_name"))
-		_button(card, Strings.t("account.title" if mine != "" else "account.choose_name"),
-			func(): App.goto("account"))
+		var head := Look.headed(card, "person")
+		if mine != "":
+			var words := VBoxContainer.new()
+			words.add_theme_constant_override("separation", -4)
+			words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			head.add_child(words)
+			Look.name_label(words, Strings.t("online.you_are", {"name": mine}))
+			var open := _button(words, Strings.t("account.title"), func(): App.goto("account"))
+			Look.quiet(open)
+			open.custom_minimum_size.y = 34
+			open.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			open.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			open.icon = Icons.sized("chevron", 12)
+			open.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			open.add_theme_constant_override("h_separation", 6)
+			open.add_theme_color_override("font_color", Palette.GREEN)
+			for state in ["normal", "hover", "pressed", "hover_pressed"]:
+				(open.get_theme_stylebox(state) as StyleBoxFlat).content_margin_left = 0
+		else:
+			_lead(head, Strings.t("online.no_name"))
+			_button(card, Strings.t("account.choose_name"), func(): App.goto("account"), true)
 	elif not OnlineAccount.providers().is_empty():
-		var card := Ui.card(_who)
-		_label(card, Strings.t("online.sign_in_note"))
-		_button(card, Strings.t("online.sign_in"), func(): App.goto("account"))
+		var card := Ui.card(_who, 12)
+		_lead(Look.headed(card, "person"), Strings.t("online.sign_in_note"))
+		var sign_in := _button(card, Strings.t("online.sign_in"), func(): App.goto("account"))
+		Icons.on_button(sign_in, "person", 22)
 
 
 func _build_invites() -> void:
 	_clear(_invites)
 	for invite in OnlineAccount.invites():
-		var card := Ui.card(_invites)
-		_label(card, Strings.t("online.invites_you", {"name": invite["from"]})).theme_type_variation = &"Heading"
-		var row := _row(card)
-		_button(row, Strings.t("online.accept"), _on_accept.bind(invite)).theme_type_variation = &"PrimaryButton"
-		_button(row, Strings.t("online.decline"), _on_decline.bind(str(invite["id"])))
-		_button(row, Strings.t("online.block"), _on_block.bind(str(invite["from"])))
+		var card := Ui.card(_invites, 12)
+		_warm(card)
+		Look.name_label(Look.headed(card, "letter", true), Strings.t("online.invites_you", {"name": invite["from"]}))
+		var row := _pair(card)
+		var accept := _button(row, Strings.t("online.accept"), _on_accept.bind(invite), true)
+		accept.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		Look.compact(_button(row, Strings.t("online.decline"), _on_decline.bind(str(invite["id"]))))
+		Look.quiet(_button(row, Strings.t("online.block"), _on_block.bind(str(invite["from"]))), true)
 
 
 func _add_match(code: String, saved: Dictionary) -> void:
 	var view: Dictionary = saved["view"]
 	var friend := str(saved.get("friend", ""))
-	var card := Ui.card(_list)
-	var who := friend if friend != "" else code
-	_label(card, Strings.t("online.match_line", {"code": who, "state": _state_text(saved)}))
+	var yours := str(view["status"]) == "playing" and OnlineClient.needs_you(code) == "turn"
+	var card := Ui.card(_list, 10)
+	if yours:
+		_warm(card)
+	var head := Look.headed(card, _mark(saved), yours)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 0)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(words)
+	Look.name_label(words, friend if friend != "" else code)
+	var state := _lead(words, _state_text(saved))
+	state.add_theme_font_size_override("font_size", 14)
 	var detail := _detail_text(saved)
 	if detail != "":
-		_label(card, detail).theme_type_variation = &"Caption"
-	var row := _row(card)
+		_lead(words, detail).theme_type_variation = &"Caption"
+	# The main steps as buttons; the ones to think twice about as words under them.
+	var row := _pair(card)
+	var aside := HFlowContainer.new()
+	aside.alignment = FlowContainer.ALIGNMENT_END
+	card.add_child(aside)
 	if saved.get("expired", false):
-		_button(row, Strings.t("online.remove"), _client.forget.bind(code))
+		_main(row, Strings.t("online.remove"), _client.forget.bind(code), "close")
+		_tidy(row, aside)
 		return
 	match str(view["status"]):
 		"waiting":
-			_button(row, Strings.t("online.send_code"), _send_code.bind(code))
-			_button(row, Strings.t("online.cancel"), _on_resign.bind(code))
+			_main(row, Strings.t("online.send_code"), _send_code.bind(code), "share")
+			Look.quiet(_button(aside, Strings.t("online.cancel"), _on_resign.bind(code)))
 		"playing":
-			var open := _button(row, Strings.t("online.open"), _open_match.bind(code))
-			if OnlineClient.needs_you(code) == "turn":
-				open.theme_type_variation = &"PrimaryButton"
+			_main(row, Strings.t("online.open"), _open_match.bind(code), "play", yours)
 			var key := "online.resign_confirm" if _confirm == code else "online.resign"
-			_button(row, Strings.t(key), _on_resign.bind(code))
+			Look.quiet(_button(aside, Strings.t(key), _on_resign.bind(code)), _confirm == code)
 		"over":
 			# A resigned match has no finished bed to show.
 			if int(view["resigned"]) < 0:
-				_button(row, Strings.t("online.result"), _open_match.bind(code))
+				_main(row, Strings.t("online.result"), _open_match.bind(code), "laurel")
 			if not view["you_rematch"]:
 				var again := "online.accept_rematch" if view["friend_rematch"] else "online.rematch"
-				_button(row, Strings.t(again), _on_rematch.bind(code))
-			_button(row, Strings.t("online.remove"), _client.forget.bind(code))
+				_main(row, Strings.t(again), _on_rematch.bind(code), "again", bool(view["friend_rematch"]))
+			Look.quiet(_button(aside, Strings.t("online.remove"), _client.forget.bind(code)))
 	# A named gardener can be reported or blocked from the match.
 	if friend != "" and OnlineAccount.signed_in():
 		if _more != code:
-			_button(row, Strings.t("online.more"), _on_more.bind(code))
+			Look.quiet(_button(aside, Strings.t("online.more"), _on_more.bind(code)))
 		else:
-			var more := _row(card)
-			_button(more, Strings.t("online.report_name"), _on_report.bind(friend, "name"))
-			_button(more, Strings.t("online.report_behaviour"), _on_report.bind(friend, "behaviour"))
-			_button(more, Strings.t("online.block"), _on_block.bind(friend))
+			Look.hairline(card)
+			var more := HFlowContainer.new()
+			more.alignment = FlowContainer.ALIGNMENT_END
+			card.add_child(more)
+			Look.quiet(_button(more, Strings.t("online.report_name"), _on_report.bind(friend, "name")))
+			Look.quiet(_button(more, Strings.t("online.report_behaviour"), _on_report.bind(friend, "behaviour")))
+			Look.quiet(_button(more, Strings.t("online.block"), _on_block.bind(friend)), true)
+	_tidy(row, aside)
+
+
+## The painted mark of a match: whose pot plays next, a seed while it waits, a laurel when won.
+func _mark(saved: Dictionary) -> String:
+	var view: Dictionary = saved["view"]
+	if saved.get("expired", false):
+		return "seed"
+	match str(view["status"]):
+		"waiting":
+			return "seed"
+		"playing":
+			return "pot_0" if OnlineClient.needs_you(view["code"]) == "turn" else "pot_1"
+	var you := int(view["you"])
+	if int(view["resigned"]) >= 0:
+		return "sprout" if int(view["resigned"]) == you else "laurel"
+	return "laurel" if OnlineClient.record_for(view["code"]).state_at().winner() == you else "sprout"
+
+
+## A card's main step: a button that shares the row with the others.
+func _main(row: Control, text: String, action: Callable, icon: String, filled := false) -> Button:
+	var button := _button(row, text, action, filled)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	Look.compact(button)
+	Icons.on_button(button, icon, 20, filled)
+	return button
+
+
+## Rows left empty take no room.
+func _tidy(row: Control, aside: Control) -> void:
+	row.visible = row.get_child_count() > 0
+	aside.visible = aside.get_child_count() > 0
 
 
 func _state_text(saved: Dictionary) -> String:
@@ -456,6 +535,33 @@ func _section(box: Control) -> VBoxContainer:
 	return out
 
 
+## A card that holds something waiting for this gardener: a warmer paper and a gilt edge.
+func _warm(column: Control) -> void:
+	var panel := column.get_parent() as PanelContainer
+	var box: StyleBoxFlat = panel.get_theme_stylebox("panel").duplicate()
+	box.bg_color = Color8(253, 247, 230)
+	box.border_color = Color(Look.RING, 0.75)
+	box.shadow_color = Color(0.55, 0.38, 0.08, 0.16)
+	panel.add_theme_stylebox_override("panel", box)
+
+
+## Words beside a medallion or under a name, left to right.
+func _lead(box: Control, text: String) -> Label:
+	var label := _label(box, text)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return label
+
+
+## A row of a field and its button, or of buttons side by side.
+func _pair(box: Control) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	box.add_child(row)
+	return row
+
+
 func _row(box: Control) -> HFlowContainer:
 	var row := HFlowContainer.new()  # wraps on a narrow phone
 	row.alignment = FlowContainer.ALIGNMENT_CENTER
@@ -491,9 +597,11 @@ func _label(box: Control, text: String) -> Label:
 	return label
 
 
-func _button(box: Control, text: String, action: Callable) -> Button:
+func _button(box: Control, text: String, action: Callable, main := false) -> Button:
 	var button := Button.new()
 	button.text = text
+	if main:
+		button.theme_type_variation = &"PrimaryButton"
 	button.custom_minimum_size = Vector2(88, 48)
 	button.mouse_filter = Control.MOUSE_FILTER_PASS
 	button.pressed.connect(func(): Feedback.play(&"tap"))
