@@ -39,7 +39,7 @@ func streak_line() -> String:
 func _draw() -> void:
 	draw_style_box(BoardUi.card(), Rect2(Vector2.ZERO, size))
 	var font := get_theme_default_font()
-	var serif: Font = load(UiTheme.SERIF_BOLD)
+	var serif := Type.serif(600)
 	draw_string(serif, Vector2(0, 28), Strings.t("daily.title", {"number": number}),
 		HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Palette.INK)
 	var count := tiles()

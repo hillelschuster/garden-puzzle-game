@@ -35,9 +35,9 @@ static func plant_name(plant: int) -> String:
 	return Strings.t("board.plant_" + Garden.NAMES[plant])
 
 
-## Plant kind -> what the seed does, for the info card.
-static func seed_line(plant: int, config: GardenConfig) -> String:
-	return Strings.t("board.seed_" + Garden.NAMES[plant],
+## Plant kind -> what the seed does, for the entry under the bed (its heading has the name).
+static func about_line(plant: int, config: GardenConfig) -> String:
+	return Strings.t("board.about_" + Garden.NAMES[plant],
 		{"points": config.points[plant - 1], "range": config.rose_range})
 
 

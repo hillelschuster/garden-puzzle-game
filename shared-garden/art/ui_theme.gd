@@ -1,20 +1,19 @@
 class_name UiTheme
-## The one theme of the app: Caladea for headings, Inter for everything else, and a style for
-## every control so no screen shows an engine-default one.
+## The one theme of the app: the families and sizes of Type, small square-cornered controls,
+## hairlines, and a style for every control so no screen shows an engine-default one.
 ##
-## Set `theme_type_variation` for the other looks: Title, Heading, Caption (Label),
-## PrimaryButton (Button). PanelContainer and Panel are cards already.
+## Set `theme_type_variation` for the other looks: Title, Heading, Caption, Note (italic),
+## Kicker (small capitals) on a Label; PrimaryButton or EntryButton (a row in a list) on a
+## Button. PanelContainer and Panel are cards already.
 
-const SANS := "res://art/fonts/Inter-Regular.otf"
-const SANS_BOLD := "res://art/fonts/Inter-SemiBold.otf"
-const SERIF := "res://art/fonts/Caladea-Regular.ttf"
-const SERIF_BOLD := "res://art/fonts/Caladea-Bold.ttf"
+const SERIF_BOLD := Type.SERIF_PATH  ## for code that loads the serif itself
+const CORNER := 6                    ## one corner for every control and card
 
 
 static func build() -> Theme:
 	var theme := Theme.new()
-	theme.default_font = load(SANS)
-	theme.default_font_size = 16
+	theme.default_font = Type.sans()
+	theme.default_font_size = Type.BODY
 	_labels(theme)
 	_buttons(theme)
 	_toggles(theme)
@@ -27,29 +26,45 @@ static func build() -> Theme:
 static func _labels(theme: Theme) -> void:
 	theme.set_color("font_color", "Label", Palette.INK)
 	theme.set_color("default_color", "RichTextLabel", Palette.INK)
-	theme.set_font("normal_font", "RichTextLabel", load(SANS))
-	theme.set_font("bold_font", "RichTextLabel", load(SANS_BOLD))
-	for entry in [["Title", SERIF_BOLD, 32, Palette.INK], ["Heading", SERIF_BOLD, 20, Palette.INK],
-			["Caption", SANS, 13, Palette.MUTED]]:
+	theme.set_font("normal_font", "RichTextLabel", Type.sans())
+	theme.set_font("bold_font", "RichTextLabel", Type.sans_bold())
+	for entry in [["Title", Type.serif(600), Type.TITLE, Palette.INK],
+			["Heading", Type.serif(600), Type.HEADING, Palette.INK],
+			["Caption", Type.sans(), Type.CAPTION, Palette.MUTED],
+			["Note", Type.italic(), 16, Palette.MUTED],
+			["Kicker", Type.label(), Type.LABEL, Palette.MUTED]]:
 		theme.set_type_variation(entry[0], "Label")
-		theme.set_font("font", entry[0], load(entry[1]))
+		theme.set_font("font", entry[0], entry[1])
 		theme.set_font_size("font_size", entry[0], entry[2])
 		theme.set_color("font_color", entry[0], entry[3])
+	for title in ["Title", "Heading"]:
+		theme.set_constant("line_spacing", title, -2)
 
 
 static func _buttons(theme: Theme) -> void:
-	var normal := _box(Palette.CARD, 14, Palette.LINE, 2)
-	var chosen := _box(Palette.CARD, 14, Palette.INK, 3)
-	var off := _box(Palette.SOIL, 14, Palette.LINE, 2)
+	var normal := _box(Palette.CARD, CORNER, Palette.RULE, 1)
+	var chosen := _box(Palette.SOIL, CORNER, Palette.INK, 1)
+	var off := _box(Color(Palette.SOIL, 0.6), CORNER, Palette.LINE, 1)
 	_button_boxes(theme, "Button", normal, chosen, off)
 	_button_colors(theme, "Button", Palette.INK, Palette.MUTED)
-	theme.set_font("font", "Button", load(SANS_BOLD))
+	theme.set_font("font", "Button", Type.sans_bold())
 
 	theme.set_type_variation("PrimaryButton", "Button")
-	_button_boxes(theme, "PrimaryButton", _box(Palette.NIGHT, 27), _box(Palette.NIGHT.darkened(0.25), 27), off)
+	_button_boxes(theme, "PrimaryButton", _box(Palette.NIGHT, CORNER), _box(Palette.NIGHT.darkened(0.3), CORNER), off)
 	_button_colors(theme, "PrimaryButton", Palette.CARD, Palette.MUTED)
 
-	theme.set_icon("arrow", "OptionButton", _icon(16, '<path d="M3 6 L8 11 L13 6" fill="none" stroke="#1F3029" stroke-width="2.5" stroke-linecap="round"/>'))
+	# A row of a list: no box, only the hairline under it.
+	theme.set_type_variation("EntryButton", "Button")
+	_button_boxes(theme, "EntryButton", _row(Color.TRANSPARENT), _row(Palette.SOIL), _row(Color.TRANSPARENT))
+
+	theme.set_icon("arrow", "OptionButton", _icon(16, '<path d="M3 6 L8 11 L13 6" fill="none" stroke="#1F3029" stroke-width="2" stroke-linecap="round"/>'))
+
+
+static func _row(fill: Color) -> StyleBoxFlat:
+	var box := _box(fill, 0)
+	box.border_color = Palette.LINE
+	box.border_width_bottom = 1
+	return box
 
 
 static func _button_boxes(theme: Theme, type: String, normal: StyleBox, pressed: StyleBox, disabled: StyleBox) -> void:
@@ -93,9 +108,9 @@ static func _toggles(theme: Theme) -> void:
 
 static func _fields(theme: Theme) -> void:
 	for type in ["LineEdit", "TextEdit"]:
-		theme.set_stylebox("normal", type, _box(Palette.CARD, 12, Palette.LINE, 2))
-		theme.set_stylebox("read_only", type, _box(Palette.SOIL, 12, Palette.LINE, 2))
-		var focus := _box(Color.TRANSPARENT, 12, Palette.NIGHT, 2)
+		theme.set_stylebox("normal", type, _box(Palette.CARD, CORNER, Palette.RULE, 1))
+		theme.set_stylebox("read_only", type, _box(Palette.SOIL, CORNER, Palette.LINE, 1))
+		var focus := _box(Color.TRANSPARENT, CORNER, Palette.NIGHT, 2)
 		focus.draw_center = false
 		theme.set_stylebox("focus", type, focus)
 		theme.set_color("font_color", type, Palette.INK)
@@ -107,7 +122,7 @@ static func _fields(theme: Theme) -> void:
 
 
 static func _panels(theme: Theme) -> void:
-	var card := _box(Palette.CARD, 18, Palette.LINE, 1)
+	var card := _box(Palette.CARD, CORNER, Palette.LINE, 1)
 	card.set_content_margin_all(16)
 	for type in ["Panel", "PanelContainer", "PopupPanel", "PopupMenu", "TooltipPanel"]:
 		theme.set_stylebox("panel", type, card)
@@ -119,22 +134,22 @@ static func _panels(theme: Theme) -> void:
 	theme.set_color("font_hover_color", "PopupMenu", Palette.INK)
 
 	# Dialogs: a card with its title on top.
-	var frame := _box(Palette.CARD, 18, Palette.INK, 2)
+	var frame := _box(Palette.CARD, CORNER, Palette.INK, 1)
 	frame.expand_margin_top = 36
 	theme.set_stylebox("embedded_border", "Window", frame)
 	theme.set_stylebox("embedded_unfocused_border", "Window", frame)
 	theme.set_constant("title_height", "Window", 36)
 	theme.set_color("title_color", "Window", Palette.INK)
-	theme.set_font("title_font", "Window", load(SERIF_BOLD))
-	theme.set_font_size("title_font_size", "Window", 18)
+	theme.set_font("title_font", "Window", Type.serif(600))
+	theme.set_font_size("title_font_size", "Window", 20)
 	var close := _icon(16, '<path d="M3 3 L13 13 M13 3 L3 13" fill="none" stroke="#1F3029" stroke-width="2.5" stroke-linecap="round"/>')
 	theme.set_icon("close", "Window", close)
 	theme.set_icon("close_pressed", "Window", close)
-	theme.set_stylebox("panel", "AcceptDialog", _box(Palette.CARD, 18))
+	theme.set_stylebox("panel", "AcceptDialog", _box(Palette.CARD, CORNER))
 
 	var rule := StyleBoxLine.new()
 	rule.color = Palette.LINE
-	rule.thickness = 2
+	rule.thickness = 1
 	theme.set_stylebox("separator", "HSeparator", rule)
 	var upright: StyleBoxLine = rule.duplicate()
 	upright.vertical = true
@@ -169,10 +184,10 @@ static func _bars(theme: Theme) -> void:
 			theme.set_stylebox(state, type, thumb)
 
 	for type in ["TabBar", "TabContainer"]:
-		theme.set_stylebox("tab_selected", type, _box(Palette.CARD, 12, Palette.INK, 2))
-		theme.set_stylebox("tab_unselected", type, _box(Palette.SOIL, 12))
-		theme.set_stylebox("tab_hovered", type, _box(Palette.SOIL, 12))
-		theme.set_stylebox("tab_disabled", type, _box(Palette.SOIL, 12))
+		theme.set_stylebox("tab_selected", type, _box(Palette.CARD, CORNER, Palette.INK, 1))
+		theme.set_stylebox("tab_unselected", type, _box(Palette.SOIL, CORNER))
+		theme.set_stylebox("tab_hovered", type, _box(Palette.SOIL, CORNER))
+		theme.set_stylebox("tab_disabled", type, _box(Palette.SOIL, CORNER))
 		theme.set_stylebox("tab_focus", type, StyleBoxEmpty.new())
 		theme.set_color("font_selected_color", type, Palette.INK)
 		theme.set_color("font_unselected_color", type, Palette.MUTED)

@@ -66,6 +66,7 @@ func step_forward() -> void:
 	if next["kind"] != Steps.SEASON:
 		show_step(index + 1)
 		if next["cell"] >= 0:
+			view.drop(next["cell"])
 			Feedback.play(&"plant")
 		return
 	_stop_turn()
@@ -176,7 +177,9 @@ func _refresh() -> void:
 		header.names[p] = BoardText.seat_name(record.seats, p)
 		if not is_turning():
 			header.score[p] = state.score[p]
-	header.title = Strings.t("board.season", {"season": season + 1, "total": config.seasons})
+	header.season = season
+	header.title = Strings.t("board.season_%d" % (season % 4))
+	header.note = Strings.t("board.season_of", {"season": season + 1, "total": config.seasons})
 	var turns: Array[int] = []
 	for i in config.plantings_per_season():
 		turns.append(state.player_at(season, i))

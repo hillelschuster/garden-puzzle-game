@@ -1,7 +1,7 @@
 ## The parts the menus are built from, so they all look and behave alike. Styles come from the
 ## app theme (art/ui_theme.gd); nothing here draws an engine-default control.
 
-const MARGIN := 16.0
+const MARGIN := 20.0
 const MAX_WIDTH := 460.0  ## on a tablet the menus stay a column
 
 
@@ -12,13 +12,13 @@ static func page(screen: Control, title := "", centred := false) -> VBoxContaine
 	var outer := VBoxContainer.new()
 	outer.name = "Page"
 	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	outer.add_theme_constant_override("separation", 12)
+	outer.add_theme_constant_override("separation", 14)
 	screen.add_child(outer)
 	var place := func():
 		var side := maxf(MARGIN, (screen.size.x - MAX_WIDTH) * 0.5)
 		outer.offset_left = side
 		outer.offset_right = -side
-		outer.offset_top = 12
+		outer.offset_top = 8
 		outer.offset_bottom = -12
 	screen.resized.connect(place)
 	place.call()
@@ -39,19 +39,26 @@ static func page(screen: Control, title := "", centred := false) -> VBoxContaine
 	return column
 
 
-## Back on the left, the title in the middle.
+## A page's head: Back on the left, the title in the middle, a double rule under both.
 static func header(parent: Control, title: String) -> void:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	parent.add_child(box)
 	var row := HBoxContainer.new()
-	parent.add_child(row)
+	box.add_child(row)
 	var back := button(row, Strings.t("common.back"), func(): App.back())
 	back.name = "Back"
-	back.custom_minimum_size = Vector2(76, 48)
+	back.custom_minimum_size = Vector2(80, 48)
+	back.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	quiet(back)
+	back.icon = chevron(true)
 	var name_label := label(row, title, &"Title", true)
-	name_label.add_theme_font_size_override("font_size", 24)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var balance := Control.new()  # as wide as Back, so the title sits in the middle
-	balance.custom_minimum_size.x = 76
+	balance.custom_minimum_size.x = 80
 	row.add_child(balance)
+	rule(box, true)
 
 
 static func label(parent: Control, text: String, variation := &"", centred := false) -> Label:
@@ -80,6 +87,57 @@ static func button(parent: Control, text: String, action: Callable, main := fals
 	return out
 
 
+## Takes the box off a button that should read as a word on the page.
+static func quiet(out: Button) -> void:
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		out.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+
+
+## A row of a list: serif words on the left, a chevron on the right, a hairline under it.
+static func entry(parent: Control, text: String, action: Callable) -> Button:
+	var out := button(parent, text, action)
+	out.theme_type_variation = &"EntryButton"
+	out.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	out.add_theme_font_override("font", Type.serif(600))
+	out.add_theme_font_size_override("font_size", 20)
+	var mark := chevron(false)
+	drawing(out, Vector2(16, 16), func(on: Control):
+		on.draw_texture(mark, Vector2.ZERO))
+	var arrow: Control = out.get_child(0)
+	arrow.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	arrow.offset_left = -26
+	arrow.offset_right = -10
+	arrow.offset_top = -8
+	arrow.offset_bottom = 8
+	return out
+
+
+static func chevron(left: bool) -> Texture2D:
+	var path := "M10 3 L5 8 L10 13" if left else "M6 3 L11 8 L6 13"
+	return UiTheme._icon(16, '<path d="%s" fill="none" stroke="#656555" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' % path)
+
+
+## The name of a part of a page in small capitals, with a hairline under it.
+static func section(parent: Control, text: String) -> Label:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	parent.add_child(box)
+	var out := label(box, text.to_upper(), &"Kicker")
+	rule(box)
+	return out
+
+
+## A hairline, or the double rule of a printed page.
+static func rule(parent: Control, double := false) -> Control:
+	var out := drawing(parent, Vector2(0, 4.0 if double else 1.0), func(on: Control):
+		on.draw_rect(Rect2(0, 0, on.size.x, 1), Palette.RULE if double else Palette.LINE)
+		if double:
+			on.draw_rect(Rect2(0, 3, on.size.x, 1), Palette.LINE))
+	out.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	out.resized.connect(out.queue_redraw)
+	return out
+
+
 ## A card with its own column inside.
 static func card(parent: Control, separation := 8) -> VBoxContainer:
 	var panel := PanelContainer.new()
@@ -94,6 +152,7 @@ static func card(parent: Control, separation := 8) -> VBoxContainer:
 static func gap(parent: Control, height: float) -> void:
 	var space := Control.new()
 	space.custom_minimum_size.y = height
+	space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(space)
 
 
@@ -112,6 +171,6 @@ static func drawing(parent: Control, size: Vector2, paint: Callable) -> Control:
 static func tick(parent: Control) -> Control:
 	return drawing(parent, Vector2(28, 28), func(on: Control):
 		var at := on.size * 0.5
-		on.draw_circle(at, 13.0, Palette.GREEN)
-		on.draw_polyline(PackedVector2Array([at + Vector2(-6, 0), at + Vector2(-2, 5), at + Vector2(7, -5)]),
-			Palette.CARD, 3.0, true))
+		on.draw_circle(at, 11.0, Palette.GREEN)
+		on.draw_polyline(PackedVector2Array([at + Vector2(-5, 0), at + Vector2(-2, 4), at + Vector2(6, -4)]),
+			Palette.CARD, 2.5, true))
