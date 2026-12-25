@@ -63,19 +63,6 @@ func test_a_right_to_left_phone_does_not_mirror_english() -> void:
 	TranslationServer.set_locale(locale)
 
 
-## An iPhone has no Back button: the daily puzzle needs a way out while it is being played.
-func test_the_daily_puzzle_can_be_left_without_a_back_button() -> void:
-	_open_app(Vector2(390, 844))
-	App.goto("daily", {"today": 30000})  # a day nobody has solved
-	await _frames(3)
-	var button: Button = App.current_screen.home_button
-	check(button.is_visible_in_tree(), "Home is on the screen while planting")
-	button.pressed.emit()
-	await _frames(3)
-	check_eq(App.current, "home", "and leads home")
-	_close_app()
-
-
 ## On a short phone the season's strip lies over the header, so it carries the scores.
 func test_the_scores_stay_visible_while_a_season_turns() -> void:
 	var record := MatchRecord.new()

@@ -19,7 +19,6 @@ var info: Label
 var hint: Label
 var seeds_title: Label
 var streak_label: Label
-var home_button: Button
 var tray: HBoxContainer
 var cards: Array[SeedCard] = []
 var card: ShareCard
@@ -347,15 +346,6 @@ func _build() -> void:
 	streak_label = Label.new()
 	streak_label.theme_type_variation = &"Caption"
 	titles.add_child(streak_label)
-	# The way out on a phone with no Back button. After the year, "Home" is the button below.
-	home_button = Button.new()
-	home_button.text = Strings.t("common.home")
-	home_button.custom_minimum_size = Vector2(72, 36)
-	home_button.add_theme_font_size_override("font_size", 13)
-	home_button.pressed.connect(func():
-		Feedback.play(&"tap")
-		App.goto("home"))
-	titles.add_child(home_button)
 
 	tray = HBoxContainer.new()
 	tray.add_theme_constant_override("separation", 5)
