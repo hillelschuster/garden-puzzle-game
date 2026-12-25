@@ -186,18 +186,18 @@ def shade_overlay(seed):
     y, x = np.mgrid[0:PLOT, 0:PLOT] + 0.5
     dist = rounded_box(PLOT, RADIUS, inset=1.5)
     inside = np.clip(-dist + 0.5, 0, 1)
-    wash = 0.34 + 0.08 * (fbm(rng, PLOT, base=3, octaves=3) - 0.5)
+    wash = 0.26 + 0.06 * (fbm(rng, PLOT, base=3, octaves=3) - 0.5)
     # brushed lines across the plot, the printed sign for shade, softened by hand
-    period = PLOT / 7.0
+    period = PLOT / 4.6
     u = (x + y) / np.sqrt(2)
     wobble = 2.2 * (fbm(rng, PLOT, base=4, octaves=2) - 0.5) * 2
     phase = np.abs(((u + wobble) % period) - period / 2)
-    stroke_w = 5.0 + 1.6 * (fbm(rng, PLOT, base=6, octaves=2) - 0.5) * 2
+    stroke_w = 15.0 + 3.0 * (fbm(rng, PLOT, base=6, octaves=2) - 0.5) * 2
     lines = np.clip(stroke_w / 2 - phase + 0.8, 0, 1)
-    lines *= 0.55 + 0.25 * fbm(rng, PLOT, base=5, octaves=2)  # dry brush: uneven paint
+    lines *= 0.72 + 0.2 * fbm(rng, PLOT, base=5, octaves=2)  # dry brush: uneven paint
     edge = np.clip(-dist / 8.0, 0, 1)
-    alpha = np.clip(wash + lines * 0.5, 0, 1) * inside * (0.75 + 0.25 * edge)
-    col = np.ones((PLOT, PLOT, 3)) * hexc("#3F55A6")
+    alpha = np.clip(wash + lines * 0.62, 0, 1) * inside * (0.75 + 0.25 * edge)
+    col = np.ones((PLOT, PLOT, 3)) * hexc("#34509F")
     return col, alpha
 
 
