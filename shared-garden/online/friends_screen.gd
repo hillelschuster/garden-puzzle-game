@@ -197,7 +197,9 @@ func _add_match(code: String, saved: Dictionary) -> void:
 			var key := "online.resign_confirm" if _confirm == code else "online.resign"
 			_button(row, Strings.t(key), _on_resign.bind(code))
 		"over":
-			_button(row, Strings.t("online.result"), _open_match.bind(code))
+			# A resigned match has no finished bed to show.
+			if int(view["resigned"]) < 0:
+				_button(row, Strings.t("online.result"), _open_match.bind(code))
 			if not view["you_rematch"]:
 				var again := "online.accept_rematch" if view["friend_rematch"] else "online.rematch"
 				_button(row, Strings.t(again), _on_rematch.bind(code))

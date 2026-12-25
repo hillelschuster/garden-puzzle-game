@@ -136,7 +136,11 @@ func _on_started(answer: Dictionary) -> void:
 		return
 	_notice.hide()
 	_build()
-	OS.shell_open(str(answer["data"]["url"]))
+	# On iPhone the page opens inside the app, as App Review asks (ios/ provides it); the class
+	# exists nowhere else.
+	var url := str(answer["data"]["url"])
+	if not (ClassDB.class_exists(&"GardenNative") and ClassDB.class_call_static(&"GardenNative", &"open_url", url)):
+		OS.shell_open(url)
 
 
 func _on_code() -> void:

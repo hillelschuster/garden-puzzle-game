@@ -279,3 +279,19 @@ func test_the_friends_and_account_screens_open() -> void:
 	Save.set_value("account", "token", "")
 	Save.set_value("account", "me", {})
 	_done()
+
+
+func test_a_resigned_match_offers_no_result_to_open() -> void:
+	OS.set_environment("SHARED_GARDEN_SERVER", "http://server.invalid")
+	_fake(0, [], {"status": "over", "resigned": 1})
+	OnlineClient.fake = func(_method, _path, _key, _body): return _reply(0)
+	var screen: Control = load("res://online/friends_screen.tscn").instantiate()
+	add_child(screen)
+	await get_tree().process_frame
+	var words := screen.find_children("*", "Button", true, false).map(func(button): return button.text)
+	check(Strings.t("online.rematch") in words, "the match is listed: %s" % [words])
+	check(not Strings.t("online.result") in words, "no button that does nothing")
+	screen.queue_free()
+	await get_tree().process_frame
+	OS.set_environment("SHARED_GARDEN_SERVER", "")
+	_done()

@@ -82,8 +82,8 @@ players report comes down by itself.
 
 ## Before the App Store
 
-- Sign-in opens the phone's browser and ends with six digits typed into the app. On iPhone, Apple
-  expects the sign-in page to open inside the app; that needs a small native addition.
+- Sign-in opens a web page and ends with six digits typed into the app. On iPhone, Apple expects
+  that page inside the app: the iPhone build (`ios/`) provides it, and it needs trying on a phone.
 - "Your turn" notices are Android only. iPhone would need Apple's push service.
 - The privacy answers in App Store Connect: an identifier and a chosen name, for app
   functionality, linked to the user, no tracking. Declare that players see each other's names.
