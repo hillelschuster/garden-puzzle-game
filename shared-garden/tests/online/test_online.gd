@@ -44,6 +44,18 @@ func test_the_screen_starts_where_this_phone_left_off() -> void:
 	OnlineClient._erase(CODE)
 
 
+func test_a_planting_not_yet_sent_is_still_on_the_bed() -> void:
+	var moves := _game()
+	_fake(0, [])
+	var saved := OnlineClient.entry(CODE)
+	saved["outbox"] = [{"game": 0, "ply": 0, "move": moves[0]}]
+	OnlineClient._put(CODE, saved)
+	check_eq(OnlineClient.known_moves(CODE), [moves[0]], "waiting planting")
+	check_eq(OnlineClient.record_for(CODE).moves.size(), 1, "in the record")
+	check_eq(OnlineClient.resume_index(CODE), 1, "and on screen")
+	OnlineClient._erase(CODE)
+
+
 func test_a_friends_plantings_come_through_the_remote_seat() -> void:
 	var delay := RemoteGardener.show_delay
 	RemoteGardener.show_delay = 0.0

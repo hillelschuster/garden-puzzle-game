@@ -22,6 +22,7 @@ func _ready() -> void:
 	_poll = _timer(_on_poll)
 	_show = _timer(_deliver)
 	OnlineClient.shared().match_changed.connect(_on_match_changed)
+	OnlineClient.shared().move_refused.connect(_on_move_refused)
 
 
 func _timer(action: Callable) -> Timer:
@@ -106,6 +107,12 @@ func _deliver() -> void:
 func _on_match_changed(code: String) -> void:
 	if code == _code():
 		_check()
+
+
+func _on_move_refused(code: String) -> void:
+	if code == _code():
+		var view := OnlineClient.view_of(code)
+		_stop("friend_resigned" if int(view.get("resigned", -1)) >= 0 else "gone")
 
 
 func _on_poll() -> void:

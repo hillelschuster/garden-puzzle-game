@@ -6,6 +6,8 @@ extends Node
 ## No names or accounts: each match has its own random key.
 
 signal match_changed(code: String)
+## The server would not take a planting made here; the screen no longer matches it.
+signal move_refused(code: String)
 
 const RULES := 1
 const SECTION := "online"
@@ -120,6 +122,31 @@ func mark_recorded(code: String, game: int) -> void:
 
 # ---- a match on screen -------------------------------------------------------
 
+## The server's plantings, followed by ours that are still waiting to be sent, so that a match
+## reopened without a connection shows what was already planted.
+static func known_moves(code: String) -> Array:
+	var saved := entry(code)
+	var view: Dictionary = saved.get("view", {})
+	if view.is_empty():
+		return []
+	var moves: Array = (view["moves"] as Array).duplicate()
+	var state := GardenState.new_game()
+	for m in moves:
+		state.apply(int(m))
+	for waiting in saved.get("outbox", []):
+		if int(waiting["game"]) != int(view["game"]) or int(waiting["ply"]) < moves.size():
+			continue
+		# Turns with no free plot pass by themselves and are not in the outbox.
+		while moves.size() < int(waiting["ply"]) and state.is_legal(Garden.SKIP):
+			state.apply(Garden.SKIP)
+			moves.append(Garden.SKIP)
+		if moves.size() != int(waiting["ply"]) or not state.is_legal(int(waiting["move"])):
+			break
+		state.apply(int(waiting["move"]))
+		moves.append(int(waiting["move"]))
+	return moves
+
+
 ## How many plantings to start the screen with: those already seen here and at least up to
 ## our own last one. The friend's newer ones are then played out one by one.
 static func resume_index(code: String) -> int:
@@ -127,7 +154,7 @@ static func resume_index(code: String) -> int:
 	var view: Dictionary = saved.get("view", {})
 	if view.is_empty():
 		return 0
-	var moves: Array = view["moves"]
+	var moves := known_moves(code)
 	var seen := int(saved.get("seen", 0)) if int(saved.get("seen_game", -1)) == int(view["game"]) else 0
 	var state := GardenState.new_game()
 	for i in moves.size():
@@ -144,7 +171,7 @@ static func record_for(code: String, count: int = -1) -> MatchRecord:
 	var record := MatchRecord.new()
 	var friend := {"type": "remote", "code": code, "game": int(view["game"])}
 	record.seats = [{"type": "human"}, friend] if int(view["you"]) == 0 else [friend, {"type": "human"}]
-	var moves: Array = view["moves"]
+	var moves := known_moves(code)
 	for i in (moves.size() if count < 0 else mini(count, moves.size())):
 		record.moves.append(int(moves[i]))
 	record.meta = {"mode": "online", "code": code, "game": int(view["game"])}
@@ -234,6 +261,7 @@ func flush(code: String) -> void:
 			if fresh["status"] == 200:
 				_store(code, fresh["data"])
 			match_changed.emit(code)
+			move_refused.emit(code)
 			break
 	_sending.erase(code)
 

@@ -217,7 +217,7 @@ func _open_match(code: String) -> void:
 	var view: Dictionary = saved["view"]
 	var count := OnlineClient.resume_index(code)
 	var game := int(view["game"])
-	var watched := count >= (view["moves"] as Array).size()
+	var watched := count >= OnlineClient.known_moves(code).size()
 	if str(view["status"]) == "over" and (watched or int(view["resigned"]) >= 0):
 		var record := OnlineClient.record_for(code)
 		var state := record.state_at()
