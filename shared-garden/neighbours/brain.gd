@@ -212,15 +212,21 @@ func _any_surviving(state: GardenState, moves: PackedInt32Array) -> int:
 		if m == Garden.SKIP:
 			continue
 		var cell := Garden.move_cell(m, state.config.cell_count())
-		var dies := false
-		for dead in _after(state, m).forecast().all_withered():
-			if dead["cell"] == cell:
-				dies = true
-				break
-		if not dies:
+		if not _withers_at_once(state, m, cell):
 			safe.append(m)
 	var pool := safe if not safe.is_empty() else moves
 	return pool[rng.randi() % pool.size()]
+
+
+## True if the plant in `cell` would be gone at the end of this season.
+func _withers_at_once(state: GardenState, move: int, cell: int) -> bool:
+	var next := _after(state, move)
+	if next.season != state.season:
+		return next.kind[cell] == Garden.EMPTY  # that was the last planting: it has turned
+	for dead in next.forecast().all_withered():
+		if dead["cell"] == cell:
+			return true
+	return false
 
 
 ## How good the position is for the gardener this search is for.
