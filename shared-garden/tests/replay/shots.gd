@@ -8,7 +8,6 @@ const SAMPLE := [290, 93, 293, 95, 262, 47, 236, 83, 29, 38, 41, 224,
 static func shots() -> Array:
 	var record := MatchRecord.new()
 	record.moves = PackedInt32Array(SAMPLE)
-	load("res://tests/replay/peek.gd").start(record)
 	return [
 		{"name": "replay_planting", "screen": "replay", "params": {"record": record, "step": 17}},
 		{"name": "replay_end", "screen": "replay", "params": {"record": record, "step": 28}},
