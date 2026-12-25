@@ -270,7 +270,7 @@ func _build() -> void:
 	lesson_page.add_child(caption_room)
 
 	view = BoardView.new()
-	view.custom_minimum_size = Vector2(280, 280)
+	view.custom_minimum_size = Vector2(248, 248)  # it grows; this is for short phones
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	view.cell_tapped.connect(_on_cell_tapped)
 	lesson_page.add_child(view)
