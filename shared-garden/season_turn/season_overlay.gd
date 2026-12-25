@@ -127,18 +127,19 @@ func _draw_mint() -> void:
 		var to := view.cell_rect(spread["to"])
 		var player: int = spread["player"]
 		var grown := 1.0
+		var reach := 1.0  # with reduced motion the vine is simply there, showing where it came from
 		if not reduced:
-			var reach := smoothstep(0.0, 0.6, p)
-			var tip := from.get_center().lerp(to.get_center(), reach)
-			draw_line(from.get_center(), tip, Palette.GREEN, from.size.x * 0.16, true)
-			for i in 3:
-				var along := (i + 1) / 4.0
-				if along < reach:
-					var leaf := from.get_center().lerp(to.get_center(), along)
-					var side := (to.get_center() - from.get_center()).orthogonal().normalized()
-					draw_circle(leaf + side * from.size.x * (0.12 if i % 2 == 0 else -0.12),
-						from.size.x * 0.09, Palette.LEAF)
+			reach = smoothstep(0.0, 0.6, p)
 			grown = smoothstep(0.45, 1.0, p)
+		var tip := from.get_center().lerp(to.get_center(), reach)
+		draw_line(from.get_center(), tip, Palette.GREEN, from.size.x * 0.16, true)
+		for i in 3:
+			var along := (i + 1) / 4.0
+			if along <= reach:
+				var leaf := from.get_center().lerp(to.get_center(), along)
+				var side := (to.get_center() - from.get_center()).orthogonal().normalized()
+				draw_circle(leaf + side * from.size.x * (0.12 if i % 2 == 0 else -0.12),
+					from.size.x * 0.09, Palette.LEAF)
 		if grown > 0.0:
 			_draw_piece(to, Garden.MINT, player, grown)
 		draw_rect(to, Palette.GREEN, false, 3.0)
