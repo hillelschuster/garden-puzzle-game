@@ -112,8 +112,9 @@ func _play(code: String, leave_after: int) -> void:
 func _drop_connection(code: String) -> void:
 	var server := OS.get_environment("SHARED_GARDEN_SERVER")
 	OS.set_environment("SHARED_GARDEN_SERVER", "http://127.0.0.1:1")
-	await _until(func(): return not OnlineClient.reachable
-		and not OnlineClient.entry(code)["outbox"].is_empty())
+	var cut_off := func() -> bool:
+		return not OnlineClient.reachable and not OnlineClient.entry(code)["outbox"].is_empty()
+	await _until(cut_off)
 	_require(OnlineClient.known_moves(code).size() > OnlineClient.view_of(code)["moves"].size(),
 		"the waiting planting stays on the bed")
 	OS.set_environment("SHARED_GARDEN_SERVER", server)

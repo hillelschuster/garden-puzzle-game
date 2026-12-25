@@ -246,8 +246,9 @@ func test_the_friends_and_account_screens_open() -> void:
 		await get_tree().process_frame
 		var words := screen.find_children("*", "Label", true, false).map(func(label): return label.text)
 		check(not words.is_empty(), path + " shows words")
-		check(words.all(func(text): return not str(text).begins_with("online.")
-			and not str(text).begins_with("account.")), path + " has all its words: %s" % [words])
+		var found := func(text) -> bool:
+			return not str(text).begins_with("online.") and not str(text).begins_with("account.")
+		check(words.all(found), path + " has all its words: %s" % [words])
 		screen.queue_free()
 		await get_tree().process_frame
 	OS.set_environment("SHARED_GARDEN_SERVER", "")
