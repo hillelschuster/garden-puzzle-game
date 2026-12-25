@@ -115,6 +115,17 @@ func test_a_clip_that_cannot_be_drawn_says_so() -> void:
 	_close()
 
 
+func test_the_screen_fits_a_short_phone() -> void:
+	var screen: Node = await _open({"record": _record(), "step": 28})
+	screen.status.visible = true
+	screen.status.text = Strings.t("replay.unavailable")
+	await _frames(2)
+	var needed: Vector2 = screen.get_node("Layout").get_combined_minimum_size()
+	check(needed.y + 14.0 <= 660.0, "height needed: %d" % needed.y)
+	check(needed.x + 16.0 <= 390.0, "width needed: %d" % needed.x)
+	_close()
+
+
 func _open(params: Dictionary) -> Node:
 	_host = Control.new()
 	_host.size = Vector2(390, 844)

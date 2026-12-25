@@ -51,6 +51,8 @@ func show_step(step: int) -> void:
 	if steps.is_empty():
 		return
 	_stop_turn()
+	if _clip == null:
+		status.visible = false
 	index = clampi(step, 0, steps.size() - 1)
 	_wait = PLAY_PAUSE
 	_refresh()
@@ -246,14 +248,19 @@ func share_clip() -> void:
 		share_button.disabled = false
 		_made = not bytes.is_empty() and _save(bytes)
 	if not _made:
-		status.text = Strings.t("replay.failed")
+		_say("replay.failed")
 		return
 	var sent := Share.file(CLIP_PATH, "image/gif", Strings.t("replay.share_message"))
-	status.text = Strings.t("replay.sent" if sent else "replay.unavailable")
+	_say("replay.sent" if sent else "replay.unavailable")
 
 
 func _on_progress(part: float) -> void:
-	status.text = Strings.t("replay.making", {"percent": int(part * 100.0)})
+	_say("replay.making", {"percent": int(part * 100.0)})
+
+
+func _say(key: String, args: Dictionary = {}) -> void:
+	status.text = Strings.t(key, args)
+	status.visible = true
 
 
 func _save(bytes: PackedByteArray) -> bool:
@@ -283,7 +290,7 @@ func _build() -> void:
 	box.add_child(header)
 
 	view = BoardView.new()
-	view.custom_minimum_size = Vector2(300, 300)
+	view.custom_minimum_size = Vector2(280, 280)
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	view.cell_tapped.connect(_on_tapped)
 	box.add_child(view)
@@ -303,6 +310,12 @@ func _build() -> void:
 	where.add_theme_font_size_override("font_size", 12)
 	where.add_theme_color_override("font_color", Palette.MUTED)
 	lines.add_child(where)
+	status = Label.new()  # how the clip is getting on; hidden until there is something to say
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status.add_theme_font_size_override("font_size", 13)
+	status.add_theme_color_override("font_color", Palette.TERRA)
+	status.visible = false
+	lines.add_child(status)
 
 	strip = Strip.new()
 	strip.picked.connect(_on_picked)
@@ -315,16 +328,14 @@ func _build() -> void:
 	play_button = _button(controls, "replay.play", func(): set_playing(not playing))
 	next_button = _button(controls, "replay.next", _on_next)
 
-	share_button = _button(box, "replay.share", share_clip)
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 8)
+	box.add_child(bottom)
+	var back := _button(bottom, "common.back", func(): App.back())
+	back.size_flags_horizontal = Control.SIZE_FILL
+	back.custom_minimum_size.x = 104
+	share_button = _button(bottom, "replay.share", share_clip)
 	BoardUi.primary(share_button)
-	status = Label.new()
-	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	status.custom_minimum_size.y = 20
-	status.add_theme_font_size_override("font_size", 13)
-	status.add_theme_color_override("font_color", Palette.MUTED)
-	box.add_child(status)
-	_button(box, "common.back", func(): App.back())
 
 
 func _button(parent: Control, key: String, action: Callable) -> Button:
