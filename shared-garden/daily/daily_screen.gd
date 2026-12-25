@@ -11,6 +11,7 @@ const ShareCard := preload("res://daily/share_card.gd")
 const EntryPanel := preload("res://board/entry_panel.gd")
 const Looks := preload("res://rewards/looks.gd")
 const Moment := preload("res://rewards/moment.gd")
+const BedKey := preload("res://board/bed_key.gd")
 
 var day := 0
 var number := 1
@@ -21,6 +22,7 @@ var view: BoardView
 var info: Label
 var entry: EntryPanel
 var hint: Label
+var key: BedKey
 var seeds_title: Label
 var streak_label: Label
 var tray: HBoxContainer
@@ -299,6 +301,7 @@ func _refresh() -> void:
 	else:
 		hint.text = Strings.t("daily.hint")
 
+	key.visible = not over and (not warnings.is_empty() or bed.shaded_cells().has(1))
 	secondary.visible = true
 	secondary.disabled = not over and placed.is_empty()
 	secondary.text = Strings.t("common.home" if over else "board.undo")
@@ -342,6 +345,8 @@ func _build() -> void:
 	entry = EntryPanel.new(96.0)
 	info = entry.body
 	hint = entry.note
+	key = BedKey.new()
+	entry.add_under(key)
 	box.add_child(entry)
 
 	var titles := HBoxContainer.new()

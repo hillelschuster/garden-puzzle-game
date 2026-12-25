@@ -1,11 +1,12 @@
 extends Control
-## First Spring: four short lessons on the real bed with the real rules. Each step asks for one
-## planting, shows what it would do before it is confirmed, then turns the season.
-## open() takes {"lesson": 0..3, or 4 for the closing page}; without it the lessons resume where
-## they were left. "step", "tap" and "confirm" are only for the screen pictures.
+## "How to play": one idea per step on the real bed with the real rules. A glowing square says
+## where to tap, the bed shows what would happen, a second tap plants and the season turns.
+## open() takes {"lesson": 0..3, or 4 for the closing page}; without it the tutorial resumes where
+## it was left. "step", "tap", "confirm" and "turned" are only for the screen pictures.
 ## Keeps Save "lessons": "reached" (lesson to resume) and "finished" (seen to the end once).
 
 const Lessons := preload("res://lessons/lessons.gd")
+const Spotlight := preload("res://lessons/spotlight.gd")
 const Ui := preload("res://shell/ui.gd")
 const Looks := preload("res://rewards/looks.gd")
 const Moment := preload("res://rewards/moment.gd")
@@ -17,19 +18,22 @@ var step := 0                 ## index into Lessons.STEPS
 var view: BoardView
 var header: MatchHeader
 var title: Label
-var task: Label               ## what the step asks, or what just happened
-var feedback: Label           ## what the chosen plot would do
+var progress: Control         ## one mark for each step, lit as far as the player is
+var task: Label               ## the one idea of the step, or what just happened
+var feedback: Label           ## what to do now
 var cards: Array[SeedCard] = []
 var primary: Button
 var lesson_page: VBoxContainer
 var closing_page: VBoxContainer
 var play_button: Button
+var spot: Spotlight           ## over the bed
+var button_spot: Spotlight    ## around the main button
 
 var _state: GardenState
 var _selected := Garden.FERN
 var _pending := -1            ## plot chosen and not yet confirmed
 var _inspected := -1          ## plot the person tapped to ask about
-var _missed := false          ## a plot that does not do it was tried: mark the ones that do
+var _missed := false          ## on the free step, a poor plot was tried: mark the good ones
 var _seats: Array = []
 var _animator: SeasonAnimator
 
@@ -45,7 +49,12 @@ func open(params: Dictionary) -> void:
 	_start(Lessons.first_step(maxi(lesson, 0)) + int(params.get("step", 0)))
 	if params.has("tap"):
 		_on_cell_tapped(int(params["tap"]))
-		if params.get("confirm", false):
+		if params.get("turned", false):
+			_state.apply(Garden.move(_selected, _pending))
+			_pending = -1
+			phase = Phase.TURNED
+			_refresh()
+		elif params.get("confirm", false):
 			_on_primary()
 
 
@@ -71,6 +80,8 @@ func _start(index: int) -> void:
 	lesson_page.visible = true
 	closing_page.visible = false
 	Save.set_value("lessons", "reached", here["lesson"])
+	for card in cards:
+		card.visible = card.plant in here["seeds"]
 	_refresh()
 
 
@@ -101,6 +112,9 @@ func _close_book() -> void:
 	phase = Phase.CLOSING
 	lesson_page.visible = false
 	closing_page.visible = true
+	spot.light_plot(-1)
+	button_spot.light(false)
+	Shine.petals(self)
 	Save.set_value("lessons", "finished", true)
 	Save.set_value("lessons", "reached", 0)
 	Moment.show_new(self)
@@ -112,10 +126,11 @@ func _on_cell_tapped(cell: int) -> void:
 	if phase == Phase.TURNING:
 		_animator.skip()
 		return
-	if phase == Phase.CHOOSING and _state.is_free(cell):
+	var here: Dictionary = Lessons.STEPS[step]
+	if phase == Phase.CHOOSING and _state.is_free(cell) and cell == here.get("target", cell):
 		_pending = cell
 		_inspected = -1
-		if not Lessons.meets(Lessons.STEPS[step], _state, Garden.move(_selected, cell)):
+		if not Lessons.meets(here, _state, Garden.move(_selected, cell)):
 			_missed = true
 		Feedback.play(&"tap")
 		_refresh()
@@ -158,7 +173,7 @@ func _on_score_landed(player: int, points: int) -> void:
 
 
 func _play_a_neighbour() -> void:
-	# Not remembered, so Back from the match goes home rather than to the lessons.
+	# Not remembered, so Back from the match goes home rather than to the tutorial.
 	App.goto("match", {"seats": [{"type": "human"}, {"type": "bot", "id": "beginner"}]}, false)
 
 
@@ -167,9 +182,8 @@ func _play_a_neighbour() -> void:
 func _refresh() -> void:
 	var here: Dictionary = Lessons.STEPS[step]
 	var id := "lessons." + str(here["id"])
-	var lesson: int = here["lesson"]
-	title.text = Strings.t("lessons.heading", {"n": lesson + 1, "total": Lessons.COUNT,
-		"name": Strings.t("lessons.name_%d" % lesson)})
+	title.text = Strings.t("lessons.title", {"n": step + 1, "total": Lessons.STEPS.size()})
+	progress.queue_redraw()
 
 	var choosing := phase == Phase.CHOOSING
 	var board := _state
@@ -198,8 +212,16 @@ func _refresh() -> void:
 		marked = Lessons.good_cells(here, _state, here.get("plant", _selected))
 	view.set_highlight(marked)
 
-	header.season = int(here["season"]) % 4
-	header.title = Strings.t("lessons.season_%d" % int(here["season"]))
+	# The glow: on the square to tap, then on the button that plants.
+	var near := PackedInt32Array()
+	if choosing and here.has("reach"):
+		for c in _state.config.hive_reach(here["reach"]):
+			if _state.kind[c] != Garden.POND:
+				near.append(c)
+	spot.light_plot(int(here.get("target", -1)) if choosing and _pending < 0 else -1, near)
+
+	header.season = int(here.get("season", 0))
+	header.title = Strings.t("board.season_%d" % header.season)
 	if phase != Phase.TURNING:
 		for p in 2:
 			header.score[p] = _state.score[p]
@@ -207,16 +229,19 @@ func _refresh() -> void:
 
 	var good := choosing and _pending >= 0 and Lessons.meets(here, _state, Garden.move(_selected, _pending))
 	task.text = Strings.t(id + ("_done" if phase == Phase.TURNED else "_task"))
-	if phase == Phase.TURNING:
-		feedback.text = Strings.t("board.season_ends")
-	elif _inspected >= 0:
-		feedback.text = BoardText.cell_line(board, _inspected, forecast if choosing else _state.forecast(), _seats)
-	elif choosing and _pending >= 0:
-		feedback.text = BoardText.preview_line(board, _pending, now, forecast)
-		if not good:
-			feedback.text += " " + Strings.t(id + "_hint")
-	else:
-		feedback.text = ""
+	var doing := ""
+	if choosing:
+		if good:
+			doing = Strings.t("lessons.tap_button")
+		elif _pending >= 0:
+			doing = Strings.t(id + "_hint")
+		elif _inspected >= 0 and _state.kind[_inspected] != Garden.EMPTY:
+			doing = BoardText.cell_line(board, _inspected, forecast, _seats)
+		elif _inspected >= 0 and here.has("target"):
+			doing = Strings.t("lessons.tap_glow")
+		else:
+			doing = Strings.t(id + "_do")
+	feedback.text = doing
 
 	for card in cards:
 		var left := _state.seeds_left(0, card.plant) if choosing else 0
@@ -227,20 +252,16 @@ func _refresh() -> void:
 		Phase.CHOOSING:
 			primary.disabled = not good
 			if _pending < 0:
-				primary.text = Strings.t("board.choose_plot", args)
+				primary.text = Strings.t("board.choose_plot")
 			else:
-				primary.text = Strings.t("board.confirm", args) if good else Strings.t("lessons.try_again")
+				primary.text = Strings.t("board.confirm", args) if good else Strings.t("lessons.another")
 		Phase.TURNING:
 			primary.disabled = false
 			primary.text = Strings.t("board.skip")
 		Phase.TURNED:
 			primary.disabled = false
-			var last := step + 1 >= Lessons.STEPS.size()
-			if last:
-				primary.text = Strings.t("lessons.finish")
-			else:
-				var next_lesson: int = Lessons.STEPS[step + 1]["lesson"]
-				primary.text = Strings.t("lessons.next" if next_lesson == lesson else "lessons.next_lesson")
+			primary.text = Strings.t("lessons.finish" if step + 1 >= Lessons.STEPS.size() else "lessons.next")
+	button_spot.light(good or phase == Phase.TURNED)
 
 
 func _build() -> void:
@@ -261,13 +282,36 @@ func _build() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.clip_text = true
 	top.add_child(title)
+	progress = Ui.drawing(top, Vector2(Lessons.STEPS.size() * 13.0, 10.0), func(on: Control):
+		for i in Lessons.STEPS.size():
+			var at := Vector2(5.0 + i * 13.0, on.size.y * 0.5)
+			if i <= step:
+				on.draw_circle(at, 5.0, Color(Palette.SUN, 0.35))
+				on.draw_circle(at, 3.5, Palette.SUN, true, -1.0, true)
+			else:
+				on.draw_circle(at, 3.0, Palette.LINE, true, -1.0, true))
 
 	header = MatchHeader.new()
 	for p in 2:
 		header.names[p] = _seats[p]["name"]
 	lesson_page.add_child(header)
 
-	# The season turn draws its caption just above the bed; this keeps it off the scores.
+	# The words sit above the bed, where the eye starts.
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", BoardUi.card())
+	panel.custom_minimum_size.y = 98
+	lesson_page.add_child(panel)
+	var lines := VBoxContainer.new()
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.add_theme_constant_override("separation", 4)
+	panel.add_child(lines)
+	task = _line(lines, 21, Palette.INK)
+	task.add_theme_font_override("font", Type.serif(600))
+	feedback = _line(lines, 15, Palette.GREEN)
+	for label in [task, feedback]:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	# The season turn draws its caption just above the bed; this keeps it off the words.
 	var caption_room := Control.new()
 	caption_room.custom_minimum_size.y = 28
 	caption_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -278,25 +322,17 @@ func _build() -> void:
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	view.cell_tapped.connect(_on_cell_tapped)
 	lesson_page.add_child(view)
-
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", BoardUi.card())
-	panel.custom_minimum_size.y = 132
-	lesson_page.add_child(panel)
-	var lines := VBoxContainer.new()
-	lines.alignment = BoxContainer.ALIGNMENT_CENTER
-	panel.add_child(lines)
-	task = _line(lines, 18, Palette.INK)
-	task.add_theme_font_override("font", Type.serif(500))
-	feedback = _line(lines, 14, Palette.GREEN)
-	var legend := _line(lines, 12, Palette.MUTED)
-	legend.text = Strings.t("board.legend")
+	spot = Spotlight.new(view)
+	view.add_child(spot)
 
 	var tray := HBoxContainer.new()
-	tray.add_theme_constant_override("separation", 5)
+	tray.alignment = BoxContainer.ALIGNMENT_CENTER
+	tray.add_theme_constant_override("separation", 10)
 	lesson_page.add_child(tray)
 	for plant in Garden.PLANTS:
 		var card := SeedCard.new(plant)
+		card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		card.custom_minimum_size.x = 86
 		card.pressed.connect(_on_seed_pressed.bind(plant))
 		tray.add_child(card)
 		cards.append(card)
@@ -305,20 +341,48 @@ func _build() -> void:
 	BoardUi.primary(primary)
 	primary.pressed.connect(_on_primary)
 	lesson_page.add_child(primary)
+	button_spot = Spotlight.new()
+	primary.add_child(button_spot)
 
+	_build_closing()
+
+
+## The last page: what each plant is worth, shown, and the few facts a match needs.
+func _build_closing() -> void:
 	closing_page = _page("Closing")
 	closing_page.alignment = BoxContainer.ALIGNMENT_CENTER
 	closing_page.visible = false
-	closing_page.add_theme_constant_override("separation", 16)
+	closing_page.add_theme_constant_override("separation", 12)
 	var done := Label.new()
 	done.theme_type_variation = &"Title"
 	done.text = Strings.t("lessons.done_title")
 	done.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	done.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	closing_page.add_child(done)
-	var rest := _line(closing_page, 16, Palette.INK)
-	rest.text = Strings.t("lessons.done_text")
-	rest.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	var table := VBoxContainer.new()
+	table.add_theme_constant_override("separation", 4)
+	closing_page.add_child(table)
+	var head := _line(table, 14, Palette.MUTED)
+	head.text = Strings.t("lessons.done_points")
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var points := GardenConfig.new().points
+	var drawn := Ui.drawing(table, Vector2(0, 74), func(on: Control):
+		var order := [Garden.ROSE, Garden.FERN, Garden.LETTUCE, Garden.SUNFLOWER, Garden.MINT, Garden.HIVE]
+		var width: float = on.size.x / order.size()
+		for i in order.size():
+			var middle: float = width * (i + 0.5)
+			PlantArt.draw_plant(on, order[i], Vector2(middle, 24.0), 20.0, 1)
+			on.draw_string(Type.serif(700), Vector2(middle - width * 0.5, 66.0), str(points[order[i] - 1]),
+				HORIZONTAL_ALIGNMENT_CENTER, width, 24, Palette.INK))
+	drawn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	drawn.resized.connect(drawn.queue_redraw)
+
+	for key in ["done_seasons", "done_turns", "done_win", "done_first"]:
+		var fact := _line(closing_page, 16, Palette.INK)
+		fact.text = Strings.t("lessons." + key)
+		fact.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
 	play_button = Button.new()
 	play_button.text = Strings.t("lessons.play")
 	BoardUi.primary(play_button)

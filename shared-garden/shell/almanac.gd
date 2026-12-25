@@ -42,9 +42,8 @@ func _ready() -> void:
 	var today := Time.get_date_string_from_system()
 	var days := Stats.streak(today, str(Save.get_value("daily", "last_solved", "")),
 		int(Save.get_value("daily", "streak", 0)))
-	_fact(others, "shell.streak", Strings.t("shell.days", {"count": days}))
-	_fact(others, "shell.best_streak",
-		Strings.t("shell.days", {"count": int(Save.get_value("daily", "best", 0))}))
+	_fact(others, "shell.streak", _days(days))
+	_fact(others, "shell.best_streak", _days(int(Save.get_value("daily", "best", 0))))
 
 	if stats["recent"].is_empty():
 		Ui.gap(column, 6)
@@ -63,6 +62,10 @@ func _ready() -> void:
 		out.add_theme_font_size_override("font_size", 17)
 		out.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		recent_buttons.append(out)
+
+
+func _days(count: int) -> String:
+	return Strings.t("shell.day_one" if count == 1 else "shell.days", {"count": count})
 
 
 func _fact(parent: Control, key: String, value: String) -> void:

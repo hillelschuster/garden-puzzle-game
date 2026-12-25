@@ -8,32 +8,34 @@ Shared Garden
 
 ## Short description (80 characters at most)
 
-Two gardeners, one bed. Plant to feed your flowers and shade out your rival's.
+One garden, two players. Grow your plants, shade theirs. Most points wins.
 
 ## Full description
 
-Two gardeners share one bed, and every plant acts on whatever grows beside it, no matter who
-planted it.
+One garden, two players. Score more points than your opponent to win.
 
-You never capture a piece. You change a rival plant's light or neighbours, and when the season
-ends it lives or withers. A sunflower that feeds your fern can shade your own rose. Mint creeps.
-Roses need bees. The higher score after four seasons wins.
+Take turns planting. At the end of each season, living plants score. Every plant changes what
+grows next to it, so one good move can help you and hurt them.
 
-No luck and nothing hidden: each move is a plan against another mind.
+- Sunflowers make shade
+- Ferns need shade
+- Roses need a hive nearby and lots of sun
+- Mint spreads and kills lettuce
 
-- Six plants, one 7 by 7 bed and a pond
-- Five computer neighbours, from gentle to hard
-- Two players on one phone
-- Four short playable lessons
-- A new puzzle every day, the same for everyone
-- Watch a match again, season by season, and share it as a short clip
-- Play without a connection. No ads, no coins, no waiting timers
+No dice and no hidden cards. A game lasts four seasons.
+
+- Learn to play in 3 minutes
+- Play five computer opponents, from easy to very hard
+- Play with a friend on one phone
+- Solve a new puzzle every day
+- Watch your games again and share a short clip
+- Play offline. No ads, no coins, no waiting
 
 ## Left out until true
 
 Add this line only once the friend-match server is live (see docs/HANDOFF.md):
 
-- Play a friend with an invite code and move when you like
+- Play a friend online with a code, whenever you like
 
 ## Graphics
 
