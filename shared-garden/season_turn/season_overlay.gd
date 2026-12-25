@@ -27,7 +27,7 @@ const LEAF_LIGHT := Color8(150, 190, 96)
 const DRY_LEAVES := [Color8(160, 110, 56), Color8(186, 140, 74), Color8(128, 88, 48)]
 const DRY_TONE := Color(0.52, 0.42, 0.31)   ## what a dried plant turns to (times its lightness)
 const GOLD_FILL := Color8(255, 216, 118)
-const GOLD_EDGE := Color8(92, 56, 18)
+const GOLD_EDGE := Color8(70, 40, 14)
 const PAPER_LIGHT := Color8(253, 249, 238)
 const PAPER_FOLD := Color8(232, 220, 194)
 const PAPER_EDGE := Color8(206, 190, 158)
@@ -224,7 +224,7 @@ func _draw_runner(a: Vector2, control: Vector2, b: Vector2, reach: float, w: flo
 			var t1 := minf(float(i + 1) / steps, reach)
 			var p0 := _bezier(a, control, b, t0)
 			var p1 := _bezier(a, control, b, t1)
-			var width := lerpf(w * 0.085, w * 0.04, t0)
+			var width := lerpf(w * 0.12, w * 0.055, t0)
 			match layer:
 				0:
 					draw_line(p0 + fall, p1 + fall, Color(SHADOW, 0.22 * alpha), width * 1.2, true)
@@ -233,18 +233,19 @@ func _draw_runner(a: Vector2, control: Vector2, b: Vector2, reach: float, w: flo
 				2:
 					var lift := Vector2(-1, -1) * width * 0.18
 					draw_line(p0 + lift, p1 + lift, Color(STEM_LIGHT, 0.8 * alpha), width * 0.32, true)
-	for i in 3:
-		var t := 0.24 + 0.24 * i
-		var g := clampf((reach - t) / 0.22, 0.0, 1.0)
+	for i in 4:
+		var t := 0.18 + 0.2 * i
+		var g := clampf((reach - t) / 0.2, 0.0, 1.0)
 		if g <= 0.0:
 			continue
 		var at := _bezier(a, control, b, t)
 		var tangent := (_bezier(a, control, b, t + 0.02) - at).normalized()
 		var leaf_way := tangent.rotated(0.85 if i % 2 == 0 else -0.85)
-		_draw_leaf(at, leaf_way, w * 0.22 * g, LEAF_DARK, LEAF_LIGHT, alpha)
+		_draw_leaf(at, leaf_way, w * (0.32 - 0.03 * i) * g, LEAF_DARK, LEAF_LIGHT, alpha)
 	if reach < 1.0:  # the growing tip: a small bud
 		var tip := _bezier(a, control, b, reach)
-		draw_circle(tip, w * 0.035, Color(LEAF_LIGHT, alpha))
+		draw_circle(tip, w * 0.05, Color(LEAF_LIGHT, alpha))
+		draw_circle(tip + Vector2(-1, -1) * w * 0.015, w * 0.02, Color(PAPER_LIGHT, 0.7 * alpha))
 
 
 static func _bezier(a: Vector2, control: Vector2, b: Vector2, t: float) -> Vector2:
@@ -289,6 +290,7 @@ func _draw_leaf(base: Vector2, way: Vector2, length: float, dark: Color, light: 
 ## The brushed shade deepens over each shaded plot, reaching out from the sunflower that casts it,
 ## then settles back into the bed's own shade. Where a dead sunflower's shade lifts, it fades.
 func _draw_shade_falling() -> void:
+	var touched := PackedInt32Array()
 	if timeline.during(&"shade", time):
 		var p := timeline.progress(&"shade", time)
 		for c in report.shade_at_start.size():
@@ -297,15 +299,36 @@ func _draw_shade_falling() -> void:
 			var r := view.cell_rect(c)
 			if reduced:
 				PlantArt.draw_shade(self, r, 0.75 * sin(p * PI))
-				continue
-			var reveal := smoothstep(0.0, 0.62, p)
-			var strength := 0.9 * (1.0 - smoothstep(0.6, 1.0, p))
-			_paint_part("shade", r, _stretched(r, _toward_sunflower(c), reveal), Color(1, 1, 1, strength))
+			else:
+				var reveal := smoothstep(0.0, 0.62, p)
+				var strength := 0.9 * (1.0 - smoothstep(0.6, 1.0, p))
+				_paint_part("shade", r, _stretched(r, _toward_sunflower(c), reveal), Color(1, 1, 1, strength))
+			touched.append(c)
 	if timeline.during(&"sunflowers", time):
 		var fade := 1.0 - smoothstep(0.0, 0.9, timeline.progress(&"sunflowers", time))
 		for c in report.shade_at_start.size():
 			if report.shade_at_start[c] == 1 and report.shade_after[c] == 0:
 				PlantArt.draw_shade(self, view.cell_rect(c), fade)
+				touched.append(c)
+	# Shade lies on the soil, under the pots: the plants stand on top of it again.
+	var bed := stage_at(time)
+	var warned := warnings_at(time)
+	for c in touched:
+		if bed.kind[c] == Garden.EMPTY or bed.kind[c] == Garden.POND:
+			continue
+		_draw_piece_tinted(view.cell_rect(c), bed.kind[c], bed.owner[c], 1.0, Color.WHITE)
+		if warned.has(c):
+			_draw_warning(view.cell_rect(c))
+
+
+## The bed's own "would wither" mark (as BoardView draws it), for a plant drawn again on top.
+func _draw_warning(r: Rect2) -> void:
+	var w := r.size.x
+	draw_arc(r.get_center(), w * (BoardView.POT + 0.02), 0.0, TAU, 48, Color(BoardView.WARN_RING, 0.9),
+		maxf(1.5, w * 0.035), true)
+	var at := r.position + r.size * Vector2(0.84, 0.16)
+	BedArt.draw_glow(self, at, w * 0.36, Color(1.0, 0.78, 0.2, 0.55))
+	PlantArt.draw_warning(self, at, w * 0.16)
 
 
 ## Direction from a shaded cell to one of the sunflowers beside it (zero if none).
@@ -402,7 +425,7 @@ func _draw_falling_leaves(cell: int, centre: Vector2, w: float, p: float) -> voi
 		var x := (h - 0.5) * w * 0.55 + sin(k * 4.5 + i * 1.3) * w * 0.07
 		var at := centre + Vector2(x, -w * 0.16 + k * w * 0.46)
 		var way := Vector2.from_angle(k * 3.2 + i * 1.9 + h * 2.0)
-		var length := w * (0.12 + 0.03 * (i % 2))
+		var length := w * (0.17 + 0.04 * (i % 2))
 		var colour: Color = DRY_LEAVES[i % DRY_LEAVES.size()]
 		_draw_leaf(at - way * length * 0.5, way, length, colour.darkened(0.15), colour.lightened(0.18),
 			sin(k * PI) * 0.95)
@@ -477,8 +500,8 @@ func _draw_bloom() -> void:
 			continue
 		var r := view.cell_rect(landing["cell"])
 		var age := clampf((time - depart) / 0.6, 0.0, 1.0)
-		var light: float = 0.35 if reduced else 0.3 + 0.5 * sin(age * PI)
-		BedArt.draw_glow(self, r.get_center(), r.size.x * 0.82, Color(1.0, 0.84, 0.42, light * strength))
+		var light: float = 0.45 if reduced else 0.35 + 0.5 * sin(age * PI)
+		Shine.glow(self, r.get_center(), r.size.x * 0.92, Color(1.0, 0.82, 0.38, light * strength))
 		BedArt.draw_contact_shadow(self, r.get_center(), r.size.x * BoardView.POT, strength * 0.8)
 		_draw_piece_tinted(r, landing["plant"], landing["player"], 1.0, Color(1, 1, 1, strength))
 
@@ -495,7 +518,7 @@ func _draw_scores() -> void:
 		var player: int = landing["player"]
 		var age := clampf((time - depart) / (arrive - depart), 0.0, 1.0)
 		var start := r.get_center() + Vector2(0.0, -w * 0.08)
-		var font_size := clampf(w * 0.42, 14.0, 21.0)
+		var font_size := clampf(w * 0.5, 18.0, 24.0)
 		var text := "+%d" % landing["points"]
 		if reduced:  # no flight: the figure shows above its plant and fades
 			var still := smoothstep(0.0, 0.25, age) * (1.0 - smoothstep(0.75, 1.0, age))
@@ -525,14 +548,14 @@ func _draw_scores() -> void:
 func _draw_figure(at: Vector2, text: String, font_size: float, alpha: float) -> void:
 	if alpha <= 0.0 or font_size < 4.0:
 		return
-	var font := Type.serif(700)
+	var font := Type.serif(800)
 	var px := int(font_size)
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	BedArt.draw_glow(self, at, font_size * 1.15, Color(1.0, 0.8, 0.35, 0.55 * alpha))
+	Shine.glow(self, at, font_size * 1.1, Color(1.0, 0.8, 0.32, 0.5 * alpha))
 	var base := Vector2(at.x - width * 0.5, at.y + font_size * 0.34)
 	draw_string(font, base + Vector2(0.5, 1.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(SHADOW, 0.35 * alpha))
-	draw_string_outline(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(2, int(px / 6.0)),
-		Color(GOLD_EDGE, 0.85 * alpha))
+	draw_string_outline(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(3, int(px / 4.0)),
+		Color(GOLD_EDGE, alpha))
 	draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(GOLD_FILL, alpha))
 
 
