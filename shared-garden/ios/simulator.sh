@@ -4,7 +4,8 @@
 # The pictures are the sizes App Store Connect asks for.
 set -euo pipefail
 APP=app.sharedgarden.game
-DEVICES=("iPhone 17 Pro" "iPhone 17 Pro Max")
+# One device per run: starting a second simulator on the same CI Mac can hang.
+DEVICES=("${1:-iPhone 17 Pro}")
 STEP=setup
 trap 'code=$?; if [ $code -ne 0 ]; then echo "::error title=ios simulator::stopped at $STEP (exit $code)%0A$(grep -E "error:|Undefined|duplicate|ld:" /tmp/xcodebuild.log 2>/dev/null | head -15 | awk "{printf \"%s%%0A\", \$0}")"; fi' EXIT
 
@@ -19,9 +20,11 @@ test -d "$BUILT"
 for device in "${DEVICES[@]}"; do
   folder="build/ios-screens/$(echo "$device" | tr ' ' '-')"
   mkdir -p "$folder"
+  echo "$(date -u +%T) starting $device"
   STEP="starting the $device simulator"
   xcrun simctl boot "$device"
   xcrun simctl bootstatus "$device" -b > /dev/null
+  echo "$(date -u +%T) started, installing"
   STEP="installing on $device"
   xcrun simctl install "$device" "$BUILT"
   STEP="first start on $device"
@@ -52,5 +55,4 @@ for device in "${DEVICES[@]}"; do
   fi
   engine=$(grep -hE "ERROR|WARNING|share sheet|OpenGL|Godot Engine" "$folder/log.txt" "$folder/errors.txt" | head -15 | awk '{printf "%s%%0A", $0}' || true)
   echo "::notice title=ios $device::$(ls "$folder"/*.png | xargs -n1 basename | tr '\n' ' ')%0A$engine"
-  xcrun simctl shutdown "$device"
 done

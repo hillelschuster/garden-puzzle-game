@@ -34,6 +34,20 @@ The APK builds, and opens on an Android 14 emulator to the home screen. The join
 unfinished match on this phone is kept when you leave it (home shows "Continue match"), adaptive launcher icon layers, and a Rematch button after friend
 matches. Nobody has tried the app on a real phone.
 
+## iPhone (branch `sg/ios`, to be joined)
+
+Everything is in `ios/` (owner steps: `ios/README.md`; App Store texts and checks: `ios/store/`)
+and two workflows, `shared-garden-ios*.yml`. Also touched: `replay/share.gd` (iPhone share
+sheet), `shell/settings.gd` and `text/en/shell.json` (privacy policy button, licences, "Version"
+instead of "Test version").
+
+- When adding data the app sends anywhere, update `ios/privacy.py`, `ios/store/privacy-answers.md`
+  and `store/privacy-policy.md` together.
+- New non-resource files the game reads go in the Android preset's `include_filter`; the iPhone
+  build copies it.
+- iPhone screen pictures: branch `sg/ios-screens`. A commit on `shared-garden` or `sg/ios` makes
+  new ones.
+
 ## What remains, in order
 
 1. Merge Daily Garden and Replay (into `shared-garden`, then check the screens). The almanac reads
@@ -150,7 +164,7 @@ things to try are a 6x6 bed and three seasons, before new content.
 - Friend matches online: put the server live (steps below).
 - Publish on Google Play: developer account with identity check; new personal accounts need 12
   testers who stay in for 14 days before public release, then a review.
-- iPhone later: Apple Developer Program.
+- iPhone: Apple Developer Program ($99 a year) and the steps in `ios/README.md`.
 
 ## Leftovers
 

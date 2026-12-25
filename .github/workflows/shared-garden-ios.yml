@@ -27,7 +27,11 @@ jobs:
   simulator:
     # Intel: Godot's iPhone simulator library has no Apple-silicon code.
     runs-on: macos-26-intel
-    timeout-minutes: 60
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ["iPhone 17 Pro", "iPhone 17 Pro Max"]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/cache@v5
@@ -37,11 +41,12 @@ jobs:
             ~/Library/Application Support/Godot/export_templates
           key: godot-ios-4.7.2
       - run: SHOTS=1 ios/build.sh
-      - run: ios/simulator.sh
+      - run: ios/simulator.sh "${{ matrix.device }}"
+        timeout-minutes: 35
       - if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: ios-screens
+          name: ios-screens-${{ strategy.job-index }}
           path: shared-garden/build/ios-screens
           retention-days: 5
 
@@ -69,7 +74,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v7
         with:
-          name: ios-screens
+          pattern: ios-screens-*
+          merge-multiple: true
           path: pics
       - name: Put the pictures on sg/ios-screens
         working-directory: pics

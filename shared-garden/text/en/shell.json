@@ -49,5 +49,8 @@
 	"key_shade": "Lines across a plot mean shade.",
 	"key_warning": "This mark means a plant would wither.",
 	"key_shapes": "Every plant has its own shape:",
-	"version": "Test version {version}"
+	"version": "Version {version}",
+	"privacy_policy": "Privacy policy",
+	"licences": "Licences",
+	"credits": "Made with Godot Engine. Fonts: Caladea and Inter, SIL Open Font License 1.1.\nPortions of this software are copyright \u00a9 The FreeType Project (www.freetype.org). Includes Mbed TLS, Apache License 2.0."
 }
