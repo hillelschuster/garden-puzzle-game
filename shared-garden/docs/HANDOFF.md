@@ -167,6 +167,7 @@ things to try are a 6x6 bed and three seasons, before new content.
 - The share sheet and clip export have no built-in Godot support (see INTERFACES.md).
 - The debug signing key lives in the CI cache. If it is lost, the old test app must be removed
   before a new one installs. A store release needs its own upload key, kept by the owner.
+- The test APK is a debug Gradle build and much larger than a release build would be.
 - Only 64-bit ARM phones are built for. App id `app.sharedgarden.game` can change until the first
   store upload.
 - Unproven: that it is fun (needs real testers: do they play a third match, are they back after a
