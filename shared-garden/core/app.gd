@@ -16,6 +16,8 @@ func goto(screen: String, params: Dictionary = {}, remember: bool = true) -> voi
 		_history.append([current, current_screen.get_meta("params", {})])
 	if screen == "home":
 		_history.clear()
+	else:
+		_trim_history(screen)
 	_show.call_deferred(screen, params)
 
 
@@ -25,12 +27,22 @@ func back() -> void:
 		get_tree().quit()
 		return
 	var last: Array = _history.pop_back() if not _history.is_empty() else ["home", {}]
-	# A finished match or its result is never re-entered.
-	while last[0] in ["match", "result"] and not _history.is_empty():
+	# A match that has been left is never re-entered this way (home offers to continue it).
+	while last[0] == "match" and not _history.is_empty():
 		last = _history.pop_back()
-	if last[0] in ["match", "result"]:
+	if last[0] == "match":
 		last = ["home", {}]
 	_show.call_deferred(last[0], last[1])
+
+
+## Going to a screen that is already behind us goes back to it, so Back never walks round in a
+## circle. A new match also leaves the finished one and its replay behind.
+func _trim_history(screen: String) -> void:
+	for i in _history.size():
+		var behind: String = _history[i][0]
+		if behind == screen or (screen == "match" and behind in ["result", "replay"]):
+			_history.resize(i)
+			return
 
 
 func _show(screen: String, params: Dictionary) -> void:
