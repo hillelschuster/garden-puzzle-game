@@ -4,6 +4,7 @@ extends Node
 ## "match" holds the match on this phone that is not finished yet.
 
 const PATH := "user://save.cfg"
+const TEMP_PATH := PATH + ".new"
 const HISTORY_LIMIT := 500
 
 var _cfg := ConfigFile.new()
@@ -19,7 +20,10 @@ func get_value(section: String, key: String, default: Variant = null) -> Variant
 
 func set_value(section: String, key: String, value: Variant) -> void:
 	_cfg.set_value(section, key, value)
-	_cfg.save(PATH)
+	# Written beside the old file and then swapped in, so a phone that stops the app half way
+	# through a write leaves the old save whole.
+	if _cfg.save(TEMP_PATH) == OK:
+		DirAccess.rename_absolute(TEMP_PATH, PATH)
 
 
 ## The match screen calls this once per finished match; the almanac reads the history.
@@ -37,9 +41,10 @@ func finished_matches() -> Array:
 
 ## Keeps a match on this phone, so leaving it (the Back button, a closed app) loses nothing.
 ## Only new games between people and neighbours: puzzles, lessons and friend matches look
-## after themselves.
+## after themselves. A match in which only the computer has planted is not worth keeping, and
+## must not push out the one kept before it.
 func keep_unfinished(record: MatchRecord) -> void:
-	if not record.start.is_empty() or record.moves.is_empty():
+	if not record.start.is_empty() or not _a_person_has_planted(record):
 		return
 	if record.seats.any(func(seat): return seat.get("type", "human") == "remote"):
 		return
@@ -59,3 +64,12 @@ func forget_unfinished(record: MatchRecord) -> void:
 	var kept := unfinished_match()
 	if kept != null and kept.seats == record.seats and kept.moves == record.moves:
 		set_value("match", "current", {})
+
+
+static func _a_person_has_planted(record: MatchRecord) -> bool:
+	var state := record.start_state()
+	for move in record.moves:
+		if move != Garden.SKIP and record.seats[state.to_move()].get("type", "human") == "human":
+			return true
+		state.apply(move)
+	return false
