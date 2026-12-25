@@ -108,6 +108,7 @@ func _gui_input(event: InputEvent) -> void:
 func _draw() -> void:
 	if report == null:
 		return
+	_draw_turning_page()
 	_draw_safe()
 	_draw_mint()
 	_draw_shade_falling()
@@ -116,6 +117,17 @@ func _draw() -> void:
 	_draw_scores()
 	_draw_reasons()
 	_draw_header()
+
+
+## The season's ink washes over the bed and its frame as the turn begins.
+func _draw_turning_page() -> void:
+	if not timeline.during(&"intro", time):
+		return
+	var strength := sin(timeline.progress(&"intro", time) * PI)
+	var ink := Palette.season_ink(report.season % 4)
+	var bed := _board().grow(BoardView.FRAME)
+	draw_rect(bed, Color(ink, 0.16 * strength))
+	draw_rect(bed, Color(ink, strength), false, 1.0 + 3.0 * strength)
 
 
 func _draw_mint() -> void:
@@ -223,7 +235,7 @@ func _draw_reasons() -> void:
 
 
 func _draw_tag(cell: Rect2, text: String, colour: Color) -> void:
-	var font := get_theme_default_font()
+	var font := Type.sans_bold()
 	var font_size := int(clampf(cell.size.x * 0.21, 10.0, 16.0))
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 6.0
 	var box := Rect2(cell.get_center().x - width * 0.5, cell.end.y - font_size - 2.0, width, font_size + 4.0)
@@ -257,8 +269,8 @@ func _draw_scores() -> void:
 
 func _draw_points(at: Vector2, text: String, player: int, radius: float) -> void:
 	PlantArt.draw_pot(self, at, radius, player)
-	var font := get_theme_default_font()
-	var font_size := int(radius * (1.15 if text.length() < 3 else 0.95))
+	var font := Type.serif(700)
+	var font_size := int(radius * (1.35 if text.length() < 3 else 1.1))
 	draw_string(font, at + Vector2(-radius, font_size * 0.36), text, HORIZONTAL_ALIGNMENT_CENTER,
 		radius * 2.0, font_size, Palette.DAY if player == 0 else Palette.INK)
 
@@ -271,14 +283,16 @@ func _board() -> Rect2:
 ## The strip above the bed, or along its top when there is no room above.
 func _header() -> Rect2:
 	var board := _board()
+	var gap := BoardView.FRAME
 	# A screen that counts the scores itself has its own header just above the bed view, so the
 	# caption stays inside the view's own gap when that is tall enough to read in.
 	if not show_tally and board.position.y >= 26.0:
 		var height := minf(HEADER, board.position.y)
-		return Rect2(board.position.x, board.position.y - height, board.size.x, height - 4.0)
+		return Rect2(board.position.x, board.position.y - height, board.size.x, height - gap)
 	var room := view.get_global_rect().position.y + board.position.y >= HEADER
-	var y := board.position.y - HEADER if room else board.position.y
-	return Rect2(board.position.x, y, board.size.x, HEADER - 4.0)
+	if room:
+		return Rect2(board.position.x, board.position.y - HEADER, board.size.x, HEADER - gap)
+	return Rect2(board.position.x, board.position.y, board.size.x, HEADER - 4.0)
 
 
 func _tally_centre(player: int) -> Vector2:
@@ -287,17 +301,28 @@ func _tally_centre(player: int) -> Vector2:
 	return Vector2(x, strip.get_center().y)
 
 
+## The caption, set like a running head: words in the season's ink between two short rules.
 func _draw_header() -> void:
 	var strip := _header()
-	draw_rect(strip, Palette.CARD)
-	var font := get_theme_default_font()
-	draw_string(font, Vector2(strip.position.x, strip.get_center().y + 6.0), caption_at(time),
-		HORIZONTAL_ALIGNMENT_CENTER, strip.size.x, 18, Palette.INK)
+	draw_rect(strip, Palette.PAPER)
+	var font := Type.serif(600)
+	var words := caption_at(time)
+	var font_size := int(clampf(strip.size.y * 0.72, 17.0, 24.0))
+	var width := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var middle := strip.get_center()
+	var ink := Palette.season_ink(report.season % 4)
+	draw_string(font, Vector2(strip.position.x, middle.y + font_size * 0.32), words,
+		HORIZONTAL_ALIGNMENT_CENTER, strip.size.x, font_size, ink)
+	var reach := minf(44.0, strip.size.x * 0.5 - width * 0.5 - (56.0 if show_tally else 8.0))
+	if reach > 8.0:
+		for side in [-1.0, 1.0]:
+			var from: float = middle.x + side * (width * 0.5 + 10.0)
+			draw_line(Vector2(from, middle.y), Vector2(from + side * reach, middle.y), Color(ink, 0.5), 1.0)
 	if not show_tally:
 		return
 	var landed := timeline.landed(time)
 	for player in 2:
-		_draw_points(_tally_centre(player), str(report.score_before[player] + landed[player]), player, 18.0)
+		_draw_points(_tally_centre(player), str(report.score_before[player] + landed[player]), player, 17.0)
 
 
 func _draw_piece(cell: Rect2, plant: int, player: int, grown: float) -> void:
