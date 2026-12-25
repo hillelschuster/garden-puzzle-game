@@ -41,7 +41,7 @@ jobs:
           "$ADB" install build/shared-garden-emulator.apk
           "$ADB" logcat -c
           "$ADB" shell monkey -p $APP -c android.intent.category.LAUNCHER 1 > /dev/null
-          shot() { "$ADB" exec-out screencap -p > /tmp/$1.png; convert /tmp/$1.png -resize 400x -quality 82 /tmp/$1.jpg; echo "PEEKFILE $1"; base64 -w 4000 /tmp/$1.jpg | sed "s/^/PEEK $1 /"; }
+          shot() { "$ADB" exec-out screencap -p > /tmp/$1.png; echo "PEEKFILE $1 $(stat -c %s /tmp/$1.png)"; base64 -w 4000 /tmp/$1.png | sed "s/^/PEEK $1 /"; }
           for i in $(seq 1 60); do sleep 3; "$ADB" logcat -d | grep -q "PROBE clip" && break; done
           sleep 8
           shot sheet_file
