@@ -8,19 +8,16 @@ var _save: PackedByteArray
 func test_leaving_while_the_last_season_turns_still_counts_the_match() -> void:
 	_open_app()
 	var record := MatchRecord.new()
-	for i in 23:
+	for i in 22:
 		var moves := record.state_at().legal_moves()
 		record.moves.append(moves[(i * 7) % moves.size()])
 	var played := Save.finished_matches().size()
 	App.goto("match", {"record": record})
 	await _frames(3)
 	var screen: Node = App.current_screen
-	var state: GardenState = screen.controller.state
-	var move := state.legal_moves()[0]
-	screen.cards[Garden.PLANTS.find(Garden.move_plant(move))].pressed.emit()
-	screen.view.cell_tapped.emit(Garden.move_cell(move))
-	screen.primary.pressed.emit()
-	await _frames(3)
+	await _plant_first_legal(screen)  # the 23rd planting: the match is kept
+	check(Save.unfinished_match() != null, "kept after a planting")
+	await _plant_first_legal(screen)  # the last one
 	check_eq(App.current, "match", "the last season is still turning")
 	App.back()
 	await _frames(3)
@@ -75,6 +72,14 @@ func test_the_save_is_swapped_in_whole() -> void:
 	check_eq(cfg.load(Save.PATH), OK, "the save reads back")
 	check_eq(cfg.get_value("review", "value", 0), 7, "with what was just written")
 	_close_app()
+
+
+func _plant_first_legal(screen: Node) -> void:
+	var move: int = screen.controller.state.legal_moves()[0]
+	screen.cards[Garden.PLANTS.find(Garden.move_plant(move))].pressed.emit()
+	screen.view.cell_tapped.emit(Garden.move_cell(move))
+	screen.primary.pressed.emit()
+	await _frames(3)
 
 
 ## A clean save and an app to tap in; _close_app() puts the save back.

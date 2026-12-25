@@ -176,10 +176,9 @@ func _on_match_ended(winner: int) -> void:
 ## Saves the match the moment a planting is made, not when its animation is over: the person
 ## may leave, or the phone may close the app, while the last season is still turning.
 func _write_down() -> void:
+	Save.keep_unfinished(controller.record)  # first: only the match as kept can be forgotten
 	if controller.state.is_over():
 		_record_result(controller.state.winner())
-	else:
-		Save.keep_unfinished(controller.record)
 
 
 func _record_result(winner: int) -> void:
