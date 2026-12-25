@@ -26,8 +26,7 @@ func _ready() -> void:
 		if id in stats["beaten"]:
 			Ui.tick(row)
 		else:
-			Ui.drawing(row, Vector2(28, 28), func(on: Control):
-				on.draw_arc(on.size * 0.5, 12.0, 0.0, TAU, 32, Palette.LINE, 2.0, true))
+			Ui.blank(row)
 		var who := Ui.label(row, Strings.t("neighbours." + id))
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var score := Ui.label(row, Strings.t("shell.won_lost", line), &"Caption")
@@ -50,7 +49,8 @@ func _ready() -> void:
 	if stats["recent"].is_empty():
 		Ui.gap(column, 6)
 		Ui.label(column, Strings.t("shell.no_matches"), &"", true)
-		Ui.button(column, Strings.t("shell.play_neighbour"), func(): App.goto("new_match"), true)
+		Icons.on_button(Ui.button(column, Strings.t("shell.play_neighbour"),
+			func(): App.goto("new_match"), true), "hat", 24, true)
 		return
 	Ui.gap(column, 8)
 	Ui.section(column, Strings.t("shell.recent"))

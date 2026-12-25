@@ -45,14 +45,22 @@ func open(params: Dictionary) -> void:
 	if state.score[0] == state.score[1]:
 		_label(box, Strings.t("board.level"), 13, Palette.MUTED)
 
-	_button(box, "board.replay", true, func(): App.goto("replay", {"record": record}))
+	Icons.on_button(_button(box, "board.replay", true, func(): App.goto("replay", {"record": record})),
+		"play", 18, true)
 	if seats.all(func(seat): return seat.get("type", "human") != "remote"):
 		rematch_button = _button(box, "board.rematch", false, _rematch.bind(record))
 	elif _can_ask_friend(record):
 		var asked: bool = OnlineClient.view_of(str(record.meta["code"])).get("friend_rematch", false)
 		rematch_button = _button(box, "online.accept_rematch" if asked else "board.rematch", false,
 			_ask_friend.bind(record.meta["code"]))
-	_button(box, "common.home", false, func(): App.goto("home"))
+	if rematch_button != null:
+		Icons.on_button(rematch_button, "again", 20)
+	Icons.on_button(_button(box, "common.home", false, func(): App.goto("home")), "home", 20)
+
+	# A person won: petals, and light across the headline.
+	if seats[winner].get("type", "human") == "human":
+		Shine.sweep(winner_label, 0.6)
+		Shine.petals(self)
 
 
 ## True for the friend match just finished, while it is still the friend's current game and

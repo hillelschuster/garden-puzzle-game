@@ -73,14 +73,10 @@ func _neighbour(column: Control, id: String, beaten: bool) -> Button:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(row)
 
-	var plant := TextureRect.new()
-	plant.texture = PlantArt.plant_texture(EMBLEMS[id], 1, 128)
-	plant.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	plant.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	plant.custom_minimum_size = Vector2(52, 52)
-	plant.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	plant.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(plant)
+	# The neighbour as a piece of the bed: their plant in a light pot.
+	Ui.drawing(row, Vector2(58, 58), func(on: Control):
+		PlantArt.draw_pot(on, on.size * 0.5, 28.0, 1)
+		PlantArt.draw_plant(on, EMBLEMS[id], on.size * 0.5, 18.5, 1))
 
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL

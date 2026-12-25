@@ -49,9 +49,12 @@ func _draw() -> void:
 		if i < count - 1:
 			PlantArt.draw_compost(self, rect)
 		else:
+			Shine.glow(self, rect.get_center(), TILE * 1.05, Color(Shine.GOLD, 0.9))
 			PlantArt.draw_soil(self, rect)
 			PlantArt.draw_pot(self, rect.get_center(), TILE * 0.43, 0)
 			PlantArt.draw_plant(self, Garden.ROSE, rect.get_center(), TILE * 0.28, 0)
+			Shine.spark(self, rect.position + Vector2(TILE, 2.0), 15.0, Shine.GOLD)
+			Shine.spark(self, rect.position + Vector2(0.0, TILE - 4.0), 10.0, Shine.GOLD)
 	draw_string(font, Vector2(0, 100), Strings.t("daily.on_try", {"tries": tries}),
 		HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Palette.INK)
 	draw_string(font, Vector2(0, 118), streak_line(), HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Palette.MUTED)
