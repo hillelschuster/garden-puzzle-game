@@ -14,6 +14,8 @@ const SECTION := "online"
 const RETRY_SECONDS := 5.0
 
 static var _shared: OnlineClient
+## Why a match screen was just left, for the friends screen to say ("" = nothing to say).
+static var notice := ""
 
 var _sending: Dictionary = {}  ## codes whose outbox is being sent
 

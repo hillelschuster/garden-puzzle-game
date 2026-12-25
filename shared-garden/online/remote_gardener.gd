@@ -127,4 +127,7 @@ func _on_poll() -> void:
 func _stop(reason: String) -> void:
 	cancel()
 	stopped.emit(reason)
-	App.goto("friends", {"notice": reason}, false)
+	# Back to the friends screen the match was opened from.
+	if App.current == "match":
+		OnlineClient.notice = reason
+		App.back()

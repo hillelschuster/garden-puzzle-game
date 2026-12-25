@@ -1,6 +1,5 @@
 extends Control
 ## "Play a friend": make or type a code, and the list of this phone's matches.
-## open() may take {"notice": "friend_resigned" | "gone"}.
 
 const REFRESH_SECONDS := 10.0
 
@@ -14,11 +13,6 @@ var _shown := ""      ## what the list was last built from
 var _confirm := ""    ## code whose Resign button waits for a second tap
 
 
-func open(params: Dictionary) -> void:
-	if params.has("notice") and _notice != null:
-		_say("online." + str(params["notice"]))
-
-
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var box := VBoxContainer.new()
@@ -30,6 +24,7 @@ func _ready() -> void:
 	box.add_theme_constant_override("separation", 10)
 	add_child(box)
 	var title := _label(box, Strings.t("online.title"))
+	title.theme_type_variation = &"Title"
 	title.add_theme_font_size_override("font_size", 26)
 	_notice = _label(box, "")
 	if OnlineConfig.server_url().is_empty():
@@ -39,6 +34,7 @@ func _ready() -> void:
 		return
 
 	_invite = _button(box, Strings.t("online.invite"), _on_invite)
+	_invite.theme_type_variation = &"PrimaryButton"
 	var row := HBoxContainer.new()
 	box.add_child(row)
 	_code_field = LineEdit.new()
@@ -67,6 +63,9 @@ func _ready() -> void:
 	timer.autostart = true
 	timer.timeout.connect(_refresh_all)
 	add_child(timer)
+	if OnlineClient.notice != "":
+		_say("online." + OnlineClient.notice)
+		OnlineClient.notice = ""
 	_rebuild()
 	_refresh_all()
 
