@@ -41,7 +41,7 @@ func ask(kept: MatchRecord) -> void:
 	pots.draw.connect(func():
 		var middle := Vector2(pots.size.x * 0.5, 20.0)
 		for p in 2:
-			var at := middle + Vector2(-13.0 if p == 0 else 13.0, 0.0)
+			var at := middle + Vector2(-17.0 if p == 0 else 17.0, 0.0)
 			BedArt.draw_contact_shadow(pots, at, 14.0, 0.8)
 			PlantArt.draw_pot(pots, at, 14.0, p))
 	box.add_child(pots)

@@ -122,6 +122,23 @@ func test_the_screens_fit_a_phone() -> void:
 		_close()
 
 
+## The header knows the year, the tray shows chosen and used-up packets, and "choose" taps a plot.
+func test_header_tray_and_a_chosen_plot() -> void:
+	var screen: Node = await _open({"seats": [{"type": "human"}, {"type": "human"}], "choose": 3})
+	await _frames(4)
+	check_eq(screen.header.seasons, 4, "four season marks")
+	check_eq(screen.header.turns.size(), 6, "six plantings a season")
+	check_eq(screen.pending_cell(), 3, "the plot is chosen")
+	check(not screen.primary.disabled, "the main button is ready to plant")
+	var chosen := 0
+	for card in screen.cards:
+		if card.selected:
+			chosen += 1
+		check_eq(card.disabled, card.count == 0, "a packet with no seeds left cannot be pressed")
+	check_eq(chosen, 1, "one packet is chosen")
+	_close()
+
+
 func _check_fits(screen: Node, height: float, which: String) -> void:
 	var layout: Control = screen.get_node("Layout")
 	var need := layout.get_combined_minimum_size()

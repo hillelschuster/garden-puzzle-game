@@ -98,8 +98,8 @@ func _draw_seasons(centre: Vector2) -> void:
 			_draw_mark(at, kind, MARK, ink)
 		else:
 			draw_circle(at, MARK + 1.0, Palette.PAPER, true, -1.0, true)  # breaks the line
-			var color := Color(ink, 0.7) if i < season else Color(Palette.RULE, 0.7)
-			_draw_mark(at, kind, MARK * 0.78, color)
+			var color := Color(ink, 0.85) if i < season else Color(Palette.RULE, 0.75)
+			_draw_mark(at, kind, MARK * 0.88, color)
 
 
 ## One season's mark: a sprout, the sun, a falling leaf, a snowflake.
