@@ -26,3 +26,7 @@ new string to this.
 | Daily puzzle | Daily Garden |
 | Stats | Almanac |
 | Player 1, Player 2 | Dark pots, Light pots |
+| player, player name | gardener, gardener name |
+| move | planting (as a thing) |
+| Give up | Resign |
+| Your account | Your gardener |
