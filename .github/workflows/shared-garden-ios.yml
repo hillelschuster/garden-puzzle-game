@@ -42,6 +42,7 @@ jobs:
             ~/Library/Application Support/Godot/export_templates
           key: godot-ios-4.7.2
       - run: SHOTS=1 ios/build.sh
+        timeout-minutes: 20
       - run: ios/simulator.sh "${{ matrix.device }}"
         timeout-minutes: 50
       - if: always()

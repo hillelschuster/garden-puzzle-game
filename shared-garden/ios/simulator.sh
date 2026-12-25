@@ -53,11 +53,16 @@ for device in "${DEVICES[@]}"; do
       last=$name
     fi
     sleep 0.3
+    # A dead app writes nothing more: don't wait for it.
+    xcrun simctl spawn "$device" launchctl list > /tmp/processes 2>/dev/null || true
+    grep -q "$APP" /tmp/processes || { sleep 15; break; } # time for the crash report
   done
   if [ "$(cat "$docs/shot" 2>/dev/null)" != done ]; then
     xcrun simctl spawn "$device" launchctl list > /tmp/processes
     running=$(grep -q "$APP" /tmp/processes && echo "still running" || echo stopped)
-    echo "::error title=ios simulator::the tour stopped after '$last', app $running:%0A$(cat "$folder/log.txt" "$folder/errors.txt" 2>/dev/null | tail -20 | tr '\n' ' ')"
+    cp "$HOME"/Library/Logs/DiagnosticReports/SharedGarden*.ips "$folder/" 2>/dev/null || true
+    python3 ios/crash.py > "$folder/crash.txt" || true
+    echo "::error title=ios simulator::the tour stopped after '$last', app $running:%0A$(cat "$folder/log.txt" "$folder/errors.txt" 2>/dev/null | tail -12 | tr '\n' ' ')%0A$(tr '\n' ';' < "$folder/crash.txt")"
     false
   fi
   if grep -hE "SCRIPT ERROR|Parse Error" "$folder/log.txt" "$folder/errors.txt"; then
