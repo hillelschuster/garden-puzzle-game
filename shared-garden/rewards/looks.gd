@@ -72,10 +72,13 @@ static func draw_trim(ci: CanvasItem, id: String, center: Vector2, radius: float
 		"starlight":
 			_ring(ci, center, rim, radius * 0.09, ICE_DEEP, ICE, Color.WHITE)
 			ci.draw_arc(center, rim - radius * 0.06, 0.0, TAU, 48, Color(1, 1, 1, 0.35), maxf(0.6, radius * 0.015), true)
+			# Small stars of light set in the glaze; the one the sun finds sparkles.
 			for i in 3:
 				var at := center + Vector2.from_angle(LIGHT_FROM + TAU * i / 3.0) * rim
-				Shine.glow(ci, at, radius * 0.24, Color(ICE, 0.55))
-				Shine.spark(ci, at, radius * (0.5 if i == 0 else 0.34), Color.WHITE)
+				ci.draw_circle(at, maxf(0.6, radius * 0.035), Color(1, 1, 1, 0.9), true, -1.0, true)
+			var lit := center + Vector2.from_angle(LIGHT_FROM) * rim
+			Shine.glow(ci, lit, radius * 0.26, Color(ICE, 0.6))
+			Shine.spark(ci, lit, radius * 0.46, Color.WHITE)
 
 
 ## The garden's bed in a look, drawn over the plain wooden bed and under the plots.
@@ -88,13 +91,13 @@ static func draw_frame(ci: CanvasItem, id: String, bed: Rect2, mat: float) -> vo
 	var corners := _corners(line)
 	match id:
 		"fireflies":
-			_paint_rail(ci, inner, _wood(Color8(44, 80, 88)))
+			_paint_rail(ci, inner, _wood(Color8(36, 64, 72)))
 			# Dusk falls on the soil between the plots; the plots keep their own light.
 			ci.draw_rect(inner, Color(0.06, 0.16, 0.22, 0.32))
 			BedArt.draw_glow(ci, inner.get_center(), inner.size.x * 0.75, Color(0.55, 0.85, 0.75, 0.10))
 			_lit_edge(ci, inner, rail, Color(0.78, 0.94, 1.0, 0.35))
 		"petals":
-			_paint_rail(ci, inner, _wood(Color8(216, 178, 166)))
+			_paint_rail(ci, inner, _wood(Color8(226, 196, 184)))
 			_lit_edge(ci, inner, rail, Color(1, 1, 1, 0.45))
 			for i in 4:
 				_sprig(ci, corners[i], rail, i)
@@ -140,10 +143,10 @@ static func draw_lights(ci: CanvasItem, id: String, bed: Rect2, mat: float, time
 				var wander := Vector2(sin(time * 0.37 + i * 2.1), cos(time * 0.29 + i * 1.3)) * rail * 0.9
 				var at := home + wander
 				# Each one breathes on its own: bright for a moment, dim for longer.
-				var light := 0.7 if calm else pow(0.5 + 0.5 * sin(time * (0.9 + 0.13 * (i % 4)) + i * 1.7), 1.6)
-				Shine.glow(ci, at, glow * 1.4, Color(FIREFLY, 0.5 * light))
-				Shine.glow(ci, at, glow * 0.5, Color(1.0, 1.0, 0.8, 0.85 * light))
-				ci.draw_circle(at, maxf(0.8, glow * 0.12), Color(1, 1, 0.9, light), true, -1.0, true)
+				var light := 0.8 if calm else 0.25 + 0.75 * pow(0.5 + 0.5 * sin(time * (0.9 + 0.13 * (i % 4)) + i * 1.7), 1.4)
+				Shine.glow(ci, at, glow * 1.7, Color(FIREFLY, 0.55 * light))
+				Shine.glow(ci, at, glow * 0.6, Color(1.0, 1.0, 0.82, 0.9 * light))
+				ci.draw_circle(at, maxf(1.0, glow * 0.15), Color(1, 1, 0.9, light), true, -1.0, true)
 		"petals":
 			for i in 5:
 				var along := fmod(i * 0.21 + 0.07 + time * 0.006, 1.0)
@@ -257,16 +260,14 @@ static func _lantern(ci: CanvasItem, at: Vector2, rail: float) -> void:
 	ci.draw_circle(at, r * 0.16, BRASS.darkened(0.5), true, -1.0, true)  # the ring to carry it by
 
 
-## A little spray of blossom on a corner of the rail: two leaves and three flowers.
+## A blossom on a corner of the rail, with a leaf running along each side.
 static func _sprig(ci: CanvasItem, at: Vector2, rail: float, turn: int) -> void:
-	var way := Vector2.from_angle(PI * 0.25 + PI * 0.5 * turn)
-	var side := way.orthogonal()
-	for s in [-1.0, 1.0]:
-		var tip: Vector2 = at + (way * 0.15 + side * s) * rail * 0.95
-		_leaf(ci, at + side * s * rail * 0.2, tip, rail * 0.28)
-	_blossom(ci, at + side * rail * 0.42, rail * 0.3, turn * 0.9)
-	_blossom(ci, at - side * rail * 0.42, rail * 0.28, turn * 0.9 + 0.6)
-	_blossom(ci, at, rail * 0.4, turn * 0.9 + 0.3)
+	var along := [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]
+	var first: Vector2 = along[turn]
+	var second: Vector2 = -along[(turn + 3) % 4]
+	_leaf(ci, at + first * rail * 0.3, at + first * rail * 1.25, rail * 0.34)
+	_leaf(ci, at + second * rail * 0.3, at + second * rail * 1.25, rail * 0.34)
+	_blossom(ci, at, rail * 0.5, turn * 0.9 + 0.3)
 
 
 static func _leaf(ci: CanvasItem, from: Vector2, to: Vector2, width: float) -> void:
@@ -327,7 +328,9 @@ static func _lit(angle: float, deep: Color, mid: Color, lit: Color) -> Color:
 
 ## The four corners of `rect`, clockwise from the top left.
 static func _corners(rect: Rect2) -> Array[Vector2]:
-	return [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
+	var out: Array[Vector2] = [rect.position, Vector2(rect.end.x, rect.position.y), rect.end,
+		Vector2(rect.position.x, rect.end.y)]
+	return out
 
 
 ## Where the gaps between plots cross, for `cells` plots a side.

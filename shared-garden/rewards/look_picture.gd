@@ -45,18 +45,18 @@ func _draw() -> void:
 func _draw_pots(side: float) -> void:
 	var across := minf(size.x, side * 1.25)
 	var plot := Rect2((size - Vector2(across, side * 0.84)) * 0.5, Vector2(across, side * 0.84))
-	BedArt.draw_plot_shadow(self, plot)
+	BedArt.draw_glow(self, plot.get_center() + Vector2(1.5, 3.0), plot.size.x * 0.62, Color(0.13, 0.08, 0.03, 0.16))
 	PlantArt.draw_soil(self, plot, 1)
 	var radius := side * 0.27
 	var shown := [[size * 0.5 + Vector2(-radius * 0.66, -radius * 0.22), 0],
 		[size * 0.5 + Vector2(radius * 0.66, radius * 0.22), 1]]
 	for pot in shown:
 		var at: Vector2 = pot[0]
-		var owner: int = pot[1]
+		var player: int = pot[1]
 		BedArt.draw_contact_shadow(self, at, radius)
-		PlantArt.draw_pot(self, at, radius, owner)
+		PlantArt.draw_pot(self, at, radius, player)
 		Looks.draw_trim(self, id, at, radius)
-		PlantArt.draw_plant(self, Garden.ROSE, at, radius * 0.66, owner)
+		PlantArt.draw_plant(self, Garden.ROSE, at, radius * 0.66, player)
 
 
 ## A small wooden bed of four plots, in the look.
@@ -81,12 +81,11 @@ func _draw_bed(side: float) -> void:
 		BedArt.draw_plot_shadow(self, r)
 	for i in 4:
 		PlantArt.draw_soil(self, plots[i], i * 3 + 1)
-	for i in [0, 3]:
-		var centre := plots[i].get_center()
-		var owner := 0 if i == 0 else 1
+	for player in 2:
+		var centre: Vector2 = plots[player * 3].get_center()
 		BedArt.draw_contact_shadow(self, centre, plot * 0.41)
-		PlantArt.draw_pot(self, centre, plot * 0.41, owner)
-		PlantArt.draw_plant(self, Garden.ROSE if i == 0 else Garden.SUNFLOWER, centre, plot * 0.275, owner)
+		PlantArt.draw_pot(self, centre, plot * 0.41, player)
+		PlantArt.draw_plant(self, Garden.ROSE if player == 0 else Garden.SUNFLOWER, centre, plot * 0.275, player)
 	if not dim and id != "field":
 		Looks.draw_lights(self, id, bed, mat, Stars.clock() + 1.3, 1.0, 2)
 

@@ -26,6 +26,7 @@ var _stage: Control
 var _reveal: Control
 var _look_card_node: Control
 var _swept := false
+var _fade: Tween
 var _time := 0.0
 var _lit := 0
 
@@ -112,7 +113,7 @@ func _ready() -> void:
 		card.add_theme_stylebox_override("panel", _look_card())
 		holder.add_child(card)
 		var halo := LookPicture.new(look["id"], look["kind"])
-		halo.custom_minimum_size = Vector2(132, 100)
+		halo.custom_minimum_size = Vector2(150, 112)
 		card.add_child(halo)
 		_look_card_node = card
 		_line(_reveal, Strings.t("rewards.new_look", {"name": Strings.t("rewards.look_" + look["id"])}),
@@ -136,7 +137,8 @@ func _ready() -> void:
 		_time = 10.0
 	else:
 		modulate.a = 0.0
-		create_tween().tween_property(self, "modulate:a", 1.0, 0.25)
+		_fade = create_tween()
+		_fade.tween_property(self, "modulate:a", 1.0, 0.25)
 	_show_reveal()
 
 
@@ -145,6 +147,9 @@ func skip_ahead() -> void:
 	_time = maxf(_time, 10.0)
 	_lit = mini(ids.size(), MOST_STARS)
 	_swept = true
+	if _fade != null:
+		_fade.kill()
+	modulate.a = 1.0
 	_show_reveal()
 
 
