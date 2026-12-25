@@ -52,6 +52,7 @@ static func header(parent: Control, title: String) -> void:
 	back.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	quiet(back)
 	back.icon = chevron(true)
+	back.add_theme_constant_override("h_separation", 6)
 	var name_label := label(row, title, &"Title", true)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -93,28 +94,31 @@ static func quiet(out: Button) -> void:
 		out.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 
 
-## A row of a list: serif words on the left, a chevron on the right, a hairline under it.
-static func entry(parent: Control, text: String, action: Callable) -> Button:
+## A row of a list: a painted icon if named, serif words, a leaf pointing on, a hairline under.
+static func entry(parent: Control, text: String, action: Callable, icon := "") -> Button:
 	var out := button(parent, text, action)
 	out.theme_type_variation = &"EntryButton"
 	out.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	out.add_theme_font_override("font", Type.serif(600))
-	out.add_theme_font_size_override("font_size", 20)
+	out.add_theme_font_size_override("font_size", 21)
+	if not icon.is_empty():
+		Icons.on_button(out, icon, 34)
+		out.add_theme_constant_override("h_separation", 14)
 	var mark := chevron(false)
 	drawing(out, Vector2(16, 16), func(on: Control):
-		on.draw_texture(mark, Vector2.ZERO))
+		on.draw_texture_rect(mark, Rect2(Vector2.ZERO, on.size), false))
 	var arrow: Control = out.get_child(0)
 	arrow.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	arrow.offset_left = -26
+	arrow.offset_left = -28
 	arrow.offset_right = -10
-	arrow.offset_top = -8
-	arrow.offset_bottom = 8
+	arrow.offset_top = -9
+	arrow.offset_bottom = 9
 	return out
 
 
+## The way back (a painted arrow) or the way on (a leaf).
 static func chevron(left: bool) -> Texture2D:
-	var path := "M10 3 L5 8 L10 13" if left else "M6 3 L11 8 L6 13"
-	return UiTheme._icon(16, '<path d="%s" fill="none" stroke="#656555" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' % path)
+	return Icons.sized("back" if left else "chevron", 18)
 
 
 ## The name of a part of a page in small capitals, with a hairline under it.
@@ -167,10 +171,13 @@ static func drawing(parent: Control, size: Vector2, paint: Callable) -> Control:
 	return out
 
 
-## The mark for a neighbour already beaten: a ring with a tick, told apart by shape.
+## The mark for a neighbour already beaten: a rosette, told apart by shape.
 static func tick(parent: Control) -> Control:
-	return drawing(parent, Vector2(28, 28), func(on: Control):
-		var at := on.size * 0.5
-		on.draw_circle(at, 11.0, Palette.GREEN)
-		on.draw_polyline(PackedVector2Array([at + Vector2(-5, 0), at + Vector2(-2, 4), at + Vector2(6, -4)]),
-			Palette.CARD, 2.5, true))
+	return drawing(parent, Vector2(30, 30), func(on: Control):
+		Icons.draw(on, "ribbon", on.size * 0.5, 16.0))
+
+
+## Not beaten yet: an empty seed.
+static func blank(parent: Control) -> Control:
+	return drawing(parent, Vector2(30, 30), func(on: Control):
+		Icons.draw(on, "seed", on.size * 0.5, 15.0))

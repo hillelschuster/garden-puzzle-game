@@ -253,11 +253,18 @@ func _draw_scores() -> void:
 		var r := view.cell_rect(landing["cell"])
 		var player: int = landing["player"]
 		var age := clampf((time - depart) / (arrive - depart), 0.0, 1.0)
-		# Bloom: a gold ring, and a small hop of the plant.
-		draw_arc(r.get_center(), r.size.x * (0.46 if reduced else 0.3 + 0.24 * age), 0.0, TAU, 40,
-			Color(Palette.SUN, 1.0 - age * 0.7), 3.0, true)
-		if not reduced and age < 0.6:
-			_draw_piece(r, landing["plant"], player, 1.0 + 0.2 * sin(age / 0.6 * PI))
+		# Bloom: warm light under the plant, a small hop, and sparks around it.
+		Shine.glow(self, r.get_center(), r.size.x * (0.78 if reduced else 0.6 + 0.3 * age),
+			Color(Shine.GOLD, 0.75 * (1.0 - age)))
+		if not reduced:
+			if age < 0.6:
+				_draw_piece(r, landing["plant"], player, 1.0 + 0.2 * sin(age / 0.6 * PI))
+			for i in 3:
+				var way := Vector2.from_angle(TAU * i / 3.0 - 0.7 + age)
+				var side := r.size.x * 0.34 * sin(clampf(age * 1.4 - i * 0.12, 0.0, 1.0) * PI)
+				var at_spark := r.get_center() + way * r.size.x * (0.42 + 0.16 * age)
+				Shine.spark(self, at_spark, side, Shine.GOLD)
+				Shine.spark(self, at_spark, side * 0.5, Color.WHITE)
 		if time >= arrive:
 			continue
 		var at := r.get_center()

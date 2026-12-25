@@ -18,7 +18,8 @@ static func word(button: Button) -> void:
 		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	button.add_theme_color_override("font_color", Palette.MUTED)
 	button.add_theme_font_size_override("font_size", 13)
-	button.icon = UiTheme._icon(16, '<path d="M10 3 L5 8 L10 13" fill="none" stroke="#656555" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>')
+	Icons.on_button(button, "back", 16)
+	button.add_theme_constant_override("h_separation", 4)
 
 
 static func card() -> StyleBoxFlat:
