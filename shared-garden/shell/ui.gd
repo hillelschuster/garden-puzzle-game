@@ -367,9 +367,9 @@ static func soft_rule(parent: Control) -> Control:
 ## inside a gilded ring, lit from the upper left. `lit` adds a little warm light for a neighbour
 ## fully beaten.
 static func medallion(ci: CanvasItem, center: Vector2, radius: float, plant: int, lit := false) -> void:
-	BedArt.draw_contact_shadow(ci, center + Vector2(0, radius * 0.06), radius * 0.92, 0.55)
 	if lit:
-		BedArt.draw_glow(ci, center, radius * 1.45, Color(1.0, 0.86, 0.45, 0.55))
+		BedArt.draw_glow(ci, center, radius * 1.75, Color(1.0, 0.84, 0.40, 0.75))
+	BedArt.draw_contact_shadow(ci, center + Vector2(0, radius * 0.06), radius * 0.92, 0.55)
 	ci.draw_circle(center, radius, GOLD_EDGE, true, -1.0, true)
 	ci.draw_arc(center, radius - 0.8, PI * 0.95, PI * 1.6, 24, Color(GOLD_PALE, 0.95), 1.4, true)
 	ci.draw_arc(center, radius - 0.8, PI * 0.05, PI * 0.6, 24, Color(0.45, 0.30, 0.10, 0.45), 1.2, true)
@@ -379,14 +379,16 @@ static func medallion(ci: CanvasItem, center: Vector2, radius: float, plant: int
 	for i in 48:
 		var way := Vector2.from_angle(TAU * i / 48.0)
 		points.append(center + way * soil)
-		uvs.append(Vector2(0.5, 0.5) + way * 0.36)
+		uvs.append(Vector2(0.5, 0.5) + way * 0.30)
 	var pixels := 128
 	if ci.is_inside_tree():
 		pixels = ceili(soil * 2.0 * ci.get_screen_transform().get_scale().abs().x * 1.4)
 	ci.draw_colored_polygon(points, Color.WHITE, uvs, BedArt.texture("soil_1", pixels))
 	# The soil sits a little below the ring: in shadow at the upper left.
 	ci.draw_arc(center, soil - 1.5, PI * 0.9, PI * 1.75, 32, Color(0.13, 0.08, 0.04, 0.35), 3.0, true)
-	var pot := radius * 0.64
+	var pot := radius * 0.72
 	BedArt.draw_contact_shadow(ci, center, pot, 0.8)
 	PlantArt.draw_pot(ci, center, pot, 1)
-	PlantArt.draw_plant(ci, plant, center, pot * 0.66, 1)
+	PlantArt.draw_plant(ci, plant, center, pot * 0.72, 1)
+	if lit:  # a glint on the gilded ring
+		Shine.spark(ci, center + Vector2.from_angle(PI * 1.25) * (radius - 1.0), radius * 0.55, Color(1, 1, 1, 0.95))

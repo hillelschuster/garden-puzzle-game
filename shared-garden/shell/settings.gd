@@ -31,7 +31,7 @@ func _ready() -> void:
 		_plot(on, Rect2(48, 4, 38, 38), 2)
 		PlantArt.draw_shade(on, Rect2(48, 4, 38, 38)))
 	_sample(reading, "shell.key_warning", func(on: Control):
-		var plot := Rect2(26, 4, 38, 38)
+		var plot := Rect2(4, 4, 38, 38)
 		_plot(on, plot, 4)
 		_pot(on, plot, 1, Garden.LETTUCE)
 		on.draw_arc(plot.get_center(), plot.size.x * 0.43, 0.0, TAU, 48, Color8(255, 196, 52, 230), 1.6, true)
@@ -71,7 +71,7 @@ func _toggle(parent: Control, key: String, rule_above: bool) -> CheckButton:
 			box.draw_line(Vector2(58, 0.5), Vector2(box.size.x - 14, 0.5), Color(Palette.LINE, 0.9), 1.0))
 	var out := CheckButton.new()
 	out.text = Strings.t("shell." + key)
-	out.custom_minimum_size.y = 50
+	out.custom_minimum_size.y = 54
 	Icons.on_button(out, MARKS[key], 30)
 	out.add_theme_constant_override("h_separation", 14)
 	out.add_theme_font_override("font", Type.serif(600))
@@ -79,7 +79,7 @@ func _toggle(parent: Control, key: String, rule_above: bool) -> CheckButton:
 	var room := StyleBoxEmpty.new()
 	room.content_margin_left = 14
 	room.content_margin_right = 12
-	room.content_margin_top = 6
+	room.content_margin_top = 10
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		out.add_theme_stylebox_override(state, room)
 	out.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -89,7 +89,7 @@ func _toggle(parent: Control, key: String, rule_above: bool) -> CheckButton:
 	var inset := MarginContainer.new()  # in line with the switch's own words
 	inset.add_theme_constant_override("margin_left", 58)
 	inset.add_theme_constant_override("margin_right", 16)
-	inset.add_theme_constant_override("margin_bottom", 12)
+	inset.add_theme_constant_override("margin_bottom", 14)
 	inset.mouse_filter = Control.MOUSE_FILTER_PASS
 	box.add_child(inset)
 	Ui.label(inset, Strings.t("shell.%s_note" % key), &"Caption")

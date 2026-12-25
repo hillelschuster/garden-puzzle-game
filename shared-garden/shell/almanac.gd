@@ -29,8 +29,8 @@ func _ready() -> void:
 		if row.get_index() > 2:
 			row.draw.connect(func():
 				row.draw_line(Vector2(48, 0.5), Vector2(row.size.x, 0.5), Color(Palette.LINE, 0.9), 1.0))
-		Ui.drawing(row, Vector2(36, 36), func(on: Control):
-			Ui.medallion(on, on.size * 0.5, 17.0, plants.get(id, Garden.LETTUCE), false))
+		Ui.drawing(row, Vector2(38, 38), func(on: Control):
+			Ui.medallion(on, on.size * 0.5, 18.0, plants.get(id, Garden.LETTUCE), false))
 		var who := Ui.label(row, Strings.t("neighbours." + id))
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		who.add_theme_font_override("font", Type.serif(600))
@@ -72,15 +72,22 @@ func _ready() -> void:
 	for game in stats["recent"]:
 		var record: MatchRecord = game["record"]
 		var out := Ui.list_row(recent, _line(game), func(): App.goto("result", {"record": record}),
-			"laurel" if game["won"] else "seed", 48)
+			_mark(game), 48)
 		out.add_theme_font_size_override("font_size", 17)
 		out.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		out.add_theme_constant_override("icon_max_width", 26)
-		if not game["won"]:
+		if not game["won"] and game["kind"] != "same_phone":
 			out.add_theme_color_override("icon_normal_color", Color(1, 1, 1, 0.6))
 			out.add_theme_color_override("icon_pressed_color", Color(1, 1, 1, 0.6))
 			out.add_theme_color_override("icon_hover_color", Color(1, 1, 1, 0.6))
 		recent_buttons.append(out)
+
+
+## Won: a laurel. Lost: an empty seed. Two people on one phone: their two pots.
+func _mark(game: Dictionary) -> String:
+	if str(game["kind"]) == "same_phone":
+		return "pots"
+	return "laurel" if game["won"] else "seed"
 
 
 func _days(count: int) -> String:

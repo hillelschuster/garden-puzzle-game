@@ -6,10 +6,10 @@ extends Control
 const Ui := preload("res://shell/ui.gd")
 
 const COLUMNS := 3
-const ROW := 82.0
+const ROW := 90.0
 const PAD := 12.0
-const SOIL := 27.0   ## the round of soil each plant grows in; it fades out at its edge
-const PLANT := 21.0
+const SOIL := 28.0   ## the round of soil each plant grows in; it fades out at its edge
+const PLANT := 22.0
 const STEPS := 36
 
 
@@ -22,7 +22,7 @@ func _init() -> void:
 func _draw() -> void:
 	Ui.draw_card(self, Rect2(Vector2.ZERO, size))
 	# The afternoon light falling on the plate from the upper left.
-	BedArt.draw_glow(self, Vector2(size.x * 0.12, size.y * 0.05), size.x * 0.75, Color(1.0, 0.95, 0.78, 0.35))
+	BedArt.draw_glow(self, Vector2(size.x * 0.12, size.y * 0.05), size.x * 0.75, Color(1.0, 0.95, 0.80, 0.22))
 	_frame(Rect2(Vector2(6, 6), size - Vector2(12, 12)))
 	var width := (size.x - PAD * 2) / COLUMNS
 	var name_font := Type.serif(600)
@@ -31,13 +31,13 @@ func _draw() -> void:
 		var plant: int = Garden.PLANTS[i]
 		@warning_ignore("integer_division")
 		var at := Vector2(PAD + width * (i % COLUMNS), PAD + ROW * (i / COLUMNS))
-		var centre := at + Vector2(width * 0.5, 31)
+		var centre := at + Vector2(width * 0.5, 34)
 		_soil(centre, i)
 		BedArt.draw_contact_shadow(self, centre, PLANT * 0.9, 0.45)
 		PlantArt.draw_plant(self, plant, centre, PLANT, 1)
-		draw_string(name_font, at + Vector2(0, 67), BoardText.plant_name(plant),
+		draw_string(name_font, at + Vector2(0, 74), BoardText.plant_name(plant),
 			HORIZONTAL_ALIGNMENT_CENTER, width, 17, Palette.INK)
-		draw_string(role_font, at + Vector2(0, 81), Strings.t("shell.role_" + Garden.NAMES[plant]),
+		draw_string(role_font, at + Vector2(0, 89), Strings.t("shell.role_" + Garden.NAMES[plant]),
 			HORIZONTAL_ALIGNMENT_CENTER, width, 14, Palette.MUTED)
 	# Hairlines between the specimens that fade at their ends, as on a printed plate.
 	for column in range(1, COLUMNS):
@@ -60,7 +60,7 @@ func _frame(rect: Rect2) -> void:
 ## A round of worked soil, solid most of the way out, whose edge fades into the paper.
 func _soil(centre: Vector2, index: int) -> void:
 	var soil := BedArt.texture(BedArt.soil_of(index * 5 + 2), _pixels(SOIL * 2.0))
-	var solid := Color(1, 1, 1, 0.92)
+	var solid := Color(1, 1, 1, 0.85)
 	var clear := Color(1, 1, 1, 0.0)
 	var middle := PackedVector2Array()
 	var middle_uv := PackedVector2Array()
