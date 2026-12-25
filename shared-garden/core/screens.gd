@@ -11,5 +11,6 @@ const PATHS := {
 	"friends": "res://online/friends_screen.tscn",
 	"replay": "res://replay/replay_screen.tscn",
 	"almanac": "res://shell/almanac.tscn",
+	"collection": "res://rewards/collection.tscn",
 	"settings": "res://shell/settings.tscn",
 }

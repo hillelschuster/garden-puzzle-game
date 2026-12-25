@@ -5,6 +5,9 @@ extends Control
 
 const Ui := preload("res://shell/ui.gd")
 const Plate := preload("res://shell/plate.gd")
+const Rewards := preload("res://rewards/rewards.gd")
+const StarBar := preload("res://rewards/star_bar.gd")
+const Moment := preload("res://rewards/moment.gd")
 
 var buttons: Dictionary = {}  ## text key -> Button
 
@@ -40,7 +43,15 @@ func _ready() -> void:
 	_row(column, "daily", func(): App.goto("daily"))
 	if not fresh:
 		_row(column, "lessons", func(): App.goto("lessons"))
-	Ui.gap(column, 14)
+	Ui.gap(column, 12)
+	Rewards.sync()
+	var stars := StarBar.new()
+	stars.pressed.connect(func():
+		Feedback.play(&"tap")
+		App.goto("collection"))
+	column.add_child(stars)
+	buttons["collection"] = stars
+	Ui.gap(column, 4)
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
@@ -50,6 +61,7 @@ func _ready() -> void:
 		out.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		out.custom_minimum_size.y = 48
 		buttons[screen] = out
+	Moment.show_new(self)  # anything earned that was not seen, such as stars from older matches
 
 
 func _lead(parent: Control, key: String, action: Callable) -> void:

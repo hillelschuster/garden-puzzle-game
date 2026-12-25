@@ -5,6 +5,7 @@ extends Control
 const Steps := preload("res://replay/replay_steps.gd")
 const Strip := preload("res://replay/replay_strip.gd")
 const Clip := preload("res://replay/season_clip.gd")
+const Looks := preload("res://rewards/looks.gd")
 const PLAY_PAUSE := 0.6   ## seconds between plantings while playing
 const CLIP_PATH := "user://clips/shared-garden.gif"
 
@@ -31,6 +32,7 @@ var _made := false  ## the clip of this match is already saved
 
 func open(params: Dictionary) -> void:
 	record = params.get("record")
+	Looks.dress(record.seats if record != null else [])
 	_build()
 	if record == null:
 		info.text = Strings.t("replay.no_match")

@@ -25,6 +25,7 @@ The design (rules, screens, look, "done when" for each block) is the document
 | `daily/`, `text/en/daily.json`, `tests/daily/` | Daily Garden (2) | puzzles, streak, share card |
 | `shell/`, `text/en/shell.json`, `tests/shell/` | Shell (2) | home, neighbour ladder, almanac, settings |
 | `replay/`, `text/en/replay.json`, `tests/replay/` | Replay (2) | replay screen, season clip, `Share` |
+| `rewards/`, `text/en/rewards.json`, `tests/rewards/` | Rewards | stars, unlockable looks, the celebration and the `collection` screen. Looks only change drawing; `Looks.dress(seats)` says whose pots wear a trim |
 | `store/` | Store package (3) | listing text, pictures, privacy policy |
 
 ## The engine (read, don't change)
@@ -78,7 +79,7 @@ Bots: `clone()` + `apply(m)` without a report is the cheap path. Each move must 
   `Palette.*`, `UiTheme.build()`.
 - `Feedback.play(&"plant")`, events listed in `season_turn/feedback.gd`.
 - `Save.get_value / set_value(section, key)`: sections `settings` (`sound`, `vibration`,
-  `reduced_motion`, `music`), `daily`, `lessons`, `online`. Finished matches:
+  `reduced_motion`, `music`), `daily`, `lessons`, `online`, `rewards`. Finished matches:
   `Save.add_finished_match(record, winner)` (the match screen calls it) and `Save.finished_matches()`.
 - `Strings.t("file.key", {"name": value})` reads `text/en/<file>.json`. No words on screen are
   written in code. Another language can be one file, `text/<language>/all.json` with keys
