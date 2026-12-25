@@ -70,7 +70,7 @@ STEP="running the job and waiting for the notification"
 found=
 for _ in $(seq 20); do
   shown=$("$ADB" shell dumpsys notification --noredact)
-  grep -q "Your turn in match $code" <<< "$shown" && found=1 && break
+  grep -q "Your turn in game $code" <<< "$shown" && found=1 && break
   sleep 3
 done
 [ -n "$found" ]
@@ -78,4 +78,4 @@ done
 sleep 5
 "$ADB" exec-out screencap -p > build/notice.png
 "$ADB" shell cmd statusbar collapse
-echo "::notice title=notice::with the app closed, the friend planted and the phone showed \"Your turn in match $code\""
+echo "::notice title=notice::with the app closed, the friend planted and the phone showed \"Your turn in game $code\""
