@@ -87,6 +87,9 @@ Bots: `clone()` + `apply(m)` without a report is the cheap path. Each move must 
 
 This workspace cannot download Godot or the Android tools, so GitHub builds and tests.
 
+**The repository is public.** Put nothing personal in it: no names, addresses, emails, keys or
+notes about people, in files, commit messages or screen pictures.
+
 - Add `tests/<block>/test_*.gd` extending `TestCase`; methods named `test_*` run.
   An error message from any script fails the run.
 - Failures show as annotations on the commit's check run:
@@ -95,9 +98,11 @@ This workspace cannot download Godot or the Android tools, so GitHub builds and 
 - Check syntax before pushing: `pip install gdtoolkit`, then `gdparse <files>`.
 - Screen pictures: a commit message with `[screens]` (always on `shared-garden`); they are the
   `screens` artifact. Extra pictures: `tests/<block>/shots.gd`, `static func shots()`.
+  Workspaces cannot download artifacts (their network blocks GitHub's file store), so read
+  results from the annotations and look at pictures on a machine that can.
 - The APK is the `shared-garden-apk` artifact of a run on `shared-garden`. `[smoke]` in the
   commit message also installs and opens it on an emulator.
-- Included Actions minutes are shared with the account's other projects. Push in batches.
+- Standard GitHub runners cost nothing while the repository is public.
 
 ## Things to know early
 

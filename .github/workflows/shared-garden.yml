@@ -3,7 +3,6 @@ name: Shared Garden
 # Tests run on every branch that touches the game. The APK is built on the shared-garden branch.
 # In a commit message: [screens] takes pictures of the screens on any branch,
 # [smoke] also opens the app on an Android emulator.
-# The account's included Actions minutes are shared with its other projects, so push in batches.
 on:
   push:
     paths:
@@ -33,7 +32,7 @@ jobs:
           key: godot-editor-4.7.2
       - run: tools/ci/get_godot.sh
       - run: tools/ci/test.sh
-      # Pictures of every screen. Minutes are limited, so only where they are needed.
+      # Pictures of every screen.
       - if: github.ref == 'refs/heads/shared-garden' || contains(github.event.head_commit.message, '[screens]')
         run: tools/ci/screenshots.sh
       - if: github.ref == 'refs/heads/shared-garden' || contains(github.event.head_commit.message, '[screens]')
