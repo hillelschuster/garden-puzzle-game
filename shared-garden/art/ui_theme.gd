@@ -7,7 +7,8 @@ class_name UiTheme
 ## Button. PanelContainer and Panel are cards already.
 
 const SERIF_BOLD := Type.SERIF_PATH  ## for code that loads the serif itself
-const CORNER := 6                    ## one corner for every control and card
+const CORNER := 12                   ## one corner for every control and card
+const SHADOW := Color(0.20, 0.12, 0.05, 0.10)  ## the soft shadow a card throws on the paper
 
 
 static func build() -> Theme:
@@ -42,9 +43,10 @@ static func _labels(theme: Theme) -> void:
 
 
 static func _buttons(theme: Theme) -> void:
-	var normal := _box(Palette.CARD, CORNER, Palette.RULE, 1)
+	var normal := _box(Palette.CARD, CORNER, Palette.LINE.darkened(0.06), 1)
 	normal.content_margin_left = 16  # room for a painted icon at the edge
 	normal.content_margin_right = 16
+	_lift(normal, 4, 2)
 	var chosen := _box(Palette.SOIL, CORNER, Palette.INK, 1)
 	var off := _box(Color(Palette.SOIL, 0.6), CORNER, Palette.LINE, 1)
 	_button_boxes(theme, "Button", normal, chosen, off)
@@ -52,11 +54,8 @@ static func _buttons(theme: Theme) -> void:
 	theme.set_font("font", "Button", Type.sans_bold())
 
 	theme.set_type_variation("PrimaryButton", "Button")
-	var main := _box(Palette.NIGHT, CORNER)
-	var main_down := _box(Palette.NIGHT.darkened(0.3), CORNER)
-	for box in [main, main_down]:
-		box.content_margin_left = 16
-		box.content_margin_right = 16
+	var main := enamel(Color8(62, 82, 150), Palette.NIGHT, Color8(24, 33, 70))
+	var main_down := enamel(Palette.NIGHT, Color8(30, 41, 84), Color8(20, 27, 58), true)
 	_button_boxes(theme, "PrimaryButton", main, main_down, off)
 	_button_colors(theme, "PrimaryButton", Palette.CARD, Palette.MUTED)
 
@@ -154,6 +153,7 @@ static func _fields(theme: Theme) -> void:
 static func _panels(theme: Theme) -> void:
 	var card := _box(Palette.CARD, CORNER, Palette.LINE, 1)
 	card.set_content_margin_all(16)
+	_lift(card, 10, 3)
 	for type in ["Panel", "PanelContainer", "PopupPanel", "PopupMenu", "TooltipPanel"]:
 		theme.set_stylebox("panel", type, card)
 	theme.set_stylebox("panel", "ScrollContainer", StyleBoxEmpty.new())
@@ -223,6 +223,46 @@ static func _bars(theme: Theme) -> void:
 		theme.set_color("font_unselected_color", type, Palette.MUTED)
 		theme.set_color("font_hovered_color", type, Palette.INK)
 	theme.set_stylebox("panel", "TabContainer", StyleBoxEmpty.new())
+
+
+## A soft shadow under a box, as if it lay on the paper.
+static func _lift(box: StyleBoxFlat, spread: int, drop: int) -> void:
+	box.shadow_color = SHADOW
+	box.shadow_size = spread
+	box.shadow_offset = Vector2(0, drop)
+	box.anti_aliasing = true
+
+
+## Glazed enamel for the one main button of a screen: lighter at the top where the light falls,
+## a thin bright edge along the top, and a soft shadow under it. `down` is the pressed look.
+static func enamel(top: Color, bottom: Color, edge: Color, down := false) -> StyleBoxTexture:
+	var u := 48  # drawing units; the box is 48 square with room for the shadow
+	var inset := 5.0
+	var drop := 1.0 if down else 3.0
+	var body := ""
+	for i in 4:  # the shadow: rounded boxes laid one over another, softer outward
+		var g := 4.0 - i
+		body += '<rect x="%f" y="%f" width="%f" height="%f" rx="%f" fill="#2A1A0C" opacity="%f"/>' % [
+			inset - g, inset - g + drop, u - 2 * inset + 2 * g, u - 2 * inset + 2 * g, CORNER + g, 0.035 + 0.02 * i]
+	body += '<defs><linearGradient id="e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#%s"/>' % top.to_html(false)
+	body += '<stop offset="1" stop-color="#%s"/></linearGradient></defs>' % bottom.to_html(false)
+	var w := u - 2 * inset
+	body += '<rect x="%f" y="%f" width="%f" height="%f" rx="%d" fill="url(#e)" stroke="#%s" stroke-width="1"/>' % [
+		inset, inset, w, w, CORNER, edge.to_html(false)]
+	if not down:  # light caught along the top edge
+		body += '<path d="M%f %f L%f %f" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="1.2" stroke-linecap="round"/>' % [
+			inset + CORNER * 0.8, inset + 1.4, u - inset - CORNER * 0.8, inset + 1.4]
+	var box := StyleBoxTexture.new()
+	box.texture = _painted(u, body)
+	var corner := inset + CORNER + 2.0
+	box.texture_margin_left = corner
+	box.texture_margin_right = corner
+	box.texture_margin_top = corner
+	box.texture_margin_bottom = corner
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		box.set_expand_margin(side, inset)
+		box.set_content_margin(side, 16.0 if side == SIDE_LEFT or side == SIDE_RIGHT else 10.0)
+	return box
 
 
 static func _box(fill: Color, radius: int, edge: Color = Color.TRANSPARENT, width: int = 0) -> StyleBoxFlat:

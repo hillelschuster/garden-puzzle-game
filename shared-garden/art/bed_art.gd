@@ -5,18 +5,18 @@ class_name BedArt
 ## The light always falls from the upper left, as on the plants.
 
 const FILES := {
-	"soil_0": preload("res://art/textures/soil_0.png"),
-	"soil_1": preload("res://art/textures/soil_1.png"),
-	"soil_2": preload("res://art/textures/soil_2.png"),
-	"soil_3": preload("res://art/textures/soil_3.png"),
-	"compost_0": preload("res://art/textures/compost_0.png"),
-	"compost_1": preload("res://art/textures/compost_1.png"),
-	"shade": preload("res://art/textures/shade.png"),
-	"pond": preload("res://art/textures/pond.png"),
-	"bed": preload("res://art/textures/bed.png"),
-	"plot_shadow": preload("res://art/textures/plot_shadow.png"),
-	"contact_shadow": preload("res://art/textures/contact_shadow.png"),
-	"glow": preload("res://art/textures/glow.png"),
+	"soil_0": "res://art/textures/soil_0.png",
+	"soil_1": "res://art/textures/soil_1.png",
+	"soil_2": "res://art/textures/soil_2.png",
+	"soil_3": "res://art/textures/soil_3.png",
+	"compost_0": "res://art/textures/compost_0.png",
+	"compost_1": "res://art/textures/compost_1.png",
+	"shade": "res://art/textures/shade.png",
+	"pond": "res://art/textures/pond.png",
+	"bed": "res://art/textures/bed.png",
+	"plot_shadow": "res://art/textures/plot_shadow.png",
+	"contact_shadow": "res://art/textures/contact_shadow.png",
+	"glow": "res://art/textures/glow.png",
 }
 
 ## The wooden bed picture (bed.png, 1024 square): the rail and the shadow it throws.
@@ -32,12 +32,20 @@ const SEASON_LIGHT := [Color(1.0, 0.97, 0.80, 0.10), Color(1.0, 0.86, 0.48, 0.13
 	Color(1.0, 0.68, 0.38, 0.12), Color(0.80, 0.88, 1.0, 0.12)]
 
 static var _sized: Dictionary = {}
+static var _loaded: Dictionary = {}
+
+
+## Loaded when first drawn (not preloaded, so scripts parse before the pictures are imported).
+static func _source(name: String) -> Texture2D:
+	if not _loaded.has(name):
+		_loaded[name] = load(FILES[name])
+	return _loaded[name]
 
 
 ## A painted surface, made for about `pixels` on screen.
 static func texture(name: String, pixels: int) -> Texture2D:
 	var size := clampi(nearest_po2(maxi(pixels, 16)), 16, 1024)
-	var source: Texture2D = FILES[name]
+	var source: Texture2D = _source(name)
 	if size >= source.get_width():
 		return source
 	var key := "%s@%d" % [name, size]

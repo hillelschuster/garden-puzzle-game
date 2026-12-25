@@ -10,6 +10,7 @@ const Looks := preload("res://rewards/looks.gd")
 const BedLights := preload("res://rewards/bed_lights.gd")
 
 const COMPOST_DOT := Color8(128, 96, 62)
+const FRAME := 7.0                       ## room round the plots, for overlays drawn over the bed
 const RAIL := 0.036                      ## the wooden rail, as a share of the bed's side
 const PAD := 0.012                       ## soil between the rail and the plots, share of the inside
 const GAP := 0.013                       ## soil between plots, share of the inside
