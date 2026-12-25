@@ -14,7 +14,7 @@ and who owns which folder).
 - Anything that costs money, opens an account, accepts terms, deploys a server or publishes to a
   store needs the owner's own yes, or is theirs to do (see "Only the owner can do").
 
-## State (25 December 2026, after joining lessons and neighbours)
+## State (25 December 2026, after joining the menus)
 
 | Part | Where | State |
 | --- | --- | --- |
@@ -25,19 +25,21 @@ and who owns which folder).
 | Friend matches (server + app) | `shared-garden` (PR #4) | Joined; switched off until the server is live (below) |
 | Neighbours (five computer opponents) | `shared-garden` (PR #6) | Joined; no phone has timed them |
 | Lessons (First Spring) | `shared-garden` (PR #5) | Joined; no person has timed them |
-| Daily Garden, Shell, Replay | branches `sg/daily`, `sg/shell`, `sg/replay` | Being built elsewhere; join each when its pull request is green. A missing branch means build it |
-| Join and test, Store package | | Not started |
+| Shell (home, ladder, almanac, settings, one-file translation) | `shared-garden` (PR #7) | Joined |
+| Daily Garden, Replay | branches `sg/daily`, `sg/replay` | Being built elsewhere; join each when its pull request is green. A missing branch means build it |
+| Store package | `store/` | Draft: texts, privacy policy, icon, feature graphic. Screenshots to add |
+| Join and test | | Not started |
 
 The APK builds, and opens on an Android 14 emulator to the home screen. The join also added: an
-unfinished match on this phone is kept when you leave it (home shows "Continue match"; the Shell
-block must keep that button), adaptive launcher icon layers, and a Rematch button after friend
+unfinished match on this phone is kept when you leave it (home shows "Continue match"), adaptive launcher icon layers, and a Rematch button after friend
 matches. Nobody has tried the app on a real phone.
 
 ## What remains, in order
 
-1. Merge Daily Garden, Shell and Replay (into `shared-garden`, then check the screens).
+1. Merge Daily Garden and Replay (into `shared-garden`, then check the screens). The almanac reads
+   the streak from Save section `daily` (`streak`, `best`, `last_solved`): check it shows.
 2. Join and test: every screen looked at, fixes, every "Done when" met.
-3. Store package.
+3. Finish the store package (`store/README.md`).
 
 | Part | Folder | What it holds | Done when |
 | --- | --- | --- | --- |
@@ -149,6 +151,10 @@ things to try are a 6x6 bed and three seasons, before new content.
 - Publish on Google Play: developer account with identity check; new personal accounts need 12
   testers who stay in for 14 days before public release, then a review.
 - iPhone later: Apple Developer Program.
+
+## Leftovers
+
+The branch `sg/screens-shell` was a temporary set of screen pictures and can be deleted.
 
 ## Going live with friend matches
 
