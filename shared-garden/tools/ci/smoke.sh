@@ -36,7 +36,10 @@ if [ -n "${SMOKE_SERVER:-}" ]; then
 fi
 "$ADB" emu kill > /dev/null 2>&1 || true
 if [ -z "$PID" ] || grep -qE "SCRIPT ERROR|FATAL EXCEPTION|Fatal signal" build/logcat.txt; then
-  grep -E "SCRIPT ERROR|FATAL|Fatal signal|godot" build/logcat.txt | head -20 | awk '{printf "%s%%0A", $0}' | sed 's/^/::error title=smoke::/'
+  # Say which it was, with the lines that matter (the system's window chatter left out).
+  { [ -n "$PID" ] || echo "the app was not running 40 s after opening"
+    grep -E "SCRIPT ERROR|FATAL|Fatal signal| godot |AndroidRuntime|DEBUG +:|sharedgarden.*(died|crash|ANR)|lowmemorykiller" build/logcat.txt |
+      cut -c1-220 | head -30; } | awk '{printf "%s%%0A", $0}' | sed 's/^/::error title=smoke::/'
   echo
   exit 1
 fi
