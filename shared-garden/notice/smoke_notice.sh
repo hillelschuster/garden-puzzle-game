@@ -16,7 +16,7 @@ finish() {
   code=$?
   kill -- -"$SERVER" 2> /dev/null || true
   if [ $code -ne 0 ]; then
-    said=$( { "$ADB" logcat -d | grep -E "TurnCheck|sharedgarden|JavaClass| E godot" | tail -20; "$ADB" shell run-as $APP ls files;
+    said=$( { "$ADB" logcat -d | grep -E "TurnCheck|JavaClass|SecurityException| E godot|AndroidRuntime" | grep -v -E "WindowManager|cached shader|shader_gles3" | head -20; "$ADB" shell run-as $APP ls files;
       tail -5 "$WORK/server.log"; } 2>&1 | head -40 | awk '{printf "%s%%0A", $0}' || true)
     echo "::error title=notice::stopped at ${STEP:-setup}%0A$said"
   fi
