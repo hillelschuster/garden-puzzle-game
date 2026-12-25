@@ -24,6 +24,32 @@ func test_every_part_is_reachable_from_home() -> void:
 	Save.set_value("match", "current", kept)
 
 
+func test_a_new_player_is_offered_the_lessons_first() -> void:
+	var kept: Variant = Save.get_value("match", "current", {})
+	var history: Array = Save.finished_matches()
+	var done: Variant = Save.get_value("lessons", "finished", false)
+	Save.set_value("match", "current", {})
+	Save.set_value("history", "matches", [])
+	Save.set_value("lessons", "finished", false)
+	_open_app()
+	App.goto("home")
+	await _frames(3)
+	var first: Button = App.current_screen.buttons["lessons"]
+	check_eq(first.theme_type_variation, &"PrimaryButton", "lessons lead")
+	check(first.get_index() < App.current_screen.buttons["play_neighbour"].get_index(), "and come first")
+	Save.set_value("lessons", "finished", true)
+	App.goto("new_match")
+	await _frames(3)
+	App.goto("home")
+	await _frames(3)
+	check_eq(App.current_screen.buttons["play_neighbour"].theme_type_variation, &"PrimaryButton",
+		"then playing leads")
+	_close_app()
+	Save.set_value("lessons", "finished", done)
+	Save.set_value("history", "matches", history)
+	Save.set_value("match", "current", kept)
+
+
 func test_the_ladder_seats_whoever_plants_first() -> void:
 	var before: Variant = Save.get_value("shell", "you_first", true)
 	Save.set_value("shell", "you_first", true)
@@ -139,11 +165,11 @@ func test_every_menu_word_exists() -> void:
 	# Keys put together in code, which the search above cannot see.
 	for key in ["almanac", "settings", "sound", "vibration", "reduced_motion", "sound_note",
 			"vibration_note", "reduced_motion_note", "continue_match", "play_neighbour",
-			"play_same_phone", "friends", "daily", "lessons", "won_neighbour", "lost_neighbour",
+			"play_same_phone", "friends", "daily", "lessons", "new_here", "won_neighbour", "lost_neighbour",
 			"won_friend", "lost_friend"]:
 		check(Strings.has("shell." + key), "missing shell." + key)
 	for id in load("res://neighbours/neighbours.gd").LADDER:
-		check(Strings.has("shell.style_" + id), "no line about " + id)
+		check(Strings.has("neighbours.%s_about" % id), "no line about " + id)
 
 
 func _entry(seats: Array, winner: int, meta: Dictionary = {}) -> Dictionary:

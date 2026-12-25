@@ -37,7 +37,6 @@ class Camera extends Node:
 			return
 		await _take(folder, "shell_first_start", "home", Vector2i(390, 844), func():
 			Save.set_value("match", "current", {}))
-		await _take(folder, "shell_small_phone", "home", Vector2i(360, 640))
 		await _take(folder, "shell_almanac_long", "almanac", Vector2i(390, 1400))
 		await _take(folder, "shell_settings_long", "settings", Vector2i(390, 1100))
 		await _take_friends(folder)

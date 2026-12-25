@@ -1,5 +1,6 @@
 extends Control
 ## The first screen: the kept match if there is one, the ways to play, then almanac and settings.
+## Someone who has neither finished a match nor the lessons is offered the lessons first.
 
 const Ui := preload("res://shell/ui.gd")
 const Neighbours := preload("res://neighbours/neighbours.gd")
@@ -16,15 +17,21 @@ func _ready() -> void:
 	Ui.gap(column, 10)
 
 	var kept := Save.unfinished_match()
+	var fresh: bool = kept == null and Save.finished_matches().is_empty() \
+		and not Save.get_value("lessons", "finished", false)
+	if fresh:
+		_button(column, "lessons", func(): App.goto("lessons"), true)
+		Ui.label(column, Strings.t("shell.new_here"), &"Caption", true)
 	if kept != null:
 		_button(column, "continue_match", func(): App.goto("match", {"record": kept}), true)
 		Ui.label(column, _describe(kept), &"Caption", true)
-	_button(column, "play_neighbour", func(): App.goto("new_match"), kept == null)
+	_button(column, "play_neighbour", func(): App.goto("new_match"), kept == null and not fresh)
 	_button(column, "play_same_phone",
 		func(): App.goto("match", {"seats": [{"type": "human"}, {"type": "human"}]}))
 	_button(column, "friends", func(): App.goto("friends"))
 	_button(column, "daily", func(): App.goto("daily"))
-	_button(column, "lessons", func(): App.goto("lessons"))
+	if not fresh:
+		_button(column, "lessons", func(): App.goto("lessons"))
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)

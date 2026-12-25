@@ -84,7 +84,7 @@ func _neighbour(column: Control, id: String, beaten: bool) -> Button:
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(words)
 	Ui.label(words, Strings.t("neighbours." + id), &"Heading")
-	Ui.label(words, Strings.t("shell.style_" + id), &"Caption")
+	Ui.label(words, Strings.t("neighbours.%s_about" % id), &"Caption")
 
 	if beaten:
 		var mark := VBoxContainer.new()

@@ -9,6 +9,7 @@
 	"friends": "Play a friend",
 	"daily": "Daily Garden",
 	"lessons": "First Spring",
+	"new_here": "New here? Four short lessons show how the garden grows.",
 	"almanac": "Almanac",
 	"settings": "Settings",
 
@@ -18,11 +19,6 @@
 	"they_first": "Neighbour",
 	"first_rule": "The first gardener gets 1 point and wins ties.",
 	"beaten": "Beaten",
-	"style_beginner": "Plants without much of a plan. A good first match.",
-	"style_rose_grower": "Builds hives and roses, the richest flowers.",
-	"style_mint_spreader": "Lets mint creep towards your lettuce.",
-	"style_shade_maker": "Uses sunflowers to shade what you need in the sun.",
-	"style_old_hand": "Knows every trick and looks ahead. The hardest.",
 
 	"neighbours_beaten": "Neighbours beaten: {count} of {total}",
 	"won_lost": "{won} won, {lost} lost",

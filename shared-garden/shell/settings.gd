@@ -50,7 +50,7 @@ func _ready() -> void:
 ## The whole row is the switch.
 func _toggle(parent: Control, key: String) -> CheckButton:
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 0)
+	box.add_theme_constant_override("separation", -6)  # the note hugs its switch
 	parent.add_child(box)
 	var out := CheckButton.new()
 	out.text = Strings.t("shell." + key)
