@@ -14,7 +14,7 @@ and who owns which folder).
 - Anything that costs money, opens an account, accepts terms, deploys a server or publishes to a
   store needs the owner's own yes, or is theirs to do (see "Only the owner can do").
 
-## State (25 December 2026, after the first join)
+## State (25 December 2026, after joining lessons and neighbours)
 
 | Part | Where | State |
 | --- | --- | --- |
@@ -23,8 +23,9 @@ and who owns which folder).
 | Season turn (animation, sounds, vibration) | `shared-garden` (PR #2) | Joined |
 | Art (pieces, theme, fonts, icon) | `shared-garden` (PR #3) | Joined |
 | Friend matches (server + app) | `shared-garden` (PR #4) | Joined; switched off until the server is live (below) |
-| Neighbours (five computer opponents) | branch `sg/neighbours` when pushed | In progress elsewhere. If the branch never appears, build it. On `shared-garden` they move at random |
-| Lessons, Daily Garden, Shell, Replay | placeholders | Not started |
+| Neighbours (five computer opponents) | `shared-garden` (PR #6) | Joined; no phone has timed them |
+| Lessons (First Spring) | `shared-garden` (PR #5) | Joined; no person has timed them |
+| Daily Garden, Shell, Replay | branches `sg/daily`, `sg/shell`, `sg/replay` | Being built elsewhere; join each when its pull request is green. A missing branch means build it |
 | Join and test, Store package | | Not started |
 
 The APK builds, and opens on an Android 14 emulator to the home screen. The join also added: an
@@ -34,10 +35,9 @@ matches. Nobody has tried the app on a real phone.
 
 ## What remains, in order
 
-1. Merge Neighbours when its pull request is green (into `shared-garden`, then check the screens).
-2. Build Lessons, Daily Garden, Shell and Replay.
-3. Join and test: every screen looked at, fixes, every "Done when" met.
-4. Store package.
+1. Merge Daily Garden, Shell and Replay (into `shared-garden`, then check the screens).
+2. Join and test: every screen looked at, fixes, every "Done when" met.
+3. Store package.
 
 | Part | Folder | What it holds | Done when |
 | --- | --- | --- | --- |
