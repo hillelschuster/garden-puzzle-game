@@ -316,6 +316,7 @@ func _refresh() -> void:
 		header.score[p] = _shown.score[p]
 	var season := mini(_shown.season, config.seasons - 1)
 	header.season = season
+	header.seasons = config.seasons
 	header.title = Strings.t("board.season_%d" % (season % 4))
 	header.note = Strings.t("board.season_of", {"season": season + 1, "total": config.seasons})
 	var turns: Array[int] = []
