@@ -1,0 +1,6 @@
+{
+	"status": "Season {season} of 4 · Gardener {player} to plant\n{a} : {b}",
+	"result": "Gardener {player} wins\n{a} : {b}",
+	"replay": "Watch the year again",
+	"seat_unavailable": "That opponent is not available yet"
+}

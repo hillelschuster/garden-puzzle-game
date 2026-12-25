@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Installs the emulator APK on an Android emulator, opens it and checks it keeps running.
+set -euo pipefail
+SDK=${ANDROID_HOME:?}
+APP=app.sharedgarden.game
+IMAGE="system-images;android-34;default;x86_64"
+echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+# No licence prompts are answered here: the runner image ships with what it accepted.
+"$SDK/cmdline-tools/latest/bin/sdkmanager" "emulator" "platform-tools" "$IMAGE" < /dev/null > /dev/null
+echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n smoke -k "$IMAGE" --force > /dev/null
+"$SDK/emulator/emulator" -avd smoke -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot > /tmp/emulator.log 2>&1 &
+ADB=$SDK/platform-tools/adb
+timeout 300 "$ADB" wait-for-device
+timeout 300 bash -c "until [ \"\$($ADB shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 3; done"
+"$ADB" install build/shared-garden-emulator.apk
+"$ADB" logcat -c
+"$ADB" shell monkey -p $APP -c android.intent.category.LAUNCHER 1 > /dev/null
+sleep 40
+"$ADB" logcat -d > build/logcat.txt
+"$ADB" exec-out screencap -p > build/smoke.png
+PID=$("$ADB" shell pidof $APP | tr -d '\r' || true)
+"$ADB" emu kill > /dev/null 2>&1 || true
+if [ -z "$PID" ] || grep -qE "SCRIPT ERROR|FATAL EXCEPTION|Fatal signal" build/logcat.txt; then
+  grep -E "SCRIPT ERROR|FATAL|Fatal signal|godot" build/logcat.txt | head -20 | awk '{printf "%s%%0A", $0}' | sed 's/^/::error title=smoke::/'
+  echo
+  exit 1
+fi
+grep -E " godot " build/logcat.txt | head -20 || true
+echo "::notice title=smoke::installed on an Android 14 emulator, opened, still running after 40 s, no script errors"
