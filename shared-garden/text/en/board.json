@@ -70,5 +70,11 @@
 	"level": "Level scores: the gardener who went first wins.",
 	"replay": "Watch the year again",
 	"rematch": "Rematch, sides swapped",
-	"seat_unavailable": "That opponent is not available yet"
+	"seat_unavailable": "That opponent is not available yet",
+
+	"replace_title": "Start a new match?",
+	"replace_text": "You have an unfinished match. {match}. Planting in a new match replaces it.",
+	"replace_continue": "Continue that match",
+	"replace_new": "Start a new one",
+	"replace_cancel": "Cancel"
 }
