@@ -100,3 +100,13 @@ func test_report_adds_up() -> void:
 	check_eq(points, Array(report.score_after), "scored entries explain the score")
 	check(report.spreads.size() == 1, "the one mint spreads once")
 	check_eq(state.season, 1, "the season turned")
+
+
+func test_resolved_matches_the_forecast() -> void:
+	var state := GardenState.new_game()
+	for i in 23:
+		state.apply(state.legal_moves()[(i * 7) % state.legal_moves().size()])
+		var report := state.forecast()
+		var quick := state.resolved()
+		check_eq(quick.kind, report.after.kind, "the same bed")
+		check_eq(quick.score, report.after.score, "the same points")

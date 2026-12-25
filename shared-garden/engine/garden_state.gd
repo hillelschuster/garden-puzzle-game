@@ -166,6 +166,14 @@ func forecast() -> SeasonReport:
 	return report
 
 
+## A copy of the position with the season's end applied (mint spread, deaths, points) and no
+## report, for computer players that judge thousands of positions. Season and ply stay as they are.
+func resolved() -> GardenState:
+	var s := clone()
+	s._end_season(null)
+	return s
+
+
 # ---- shade -------------------------------------------------------------------
 
 ## 1 for every cell next to a sunflower on the board right now.

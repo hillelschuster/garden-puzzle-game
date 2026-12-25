@@ -230,8 +230,7 @@ func _value(state: GardenState) -> float:
 		var lead := float(state.score[_me] - state.score[1 - _me]) + (0.5 if _me == 0 else -0.5)
 		return lead * 10.0 + (100.0 if lead > 0.0 else -100.0)
 	# The engine's own end of season, without building a report: this runs thousands of times.
-	var next := state.clone()
-	next._end_season(null)
+	var next := state.resolved()
 	var config := state.config
 	var remaining := config.seasons - state.season
 	var mine := float(state.score[_me])
