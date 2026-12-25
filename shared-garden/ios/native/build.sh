@@ -10,7 +10,8 @@ test -s "$WORK/gdextension_interface.h"
 
 compile() { # sdk, output, clang flags...
   local sdk=$1 out=$2; shift 2
-  xcrun --sdk "$sdk" clang -fobjc-arc -O2 -Wall -Wno-unused-parameter -I "$WORK" "$@" \
+  # -fmodules makes the object file ask the linker for SafariServices itself.
+  xcrun --sdk "$sdk" clang -fobjc-arc -fmodules -O2 -Wall -Wno-unused-parameter -I "$WORK" "$@" \
     -c ios/native/garden_native.m -o "$out.o"
   xcrun libtool -static -o "$out" "$out.o"
 }

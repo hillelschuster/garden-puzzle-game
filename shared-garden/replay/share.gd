@@ -18,6 +18,14 @@ static func file(path: String, mime_type: String, message: String = "") -> bool:
 	return _send(path, mime_type, message)
 
 
+## A web page without leaving the game: Apple's in-app Safari sheet on iPhone, the phone's
+## browser elsewhere.
+static func web_page(url: String) -> void:
+	if ClassDB.class_exists(&"GardenNative") and ClassDB.class_call_static(&"GardenNative", &"open_url", url):
+		return
+	OS.shell_open(url)
+
+
 static func _send(path: String, mime_type: String, message: String) -> bool:
 	if OS.get_name() == "iOS":
 		return _send_ios(path, message)

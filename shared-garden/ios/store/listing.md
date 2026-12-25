@@ -45,6 +45,9 @@ No luck and nothing hidden: each move is a plan against another mind.
 **Privacy Policy URL:**
 https://github.com/hillelschuster/garden-puzzle-game/blob/shared-garden/shared-garden/store/privacy-policy.md
 
+Once the server is live, use its own pages instead: `ADDRESS/privacy` and `ADDRESS/support`
+(they show the contact line you set; see `server/DEPLOY.md`).
+
 **Copyright:** 2026 and the seller name Apple shows.
 
 **Notes for review:**

@@ -5,8 +5,8 @@ and whether it is tied to the player. Nothing is used for tracking; the only pur
 making the app work (Apple's "App Functionality").
 """
 COLLECTED = [
-    ("gameplay_content", False),  # moves of an internet match
-    ("user_id", False),  # the random key a match is played with
+    ("gameplay_content", True),  # moves of an internet match
+    ("user_id", True),  # a match key, and with sign-in an account and the chosen gardener name
 ]
 APP_FUNCTIONALITY = 1 << 1  # the second of Godot's purpose flags
 

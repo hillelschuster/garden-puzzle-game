@@ -1,10 +1,14 @@
 // The iPhone parts Godot lacks, as a tiny GDExtension written against its plain C interface.
 // It adds one class with static methods:
 //   ClassDB.class_call_static("GardenNative", "share", message, file_path) -> bool
+//   ClassDB.class_call_static("GardenNative", "open_url", https_address) -> bool
+// open_url shows a web page in Apple's own in-app Safari sheet, which App Review asks for where
+// an app sends someone to sign in (instead of throwing them out to the browser).
 // On a Mac (the computer that exports the app) it loads and does nothing.
 #import <Foundation/Foundation.h>
 #include <TargetConditionals.h>
 #if TARGET_OS_IOS
+#import <SafariServices/SafariServices.h>
 #import <UIKit/UIKit.h>
 #endif
 #include <string.h>
@@ -67,38 +71,99 @@ static bool share(NSString *message, NSString *path) {
 #endif
 }
 
-// share(message: String, path: String) -> bool, called with Variants...
-static void call_share(void *userdata, GDExtensionClassInstancePtr instance, const GDExtensionConstVariantPtr *args,
+// A web page over the game, with a Done button back to it.
+static bool open_url(NSString *address) {
+#if TARGET_OS_IOS
+	NSURL *url = [NSURL URLWithString:address];
+	// Safari's sheet takes web addresses only; anything else would crash it.
+	if (url == nil || !([url.scheme isEqualToString:@"https"] || [url.scheme isEqualToString:@"http"])) return false;
+	UIViewController *top = top_controller();
+	if (top == nil || [top isKindOfClass:SFSafariViewController.class]) return false;
+	[top presentViewController:[[SFSafariViewController alloc] initWithURL:url] animated:YES completion:nil];
+	return true;
+#else
+	return false;
+#endif
+}
+
+// The methods: each takes Strings and returns a bool.
+typedef struct {
+	const char *name;
+	int count;
+	const char *arguments[2];
+	bool (*run)(NSString *first, NSString *second);
+} Method;
+
+static bool run_share(NSString *message, NSString *path) { return share(message, path); }
+static bool run_open_url(NSString *address, NSString *unused) { return open_url(address); }
+
+static const Method methods[] = {
+	{"share", 2, {"message", "path"}, run_share},
+	{"open_url", 1, {"url", NULL}, run_open_url},
+};
+
+// Called with Variants...
+static void call_method(void *userdata, GDExtensionClassInstancePtr instance, const GDExtensionConstVariantPtr *args,
 		GDExtensionInt count, GDExtensionVariantPtr result, GDExtensionCallError *error) {
-	if (count != 2) {
-		error->error = count < 2 ? GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS : GDEXTENSION_CALL_ERROR_TOO_MANY_ARGUMENTS;
-		error->expected = 2;
+	const Method *method = userdata;
+	if (count != method->count) {
+		error->error = count < method->count ? GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS : GDEXTENSION_CALL_ERROR_TOO_MANY_ARGUMENTS;
+		error->expected = method->count;
 		return;
 	}
-	Word message = {0}, path = {0};
-	string_from_variant(&message, (GDExtensionVariantPtr)args[0]);
-	string_from_variant(&path, (GDExtensionVariantPtr)args[1]);
-	GDExtensionBool sent = share(to_ns(&message), to_ns(&path));
-	destroy_string(&message);
-	destroy_string(&path);
-	variant_from_bool(result, &sent);
+	NSString *values[2] = {@"", @""};
+	for (int i = 0; i < method->count; i++) {
+		Word string = {0};
+		string_from_variant(&string, (GDExtensionVariantPtr)args[i]);
+		values[i] = to_ns(&string);
+		destroy_string(&string);
+	}
+	GDExtensionBool done = method->run(values[0], values[1]);
+	variant_from_bool(result, &done);
 	error->error = GDEXTENSION_CALL_OK;
 }
 
 // ...or with the values themselves.
-static void ptrcall_share(void *userdata, GDExtensionClassInstancePtr instance, const GDExtensionConstTypePtr *args, GDExtensionTypePtr result) {
-	*(GDExtensionBool *)result = share(to_ns(args[0]), to_ns(args[1]));
+static void ptrcall_method(void *userdata, GDExtensionClassInstancePtr instance, const GDExtensionConstTypePtr *args, GDExtensionTypePtr result) {
+	const Method *method = userdata;
+	*(GDExtensionBool *)result = method->run(to_ns(args[0]), method->count > 1 ? to_ns(args[1]) : @"");
+}
+
+static Word class_name, empty_name, empty_hint;
+
+static void add_method(const Method *entry) {
+	Word method_name, argument_names[2];
+	string_name_new(&method_name, entry->name, 1);
+	GDExtensionPropertyInfo returned = {GDEXTENSION_VARIANT_TYPE_BOOL, &empty_name, &empty_name, 0, &empty_hint, 6};
+	GDExtensionPropertyInfo arguments[2];
+	GDExtensionClassMethodArgumentMetadata metadata[2] = {0};
+	for (int i = 0; i < entry->count; i++) {
+		string_name_new(&argument_names[i], entry->arguments[i], 1);
+		arguments[i] = (GDExtensionPropertyInfo){GDEXTENSION_VARIANT_TYPE_STRING, &argument_names[i], &empty_name, 0, &empty_hint, 6};
+	}
+	GDExtensionClassMethodInfo info;
+	memset(&info, 0, sizeof(info));
+	info.name = &method_name;
+	info.method_userdata = (void *)entry;
+	info.call_func = call_method;
+	info.ptrcall_func = ptrcall_method;
+	info.method_flags = GDEXTENSION_METHOD_FLAG_NORMAL | GDEXTENSION_METHOD_FLAG_STATIC;
+	info.has_return_value = 1;
+	info.return_value_info = &returned;
+	info.argument_count = entry->count;
+	info.arguments_info = arguments;
+	info.arguments_metadata = metadata;
+	GDExtensionInterfaceClassdbRegisterExtensionClassMethod register_method;
+	LOAD(register_method, GDExtensionInterfaceClassdbRegisterExtensionClassMethod, "classdb_register_extension_class_method");
+	register_method(library, &class_name, &info); // Godot copies what it is given
 }
 
 static void initialize(void *userdata, GDExtensionInitializationLevel level) {
 	if (level != GDEXTENSION_INITIALIZATION_SCENE) return;
-	static Word class_name, parent_name, method_name, empty_name, message_name, path_name, empty_hint;
+	Word parent_name;
 	string_name_new(&class_name, "GardenNative", 1);
 	string_name_new(&parent_name, "RefCounted", 1);
-	string_name_new(&method_name, "share", 1);
 	string_name_new(&empty_name, "", 1);
-	string_name_new(&message_name, "message", 1);
-	string_name_new(&path_name, "path", 1);
 	string_new(&empty_hint, "");
 
 	GDExtensionClassCreationInfo6 info;
@@ -108,26 +173,7 @@ static void initialize(void *userdata, GDExtensionInitializationLevel level) {
 	GDExtensionInterfaceClassdbRegisterExtensionClass6 register_class;
 	LOAD(register_class, GDExtensionInterfaceClassdbRegisterExtensionClass6, "classdb_register_extension_class6");
 	register_class(library, &class_name, &parent_name, &info);
-
-	static GDExtensionPropertyInfo returned, arguments[2];
-	static GDExtensionClassMethodArgumentMetadata metadata[2];
-	returned = (GDExtensionPropertyInfo){GDEXTENSION_VARIANT_TYPE_BOOL, &empty_name, &empty_name, 0, &empty_hint, 6};
-	arguments[0] = (GDExtensionPropertyInfo){GDEXTENSION_VARIANT_TYPE_STRING, &message_name, &empty_name, 0, &empty_hint, 6};
-	arguments[1] = (GDExtensionPropertyInfo){GDEXTENSION_VARIANT_TYPE_STRING, &path_name, &empty_name, 0, &empty_hint, 6};
-	GDExtensionClassMethodInfo method;
-	memset(&method, 0, sizeof(method));
-	method.name = &method_name;
-	method.call_func = call_share;
-	method.ptrcall_func = ptrcall_share;
-	method.method_flags = GDEXTENSION_METHOD_FLAG_NORMAL | GDEXTENSION_METHOD_FLAG_STATIC;
-	method.has_return_value = 1;
-	method.return_value_info = &returned;
-	method.argument_count = 2;
-	method.arguments_info = arguments;
-	method.arguments_metadata = metadata;
-	GDExtensionInterfaceClassdbRegisterExtensionClassMethod register_method;
-	LOAD(register_method, GDExtensionInterfaceClassdbRegisterExtensionClassMethod, "classdb_register_extension_class_method");
-	register_method(library, &class_name, &method);
+	for (size_t i = 0; i < sizeof(methods) / sizeof(methods[0]); i++) add_method(&methods[i]);
 }
 
 static void deinitialize(void *userdata, GDExtensionInitializationLevel level) {}

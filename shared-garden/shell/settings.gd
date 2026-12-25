@@ -52,7 +52,7 @@ func _ready() -> void:
 
 ## The privacy policy, and the licences of what the game is made with.
 func _about(parent: Control) -> void:
-	Ui.button(parent, Strings.t("shell.privacy_policy"), func(): OS.shell_open(PRIVACY_URL))
+	Ui.button(parent, Strings.t("shell.privacy_policy"), func(): Share.web_page(PRIVACY_URL))
 	var credits := VBoxContainer.new()
 	credits.visible = false
 	Ui.button(parent, Strings.t("shell.licences"), func(): credits.visible = not credits.visible)

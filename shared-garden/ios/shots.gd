@@ -27,9 +27,12 @@ func _ready() -> void:
 			params = {"record": full}
 		App.goto(screen, params)
 		await _picture(screen)
-	# The phone's own share sheet, through the native class.
+	# The two things the native class does: a web page inside the app, then the share sheet on it.
 	App.goto("home")
 	await get_tree().create_timer(1.0).timeout
+	Share.web_page("https://github.com/hillelschuster/garden-puzzle-game/blob/shared-garden/shared-garden/store/privacy-policy.md")
+	await get_tree().create_timer(8.0).timeout
+	await _picture("web_page")
 	var sent := Share.file(_sample_file(), "text/plain", "Shared Garden")
 	print("share sheet opened: ", sent)
 	await _picture("share_sheet" if sent else "share_sheet_failed")
