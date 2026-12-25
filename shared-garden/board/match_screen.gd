@@ -41,6 +41,7 @@ func open(params: Dictionary) -> void:
 		var layout := get_node("Layout")
 		layout.add_child(bar)
 		layout.move_child(bar, 0)
+		bar.place_resign(home_button)
 	controller = MatchController.new()
 	add_child(controller)
 	controller.turn_started.connect(_on_turn_started)

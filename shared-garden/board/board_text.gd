@@ -16,7 +16,8 @@ static func seat_name(seats: Array, player: int) -> String:
 		"bot":
 			return Strings.t("neighbours." + str(seat.get("id", "beginner")))
 		"remote":
-			return Strings.t("board.friend")
+			var friend := OnlineClient.friend_of(str(seat.get("code", "")))
+			return friend if friend != "" else Strings.t("board.friend")
 	if is_you(seats, player):
 		return Strings.t("board.you")
 	return Strings.t("board.dark_pots" if player == 0 else "board.light_pots")

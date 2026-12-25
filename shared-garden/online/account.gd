@@ -27,7 +27,7 @@ static func my_name() -> String:
 
 
 static func invites() -> Array:
-	return me().get("invites", [])
+	return me().get("invites", []) if signed_in() else []
 
 
 ## The sign-ins the server offers, as last told ([] until the owner sets one up).
@@ -179,7 +179,7 @@ static func _call(method: HTTPClient.Method, path: String, body: Variant = null)
 		return _answer("signed_out")
 	if reply["status"] not in [200, 201] or data.has("error"):
 		return _answer(OnlineClient._error(reply))
-	if data.has("invites"):  # a profile
+	if data.has("invites") and token() == session:  # a profile, and still wanted
 		_keep(data)
 	return _answer("", data)
 

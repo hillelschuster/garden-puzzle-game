@@ -69,11 +69,11 @@ class Camera extends Node:
 		if shown.has_method("open"):
 			shown.open(params)
 		OS.set_environment("SHARED_GARDEN_SERVER", "")
-		Save.set_value("account", "token", "")
-		Save.set_value("account", "me", {})
 		for i in 4:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		viewport.get_texture().get_image().save_png(folder.path_join(shot + ".png"))
 		print("shot " + shot)
 		viewport.queue_free()
+		Save.set_value("account", "token", "")
+		Save.set_value("account", "me", {})

@@ -1,13 +1,13 @@
 class_name OnlineMatchBar
-extends HBoxContainer
-## The line above the bed in a friend match: who it is against, whether the server can be
-## reached, and Resign (tap twice). It also notices a friend resigning during this turn.
+extends Label
+## What a friend match adds to the match screen: Resign (tap twice) beside Home, and a line above
+## the bed only when there is something to say about the connection. It also notices a friend
+## resigning during this turn. The line takes no room otherwise: short phones have none to spare.
 
 const CHECK_SECONDS := 15.0
 
 var code := ""
-var _label: Label
-var _resign: Button
+var resign: Button
 var _confirm := false
 
 static var _left: Node  ## the match screen already on its way out
@@ -23,16 +23,9 @@ static func leave(reason: String) -> void:
 
 
 func _ready() -> void:
-	_label = Label.new()
-	_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_label.add_theme_font_size_override("font_size", 13)
-	add_child(_label)
-	_resign = Button.new()
-	_resign.custom_minimum_size = Vector2(88, 40)
-	_resign.add_theme_font_size_override("font_size", 14)
-	_resign.pressed.connect(_on_resign)
-	add_child(_resign)
+	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_theme_font_size_override("font_size", 13)
 	var client := OnlineClient.shared()
 	client.match_changed.connect(_on_match_changed)
 	client.connection_changed.connect(_on_connection)
@@ -45,8 +38,17 @@ func _ready() -> void:
 	_check_server()
 
 
-func text() -> String:
-	return _label.text
+## Puts the Resign button just before `next` in its row.
+func place_resign(next: Button) -> void:
+	resign = Button.new()
+	BoardUi.word(resign)
+	resign.icon = null
+	resign.custom_minimum_size.x = 72
+	resign.pressed.connect(_on_resign)
+	var row := next.get_parent()
+	row.add_child(resign)
+	row.move_child(resign, next.get_index())
+	_update()
 
 
 func _check_server() -> void:
@@ -73,17 +75,20 @@ func _update() -> void:
 		leave("you_resigned" if int(view["resigned"]) == int(view["you"]) else "friend_resigned")
 		return
 	var waiting: bool = not (saved.get("outbox", []) as Array).is_empty()
-	var friend := OnlineClient.friend_of(code)
 	if not OnlineClient.reachable:
-		_label.text = Strings.t("online.bar_offline_kept" if waiting else "online.bar_offline")
+		_say("online.bar_offline_kept" if waiting else "online.bar_offline")
 	elif waiting:
-		_label.text = Strings.t("online.bar_sending")
-	elif friend != "":
-		_label.text = Strings.t("online.bar_against", {"name": friend})
+		_say("online.bar_sending")
 	else:
-		_label.text = Strings.t("online.bar_match", {"code": code})
-	_resign.visible = view["status"] == "playing"
-	_resign.text = Strings.t("online.resign_confirm" if _confirm else "online.resign")
+		_say("")
+	if resign != null:
+		resign.visible = view["status"] == "playing"
+		resign.text = Strings.t("online.resign_confirm" if _confirm else "online.resign")
+
+
+func _say(key: String) -> void:
+	text = "" if key.is_empty() else Strings.t(key)
+	visible = not key.is_empty()
 
 
 func _on_resign() -> void:
@@ -93,15 +98,15 @@ func _on_resign() -> void:
 		_update()
 		return
 	_confirm = false
-	_resign.disabled = true
+	resign.disabled = true
 	var client := OnlineClient.shared()
 	client.run(client.resign.bind(code), _on_resigned)
 
 
 func _on_resigned(answer: Dictionary) -> void:
-	_resign.disabled = false
+	resign.disabled = false
 	if answer["ok"]:
 		_update()
 	else:
 		var key := "online.error_" + str(answer["error"])
-		_label.text = Strings.t(key if Strings.has(key) else "online.error_server")
+		_say(key if Strings.has(key) else "online.error_server")

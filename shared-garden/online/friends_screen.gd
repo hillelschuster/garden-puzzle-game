@@ -125,7 +125,8 @@ func _rebuild() -> void:
 	for code in codes:
 		signature += "%s:%s:%s:%s:%s;" % [code, all[code]["view"]["rev"], all[code].get("expired", false),
 			all[code].get("friend", ""), rank[code]]
-	_find_card.visible = OnlineAccount.signed_in() and OnlineAccount.my_name() != ""
+	# The card itself, not only the column inside it.
+	(_find_card.get_parent() as Control).visible = OnlineAccount.signed_in() and OnlineAccount.my_name() != ""
 	if signature == _shown:
 		return
 	_shown = signature

@@ -216,19 +216,43 @@ func test_the_account_is_forgotten_when_the_server_signs_it_out() -> void:
 
 func test_the_match_screen_of_a_friend_match_has_its_bar() -> void:
 	_fake(0, [])
+	OnlineClient.set_friend(CODE, "Fern Gully")
 	OnlineClient.fake = func(_method, _path, _key, _body): return _reply(0)
 	OnlineClient.reachable = false
+	# A short phone: the bar and Resign must still leave everything on it.
+	var host := Control.new()
+	host.size = Vector2(390, 750)
+	add_child(host)
 	var screen: Control = load("res://board/match_screen.tscn").instantiate()
-	add_child(screen)
+	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(screen)
 	screen.open({"record": OnlineClient.record_for(CODE)})
-	await get_tree().process_frame
-	await get_tree().process_frame
+	for i in 4:
+		await get_tree().process_frame
 	var bar := screen.get_node("Layout").get_child(0) as OnlineMatchBar
 	check(bar != null, "the bar is on top")
 	if bar != null:
-		check_eq(bar.text(), Strings.t("online.bar_offline"), "says there is no connection")
-	screen.queue_free()
+		check_eq(bar.text, Strings.t("online.bar_offline"), "says there is no connection")
+		check(bar.resign != null and bar.resign.visible, "Resign is offered")
+		for control in [bar, bar.resign, screen.primary, screen.home_button]:
+			check(host.get_global_rect().grow(1.0).encloses(control.get_global_rect()),
+				"on the screen: %s at %s" % [control.get_class(), control.get_global_rect()])
+	check_eq(BoardText.seat_name(screen.controller.record.seats, 1), "Fern Gully", "called by name")
+	host.queue_free()
 	await get_tree().process_frame
+	_done()
+
+
+func test_a_signed_out_phone_shows_no_invites() -> void:
+	Save.set_value("account", "me", {"name": "Iris", "invites": [{"id": "1", "from": "Fern", "code": "ABC234"}]})
+	Save.set_value("account", "token", "")
+	check_eq(OnlineAccount.invites(), [], "none")
+	Save.set_value("account", "token", "f".repeat(64))
+	OnlineClient.fake = func(_method, _path, _key, _body):
+		OnlineAccount.forget()  # signed out while the profile was on its way
+		return _reply(200, {"name": "Iris", "invites": []})
+	await OnlineAccount.refresh()
+	check_eq(OnlineAccount.me(), {}, "the late profile is not kept")
 	_done()
 
 
