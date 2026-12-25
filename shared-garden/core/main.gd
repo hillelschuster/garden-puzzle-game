@@ -6,10 +6,8 @@ var _host: Control
 
 func _ready() -> void:
 	theme = UiTheme.build()
-	var paper := ColorRect.new()
-	paper.color = Palette.PAPER
+	var paper := PaperBackground.new()
 	paper.set_anchors_preset(Control.PRESET_FULL_RECT)
-	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(paper)
 	_host = Control.new()
 	_host.set_anchors_preset(Control.PRESET_FULL_RECT)

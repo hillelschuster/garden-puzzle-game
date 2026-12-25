@@ -17,7 +17,7 @@ mkdir -p "$ANDROID_AVD_HOME"
 STEP="creating the virtual phone"
 echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n smoke -k "$IMAGE" --force > /dev/null
 STEP="starting the emulator"
-"$SDK/emulator/emulator" -avd smoke -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot > /tmp/emulator.log 2>&1 &
+"$SDK/emulator/emulator" -avd smoke -no-window -gpu swangle_indirect -no-audio -no-boot-anim -no-snapshot > /tmp/emulator.log 2>&1 &
 ADB=$SDK/platform-tools/adb
 timeout 300 "$ADB" wait-for-device
 STEP="booting Android"
@@ -36,5 +36,11 @@ if [ -z "$PID" ] || grep -qE "SCRIPT ERROR|FATAL EXCEPTION|Fatal signal" build/l
   echo
   exit 1
 fi
-grep -E " godot " build/logcat.txt | head -20 || true
+# Only annotations can be read from a workspace, so the engine's own lines go there.
+lines=$(grep -E " godot *: " build/logcat.txt | sed -E 's/^.* godot *: //' | head -40 | awk '{printf "%s%%0A", $0}' || true)
+echo "::notice title=smoke log::${lines:-no lines from the engine}"
+if command -v identify > /dev/null && [ "$(identify -format %k build/smoke.png)" -le 1 ]; then
+  echo "::error title=smoke::the screen is one flat colour 40 s after opening"
+  exit 1
+fi
 echo "::notice title=smoke::installed on an Android 14 emulator, opened, still running after 40 s, no script errors"

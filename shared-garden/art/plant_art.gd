@@ -1,54 +1,84 @@
 class_name PlantArt
 ## Draws the pieces of the bed. Every screen that shows a plant goes through these, so call them
-## from a CanvasItem's _draw(). Placeholder shapes: the Art block replaces the bodies and keeps
-## the signatures.
+## from a CanvasItem's _draw(). The shapes are vectors (shapes.gd), turned into textures at the
+## size they reach the screen, so they stay sharp on every phone.
+
+const PLANT_SPAN := 100.0 / 42.0          ## side of a plant's picture, in radii
+const POT_SPAN := 2.0 * 50.0 / 47.0 * 0.95
+const WARNING_SPAN := 2.08
+const SIZE_STEP := 16                     ## textures are made in steps of this many pixels
+const MAX_SIZE := 512
+
+static var _textures: Dictionary = {}
 
 
 static func draw_soil(ci: CanvasItem, rect: Rect2) -> void:
-	ci.draw_rect(rect, Palette.SOIL)
+	_stamp_rect(ci, "soil", rect)
 
 
 static func draw_compost(ci: CanvasItem, rect: Rect2) -> void:
-	ci.draw_rect(rect, Palette.COMPOST)
-	for offset in [Vector2(0.3, 0.35), Vector2(0.65, 0.3), Vector2(0.45, 0.65), Vector2(0.75, 0.7)]:
-		ci.draw_circle(rect.position + rect.size * offset, rect.size.x * 0.05, Color8(128, 96, 62))
+	_stamp_rect(ci, "compost", rect)
 
 
 static func draw_pond(ci: CanvasItem, rect: Rect2) -> void:
-	ci.draw_rect(rect, Palette.WATER)
+	_stamp_rect(ci, "pond", rect)
 
 
 static func draw_shade(ci: CanvasItem, rect: Rect2) -> void:
-	for i in range(1, 6):
-		var d := rect.size.x * i / 3.0
-		var a := rect.position + Vector2(minf(d, rect.size.x), maxf(0.0, d - rect.size.x))
-		var b := rect.position + Vector2(maxf(0.0, d - rect.size.y), minf(d, rect.size.y))
-		ci.draw_line(a, b, Color(Palette.SHADE, 0.5), 2.0)
+	_stamp_rect(ci, "shade", rect)
 
 
 static func draw_pot(ci: CanvasItem, center: Vector2, radius: float, player: int) -> void:
-	if player == 0:
-		ci.draw_circle(center, radius, Palette.NIGHT)
-	else:
-		ci.draw_circle(center, radius, Palette.DAY)
-		ci.draw_arc(center, radius * 0.94, 0.0, TAU, 32, Palette.TERRA, radius * 0.11)
+	_stamp(ci, "pot_%d" % clampi(player, 0, 1), center, radius * POT_SPAN)
 
 
-## The plant alone, without its pot. `player` only picks colours that read on that pot.
-static func draw_plant(ci: CanvasItem, plant: int, center: Vector2, radius: float, _player: int = 0) -> void:
-	var colors := {
-		Garden.SUNFLOWER: Palette.SUN, Garden.MINT: Palette.GREEN, Garden.HIVE: Palette.HONEY,
-		Garden.ROSE: Palette.ROSE, Garden.FERN: Color8(90, 140, 96), Garden.LETTUCE: Palette.LEAF,
-	}
-	ci.draw_circle(center, radius, colors[plant])
-	var font := ThemeDB.fallback_font
-	var font_size := int(radius * 1.3)
-	ci.draw_string(font, center + Vector2(-radius, font_size * 0.36), Garden.LETTERS[plant],
-		HORIZONTAL_ALIGNMENT_CENTER, radius * 2.0, font_size, Palette.INK)
+## The plant alone, without its pot. `player` only picks colours that read on that pot
+## (use 1 on paper or a card).
+static func draw_plant(ci: CanvasItem, plant: int, center: Vector2, radius: float, player: int = 0) -> void:
+	_stamp(ci, _plant_shape(plant, player), center, radius * PLANT_SPAN)
 
 
 ## "This plant would wither if the season ended now."
 static func draw_warning(ci: CanvasItem, center: Vector2, radius: float) -> void:
-	ci.draw_circle(center, radius, Palette.WARNING)
-	ci.draw_line(center + Vector2(0, -radius * 0.55), center + Vector2(0, radius * 0.15), Palette.INK, radius * 0.25)
-	ci.draw_circle(center + Vector2(0, radius * 0.5), radius * 0.14, Palette.INK)
+	_stamp(ci, "warning", center, radius * WARNING_SPAN)
+
+
+## A plant as a texture, for buttons and lists. `size` is in pixels.
+static func plant_texture(plant: int, player: int = 1, size: int = 96) -> Texture2D:
+	return texture(_plant_shape(plant, player), size)
+
+
+## A shape of shapes.gd at `size` pixels square, made once.
+static func texture(shape: String, size: int) -> Texture2D:
+	var key := "%s@%d" % [shape, size]
+	if not _textures.has(key):
+		var image := rasterise(shape, size)
+		image.fix_alpha_edges()
+		_textures[key] = ImageTexture.create_from_image(image)
+	return _textures[key]
+
+
+static func rasterise(shape: String, size: int) -> Image:
+	var image := Image.new()
+	var error := image.load_svg_from_string(ArtShapes.SVG[shape], size / 100.0)
+	if error != OK:
+		push_error("cannot draw " + shape)
+		return Image.create_empty(size, size, false, Image.FORMAT_RGBA8)
+	return image
+
+
+static func _plant_shape(plant: int, player: int) -> String:
+	return "%s_%d" % [Garden.NAMES[plant], clampi(player, 0, 1)]
+
+
+static func _stamp(ci: CanvasItem, shape: String, center: Vector2, side: float) -> void:
+	_stamp_rect(ci, shape, Rect2(center - Vector2(side, side) * 0.5, Vector2(side, side)))
+
+
+static func _stamp_rect(ci: CanvasItem, shape: String, rect: Rect2) -> void:
+	var scale := 1.0
+	if ci.is_inside_tree():
+		scale = ci.get_screen_transform().get_scale().abs().x
+	var wanted := maxf(rect.size.x, rect.size.y) * scale
+	var size := clampi(ceili(wanted / SIZE_STEP) * SIZE_STEP, SIZE_STEP * 2, MAX_SIZE)
+	ci.draw_texture_rect(texture(shape, size), rect, false)

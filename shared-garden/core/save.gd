@@ -1,6 +1,7 @@
 extends Node
 ## Autoload "Save": everything kept on the phone, in user://save.cfg.
 ## Each block uses its own section: "settings", "almanac", "daily", "lessons", "online".
+## "match" holds the match on this phone that is not finished yet.
 
 const PATH := "user://save.cfg"
 const HISTORY_LIMIT := 500
@@ -32,3 +33,29 @@ func add_finished_match(record: MatchRecord, winner: int) -> void:
 
 func finished_matches() -> Array:
 	return _cfg.get_value("history", "matches", []).duplicate()
+
+
+## Keeps a match on this phone, so leaving it (the Back button, a closed app) loses nothing.
+## Only new games between people and neighbours: puzzles, lessons and friend matches look
+## after themselves.
+func keep_unfinished(record: MatchRecord) -> void:
+	if not record.start.is_empty() or record.moves.is_empty():
+		return
+	if record.seats.any(func(seat): return seat.get("type", "human") == "remote"):
+		return
+	set_value("match", "current", record.to_dict())
+
+
+## The kept match, or null.
+func unfinished_match() -> MatchRecord:
+	var data: Variant = _cfg.get_value("match", "current", {})
+	if not data is Dictionary or data.is_empty():
+		return null
+	return MatchRecord.from_dict(data.duplicate(true))
+
+
+## Forgets the kept match if it is this one.
+func forget_unfinished(record: MatchRecord) -> void:
+	var kept := unfinished_match()
+	if kept != null and kept.seats == record.seats and kept.moves == record.moves:
+		set_value("match", "current", {})
