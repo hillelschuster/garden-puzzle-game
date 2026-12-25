@@ -25,6 +25,7 @@ var _inspected := -1                 ## plot the person tapped to ask about
 var _last := -1                      ## plot of the latest planting
 var _input_player := -1              ## the person now choosing (-1 = nobody)
 var _note := ""                      ## what the last season turn did
+var _recorded := false               ## this finished match is in the history already
 var _animator: SeasonAnimator
 
 
@@ -37,7 +38,7 @@ func open(params: Dictionary) -> void:
 	controller = MatchController.new()
 	add_child(controller)
 	controller.turn_started.connect(_on_turn_started)
-	controller.planted.connect(func(_player, _move): Save.keep_unfinished(controller.record))
+	controller.planted.connect(func(_player, _move): _write_down())
 	controller.match_ended.connect(_on_match_ended)
 	if not controller.start(record, self):
 		info.text = Strings.t("board.seat_unavailable")
@@ -181,9 +182,24 @@ func _on_score_landed(player: int, points: int) -> void:
 
 
 func _on_match_ended(winner: int) -> void:
+	_record_result(winner)
+	App.goto("result", {"record": controller.record})
+
+
+## Saves the match the moment a planting is made, not when its animation is over: the person
+## may leave, or the phone may close the app, while the last season is still turning.
+func _write_down() -> void:
+	Save.keep_unfinished(controller.record)  # first: only the match as kept can be forgotten
+	if controller.state.is_over():
+		_record_result(controller.state.winner())
+
+
+func _record_result(winner: int) -> void:
+	if _recorded:
+		return
+	_recorded = true
 	Save.add_finished_match(controller.record, winner)
 	Save.forget_unfinished(controller.record)
-	App.goto("result", {"record": controller.record})
 
 
 ## A wait that ends with the screen: the timer is a child, so leaving drops it.
