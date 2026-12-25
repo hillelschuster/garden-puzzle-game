@@ -105,6 +105,10 @@ func test_the_lessons_fit_a_phone() -> void:
 				"step": index - Lessons.first_step(here["lesson"]), "tap": 0}, height)
 			await _frames(2)
 			_check_fits(screen.lesson_page, height, here["id"])
+			# The season turn's caption sits 44 above the bed (season_overlay.gd, HEADER).
+			var caption_top: float = screen.view.global_position.y + screen.view.cell_rect(0).position.y - 44.0
+			var scores_end: float = screen.header.global_position.y + screen.header.size.y
+			check(caption_top >= scores_end - 0.5, "%s: the season caption covers the scores" % here["id"])
 			var title: Label = screen.title
 			var wide := title.get_theme_font("font").get_string_size(title.text,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, title.get_theme_font_size("font_size")).x
