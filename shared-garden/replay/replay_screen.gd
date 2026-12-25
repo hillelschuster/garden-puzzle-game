@@ -26,6 +26,7 @@ var status: Label
 var _animator: SeasonAnimator
 var _wait := 0.0
 var _clip: Clip
+var _made := false  ## the clip of this match is already saved
 
 
 func open(params: Dictionary) -> void:
@@ -228,21 +229,23 @@ func _refresh_buttons() -> void:
 
 # ---- the season clip ---------------------------------------------------------
 
-## Draws the clip, saves it and opens the phone's share sheet.
+## Draws the clip, saves it and opens the phone's share sheet. Sharing again reuses the file.
 func share_clip() -> void:
 	if _clip != null or record == null:
 		return
 	set_playing(false)
-	share_button.disabled = true
-	_clip = Clip.new()
-	add_child(_clip)
-	_clip.progressed.connect(_on_progress)
-	_on_progress(0.0)
-	var bytes: PackedByteArray = await _clip.make(record)
-	_clip.queue_free()
-	_clip = null
-	share_button.disabled = false
-	if bytes.is_empty() or not _save(bytes):
+	if not _made:
+		share_button.disabled = true
+		_clip = Clip.new()
+		add_child(_clip)
+		_clip.progressed.connect(_on_progress)
+		_on_progress(0.0)
+		var bytes: PackedByteArray = await _clip.make(record)
+		_clip.queue_free()
+		_clip = null
+		share_button.disabled = false
+		_made = not bytes.is_empty() and _save(bytes)
+	if not _made:
 		status.text = Strings.t("replay.failed")
 		return
 	var sent := Share.file(CLIP_PATH, "image/gif", Strings.t("replay.share_message"))
