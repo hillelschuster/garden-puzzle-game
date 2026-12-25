@@ -9,12 +9,15 @@ const SAMPLE := [290, 93, 293, 95, 262, 47, 236, 83, 29, 38, 41, 224,
 static func shots() -> Array:
 	var tree := Engine.get_main_loop() as SceneTree
 	Save.set_value("history", "matches", [])
-	for game in [[{"type": "bot", "id": "beginner"}, 0], [{"type": "bot", "id": "rose_grower"}, 1],
-			[{"type": "bot", "id": "rose_grower"}, 0], [{"type": "human"}, 0]]:
+	# The dark pots win the sample match, so whoever sits there is the winner.
+	var me := {"type": "human"}
+	var beginner := {"type": "bot", "id": "beginner"}
+	var rose := {"type": "bot", "id": "rose_grower"}
+	for seats in [[me, beginner], [rose, me], [me, rose], [me, me]]:
 		var finished := MatchRecord.new()
 		finished.moves = PackedInt32Array(SAMPLE)
-		finished.seats = [{"type": "human"}, game[0]]
-		Save.add_finished_match(finished, game[1])
+		finished.seats = seats
+		Save.add_finished_match(finished, 0)
 	Save.set_value("daily", "streak", 6)
 	Save.set_value("daily", "best", 11)
 	Save.set_value("daily", "last_solved", Time.get_date_string_from_system())
@@ -76,7 +79,6 @@ class Camera extends Node:
 		paper.size = page.size
 		page.add_child(paper)
 		var shown: Control = load(Screens.PATHS[screen]).instantiate()
-		shown.size = page.size
 		page.add_child(shown)
 		return viewport
 

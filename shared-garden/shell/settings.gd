@@ -11,7 +11,7 @@ var toggles: Dictionary = {}  ## key -> CheckButton
 
 func _ready() -> void:
 	var column := Ui.page(self, Strings.t("shell.settings"))
-	var switches := Ui.card(column, 4)
+	var switches := Ui.card(column, 10)
 	for key in TOGGLES:
 		if not toggles.is_empty():
 			switches.add_child(HSeparator.new())
@@ -54,12 +54,17 @@ func _toggle(parent: Control, key: String) -> CheckButton:
 	parent.add_child(box)
 	var out := CheckButton.new()
 	out.text = Strings.t("shell." + key)
-	out.custom_minimum_size.y = 52
+	out.custom_minimum_size.y = 44
 	out.mouse_filter = Control.MOUSE_FILTER_PASS
 	out.button_pressed = bool(Save.get_value("settings", key, TOGGLES[key]))
 	out.toggled.connect(_on_toggled.bind(key))
 	box.add_child(out)
-	Ui.label(box, Strings.t("shell.%s_note" % key), &"Caption")
+	var inset := MarginContainer.new()  # in line with the switch's own words
+	for side in ["left", "right"]:
+		inset.add_theme_constant_override("margin_" + side, 8)
+	inset.mouse_filter = Control.MOUSE_FILTER_PASS
+	box.add_child(inset)
+	Ui.label(inset, Strings.t("shell.%s_note" % key), &"Caption")
 	return out
 
 
