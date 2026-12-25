@@ -17,6 +17,15 @@ xcodebuild -project build/ios/SharedGarden.xcodeproj -scheme SharedGarden -confi
 BUILT=build/dd/Build/Products/Release-iphonesimulator/SharedGarden.app
 test -d "$BUILT"
 
+why_gone() { # device, folder: one line saying why the app is no longer running
+  xcrun simctl spawn "$1" log show --last 30m --style compact \
+    --predicate "eventMessage CONTAINS 'sharedgarden' OR process == 'SharedGarden'" > "$2/system.txt" 2>/dev/null || true
+  cp "$HOME"/Library/Logs/DiagnosticReports/SharedGarden*.ips "$2/" 2>/dev/null || true
+  python3 ios/crash.py > "$2/crash.txt" || true
+  { cat "$2/crash.txt"; grep -iE "terminat|kill|exit|crash|jetsam|watchdog|fault|abort|memory" "$2/system.txt" | tail -8 | cut -c24-260; } |
+    tr '\n' ';' | sed 's/%/%25/g'
+}
+
 for device in "${DEVICES[@]}"; do
   folder="build/ios-screens/$(echo "$device" | tr ' ' '-')"
   mkdir -p "$folder"
@@ -34,7 +43,7 @@ for device in "${DEVICES[@]}"; do
   # (Not piped straight into grep -q: with pipefail its early exit counts as a failure.)
   xcrun simctl spawn "$device" launchctl list > /tmp/processes
   if ! grep -q "$APP" /tmp/processes; then
-    echo "::error title=ios simulator::the app stopped after starting:%0A$(cat /tmp/app.out /tmp/app.err 2>/dev/null | tail -30 | tr '\n' ' ')"
+    echo "::error title=ios simulator::the app stopped after starting:%0A$(cat /tmp/app.out /tmp/app.err 2>/dev/null | tail -12 | tr '\n' ' ')%0A$(why_gone "$device" "$folder")"
     false
   fi
   xcrun simctl terminate "$device" $APP
@@ -60,9 +69,7 @@ for device in "${DEVICES[@]}"; do
   if [ "$(cat "$docs/shot" 2>/dev/null)" != done ]; then
     xcrun simctl spawn "$device" launchctl list > /tmp/processes
     running=$(grep -q "$APP" /tmp/processes && echo "still running" || echo stopped)
-    cp "$HOME"/Library/Logs/DiagnosticReports/SharedGarden*.ips "$folder/" 2>/dev/null || true
-    python3 ios/crash.py > "$folder/crash.txt" || true
-    echo "::error title=ios simulator::the tour stopped after '$last', app $running:%0A$(cat "$folder/log.txt" "$folder/errors.txt" 2>/dev/null | tail -12 | tr '\n' ' ')%0A$(tr '\n' ';' < "$folder/crash.txt")"
+    echo "::error title=ios simulator::the tour stopped after '$last', app $running:%0A$(cat "$folder/log.txt" "$folder/errors.txt" 2>/dev/null | tail -12 | tr '\n' ' ')%0A$(why_gone "$device" "$folder")"
     false
   fi
   if grep -hE "SCRIPT ERROR|Parse Error" "$folder/log.txt" "$folder/errors.txt"; then
