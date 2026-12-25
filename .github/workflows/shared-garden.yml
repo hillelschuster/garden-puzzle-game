@@ -108,7 +108,6 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
         run: |
-          rm -f smoke/logcat.txt
           git init -q -b sg/screens
           git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Screen pictures of $GITHUB_SHA"

@@ -36,6 +36,33 @@ func test_back_keeps_an_unfinished_match() -> void:
 	host.queue_free()
 
 
+func test_a_finished_friend_match_offers_a_rematch() -> void:
+	var code := "JOIN22"
+	var view := {"code": code, "game": 0, "you": 0, "status": "over", "moves": [], "resigned": -1,
+		"you_rematch": false, "friend_rematch": false, "rev": 1}
+	OnlineClient._put(code, {"key": "0".repeat(32), "view": view, "seen_game": 0, "seen": 0,
+		"recorded": -1, "outbox": [], "created": 0})
+	var host := Control.new()
+	host.size = Vector2(390, 844)
+	add_child(host)
+	App.host = host
+	App.current = ""
+	App.current_screen = null
+	var record := MatchRecord.new()
+	for i in 24:
+		record.moves.append(record.state_at().legal_moves()[0])
+	record.seats = [{"type": "human"}, {"type": "remote", "code": code, "game": 0}]
+	record.meta = {"mode": "online", "code": code, "game": 0}
+	App.goto("result", {"record": record})
+	await _frames(3)
+	check(App.current_screen.rematch_button != null, "rematch is offered")
+	OnlineClient._erase(code)
+	App.host = null
+	App.current = ""
+	App.current_screen = null
+	host.queue_free()
+
+
 func _frames(count: int) -> void:
 	for i in count:
 		await get_tree().process_frame

@@ -13,6 +13,7 @@ func _ready() -> void:
 	var title := Label.new()
 	title.text = Strings.t("shell.title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.theme_type_variation = &"Title"
 	title.add_theme_font_size_override("font_size", 34)
 	box.add_child(title)
 	var kept := Save.unfinished_match()
