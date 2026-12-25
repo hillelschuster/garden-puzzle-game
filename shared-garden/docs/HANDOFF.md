@@ -38,9 +38,23 @@ The APK builds, and opens on an Android 14 emulator to the home screen. The join
 unfinished match on this phone is kept when you leave it (home shows "Continue match"), adaptive launcher icon layers, and a Rematch button after friend
 matches. Nobody has tried the app on a real phone.
 
+## The owner's review of the first build (25 December 2026)
+
+The app was tried and liked. Aim for **one polished version, in English**, before showing it again:
+
+- **One painted style** for all plants and icons (the painted look is the one that was liked), a
+  little richer, with light and shine effects. It must not look cheap.
+- **Every word rewritten**: the tutorial was unclear and read as machine-written. All phrasing plain,
+  natural and quick to understand; a new player should understand fast.
+- **Reasons to play**: rewards, with shine.
+
+Done when: every screen has been looked at, all art is in the one style, a new player gets through
+the lessons without help, and no text reads stiff or generated.
+
 ## What remains, in order
 
-1. Merge the pull requests for the added scope as they turn green, then check the screens.
+1. Merge the pull requests for the added scope and for the owner's review (graphics, writing and
+   tutorial, rewards) as they turn green, then check the screens.
 2. Join and test: every screen looked at, fixes, every "Done when" met.
 3. Finish the store package (`store/README.md`).
 
