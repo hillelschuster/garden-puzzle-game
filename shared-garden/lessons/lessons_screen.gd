@@ -114,6 +114,7 @@ func _close_book() -> void:
 	closing_page.visible = true
 	spot.light_plot(-1)
 	button_spot.light(false)
+	Shine.petals(self)
 	Save.set_value("lessons", "finished", true)
 	Save.set_value("lessons", "reached", 0)
 	Moment.show_new(self)
