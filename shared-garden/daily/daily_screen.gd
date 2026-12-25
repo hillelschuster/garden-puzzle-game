@@ -325,7 +325,7 @@ func _build() -> void:
 	box.add_child(goal)
 
 	view = BoardView.new()
-	view.custom_minimum_size = Vector2(320, 320)
+	view.custom_minimum_size = Vector2(272, 272)  # it grows; this is for short phones
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	view.cell_tapped.connect(_on_cell_tapped)
 	box.add_child(view)
