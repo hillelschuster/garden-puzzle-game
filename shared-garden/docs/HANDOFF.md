@@ -14,7 +14,7 @@ and who owns which folder).
 - Anything that costs money, opens an account, accepts terms, deploys a server or publishes to a
   store needs the owner's own yes, or is theirs to do (see "Only the owner can do").
 
-## State (25 December 2026, after joining the new wording and tutorial)
+## State (25 December 2026, after joining the iPhone work)
 
 | Part | Where | State |
 | --- | --- | --- |
@@ -33,13 +33,46 @@ and who owns which folder).
 | Online hardening: offline states, limits, rematch and resign, "your turn" notice (Android), optional Google and Apple sign-in, names, search, invites, block, report, delete | `shared-garden` (PR #20) | Joined; all online parts off until the owner sets them up (`server/DEPLOY.md`) |
 | Rewards (20 stars, unlockable pot trims and bed frames, Collection screen) | `shared-garden` (PR #22) | Joined; animations only seen as stills |
 | New English text and a nine-step tutorial ("How to play") | `shared-garden` (PR #23) | Joined; no new player has tried it. Wording rules: `docs/WRITING.md` |
-| Added to the scope: iPhone and App Store | its own `sg/*` branch and pull request | Being built elsewhere; join when green. A missing branch means build it |
+| iPhone and App Store (build, share sheet, signed upload, store texts) | `shared-garden` | Joined; runs in Apple's simulator in CI, never on a real iPhone, upload never run with real keys |
+| Visual upgrade | branch `sg/beauty` | A large looks-only pass being made elsewhere; join when green |
 | Store package | `store/` | Draft: texts, privacy policy, icon, feature graphic. Screenshots to add |
 | Join and test | | Not started |
 
 The APK builds, and opens on an Android 14 emulator to the home screen. The join also added: an
 unfinished match on this phone is kept when you leave it (home shows "Continue match"), adaptive launcher icon layers, and a Rematch button after friend
 matches. Nobody has tried the app on a real phone.
+
+## iPhone
+
+Everything is in `ios/` (owner steps: `ios/README.md`; App Store texts and checks: `ios/store/`)
+and two workflows, `shared-garden-ios*.yml`. Also touched: `replay/share.gd` (iPhone share
+sheet), `shell/settings.gd` and `text/en/shell.json` (privacy policy button, licences, "Version"
+instead of "Test version").
+
+- When adding data the app sends anywhere, update `ios/privacy.py`, `ios/store/privacy-answers.md`
+  and `store/privacy-policy.md` together.
+- New non-resource files the game reads go in the Android preset's `include_filter`; the iPhone
+  build copies it.
+- iPhone screen pictures: branch `sg/ios-screens`. A commit on `shared-garden` or `sg/ios` makes
+  new ones.
+
+### Publishing on the App Store (the owner's steps; full detail in `ios/README.md`)
+
+1. Join the Apple Developer Program as an individual ($99 a year).
+2. Register the bundle ID `app.sharedgarden.game` with Sign in with Apple, then create the app in
+   App Store Connect.
+3. Make an App Store Connect API key (Admin) and note the Key ID, Issuer ID and Team ID.
+4. In this repository, make an environment `appstore` with yourself as required reviewer, limited
+   to tags `ios-*` and branch `main`, and add the secrets `APPLE_TEAM_ID`, `ASC_KEY_ID`,
+   `ASC_ISSUER_ID` and `ASC_KEY_P8` there (not as repository secrets).
+5. Publish a release with a new tag `ios-1` targeting `shared-garden`, approve the run of "Shared
+   Garden iPhone upload", then test through TestFlight on a real iPhone.
+6. In App Store Connect add the texts (`ios/store/listing.md`), screenshots, privacy answers, age
+   rating and trader status, then submit for review. Nothing in the repository submits.
+
+Before submitting, work through `ios/store/review-check.md`. The main blockers: internet play must
+be live or its button hidden, the privacy policy needs a date and contact, and the app needs a try
+on a real device.
 
 ## The owner's review of the first build (25 December 2026)
 
@@ -56,7 +89,7 @@ the lessons without help, and no text reads stiff or generated.
 
 ## What remains, in order
 
-1. Merge the iPhone pull request when it turns green, then check the screens.
+1. Merge the visual upgrade (`sg/beauty`) when it turns green, then check the screens.
 2. Join and test: every screen looked at, fixes, every "Done when" met.
 3. Finish the store package (`store/README.md`).
 
@@ -182,7 +215,7 @@ things to try are a 6x6 bed and three seasons, before new content.
   are the owner's).
 - To get the deploy button: merge pull request #12 (it targets `main`) after setting up the
   environment in `server/DEPLOY.md`.
-- iPhone: join the Apple Developer Program, then sign and upload the build.
+- iPhone: the steps under "Publishing on the App Store" above.
 - Publish on Google Play: developer account with identity check; new personal accounts need 12
   testers who stay in for 14 days before public release, then a review.
 

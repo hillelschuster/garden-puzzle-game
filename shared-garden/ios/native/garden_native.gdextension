@@ -1,0 +1,11 @@
+[configuration]
+
+entry_symbol = "garden_native_init"
+compatibility_minimum = "4.7"
+
+[libraries]
+
+ios.debug = "res://ios_native/garden_native.xcframework"
+ios.release = "res://ios_native/garden_native.xcframework"
+macos.debug = "res://ios_native/libgarden_native.dylib"
+macos.release = "res://ios_native/libgarden_native.dylib"

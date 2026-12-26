@@ -1,3 +1,8 @@
+# Made by ios/build.sh
+ios_gen/
+ios_native/
+ios_shots/
+ios_tmp/
 build/
 .godot/
 *.apk

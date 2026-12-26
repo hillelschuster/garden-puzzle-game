@@ -53,5 +53,8 @@
 	"key_shade": "Stripes mean shade.",
 	"key_warning": "This plant will die when the season ends.",
 	"key_shapes": "Each plant has its own shape:",
-	"version": "Test version {version}"
+	"version": "Version {version}",
+	"privacy_policy": "Privacy policy",
+	"licences": "Licenses",
+	"credits": "Made with Godot Engine. Fonts: EB Garamond and Inter, SIL Open Font License 1.1.\nPortions of this software are copyright \u00a9 The FreeType Project (www.freetype.org). Includes Mbed TLS, Apache License 2.0."
 }
