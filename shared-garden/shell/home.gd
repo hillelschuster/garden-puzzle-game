@@ -13,7 +13,7 @@ const Moment := preload("res://rewards/moment.gd")
 const MARKS := {"play_neighbour": "hat", "play_same_phone": "pots", "friends": "letter",
 	"daily": "sun", "lessons": "sprout", "continue_match": "play", "almanac": "book", "settings": "tools"}
 
-const CORNER := Vector2(60, 58)  ## a corner button: a painted disc with its word under it
+const CORNER := Vector2(58, 54)  ## a corner button: a painted disc with its word under it
 
 static var _shone := false  ## the plate catches the light once each time the app opens
 
@@ -137,17 +137,17 @@ func _row(parent: Control, key: String, action: Callable) -> void:
 
 ## The cream disc behind a corner button's icon, lying on the paper with a soft shadow.
 class Disc extends StyleBox:
-	const RADIUS := 19.0
+	const RADIUS := 17.0
 	var pressed := false
 
 	func _init() -> void:
-		content_margin_top = 9
+		content_margin_top = 8
 		content_margin_bottom = 2
 		content_margin_left = 0
 		content_margin_right = 0
 
 	func _draw(item: RID, rect: Rect2) -> void:
-		var centre := Vector2(rect.get_center().x, rect.position.y + 21)
+		var centre := Vector2(rect.get_center().x, rect.position.y + 19)
 		var drop := 1.0 if pressed else 3.0
 		for i in 4:
 			RenderingServer.canvas_item_add_circle(item, centre + Vector2(0, drop), RADIUS + 4.0 - i,

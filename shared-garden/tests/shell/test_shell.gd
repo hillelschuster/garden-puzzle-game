@@ -3,6 +3,9 @@ extends TestCase
 ## restart, the settings are kept, and one translation file is enough for a language.
 
 const Stats := preload("res://shell/almanac_stats.gd")
+const Ui := preload("res://shell/ui.gd")
+const Rewards := preload("res://rewards/rewards.gd")
+const Neighbours := preload("res://neighbours/neighbours.gd")
 
 var _host: Control
 
@@ -72,6 +75,23 @@ func test_the_ladder_seats_whoever_plants_first() -> void:
 	_close_app()
 	Save.set_value("shell", "you_first", before)
 	Save.set_value("match", "current", kept)
+
+
+## The next neighbour to beat (the first without all three stars) has the gilded edge.
+func test_the_next_neighbour_is_gilded() -> void:
+	_open_app()
+	App.goto("new_match")
+	await _frames(3)
+	var have: Array = Rewards.stars()
+	var next := ""
+	for id in Neighbours.LADDER:
+		for goal in Rewards.GOALS:
+			if next.is_empty() and not "%s.%s" % [id, goal] in have:
+				next = id
+	for id in App.current_screen.cards:
+		var style: Ui.Card = App.current_screen.cards[id].get_theme_stylebox("normal")
+		check_eq(style.edge == Ui.GOLD_EDGE, id == next, "gilded: " + id)
+	_close_app()
 
 
 func test_the_almanac_counts_matches() -> void:
