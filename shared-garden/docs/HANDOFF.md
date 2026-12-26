@@ -217,6 +217,9 @@ things to try are a 6x6 bed and three seasons, before new content.
 ## Known gaps and risks
 
 - Not tried on a real phone: look, sounds, vibration, launcher icon, safe areas, Back button.
+- In one iPhone simulator run (before the last merges) the app stopped by itself after starting,
+  with no crash report. Repeat starts did not show it again (`sg/ios-stress`), and the latest
+  iPhone run passed. Watch for it on a real iPhone.
 - The "your turn" notice is Android only, checks about every 15 minutes, and has been seen on an
   emulator only. Sign-in has been tried only with test keys, never with Google or Apple.
 - Godot's renderer needs more shader uniforms than the minimum a phone must offer. The old
