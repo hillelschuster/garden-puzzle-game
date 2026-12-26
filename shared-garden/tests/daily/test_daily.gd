@@ -140,6 +140,26 @@ func test_the_screen_fits_a_phone() -> void:
 			_close()
 
 
+## The marks under the puzzle's name follow the plantings; a solved day shows its light and a
+## line with the score in place of the entry.
+func test_the_marks_follow_the_plantings() -> void:
+	var planting: Node = await _open({"today": DAY, "planted": 2})
+	check_eq(planting.marks.planted.size(), 2, "two pots among the marks")
+	check(planting.marks.active and not planting.marks.solved, "a seed still waits")
+	check(not planting.wash.visible, "no light while planting")
+	check(not planting.outcome.visible, "the entry tells about the seeds")
+	_close()
+	var solved: Node = await _open({"today": DAY, "finished": 2})
+	check_eq(solved.marks.planted.size(), 3, "three pots once solved")
+	check(solved.marks.solved and not solved.marks.active, "standing in the light")
+	check(solved.wash.visible, "warm light over the bed")
+	check(solved.outcome.visible and not solved.entry.visible, "the score under the card")
+	check(solved.outcome.text.contains(str(solved.header.score[0])), "with your points: " + solved.outcome.text)
+	solved.view.cell_tapped.emit(24)
+	check(solved.entry.visible, "a tapped plot is told about")
+	_close()
+
+
 func _keep_save() -> Dictionary:
 	return {"results": Progress.results(), "streak": Save.get_value("daily", "streak", 0),
 		"best": Save.get_value("daily", "best", 0),
