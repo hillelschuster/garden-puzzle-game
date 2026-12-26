@@ -70,6 +70,10 @@ instead of "Test version").
 6. In App Store Connect add the texts (`ios/store/listing.md`), screenshots, privacy answers, age
    rating and trader status, then submit for review. Nothing in the repository submits.
 
+**The privacy page still has blanks:** `store/privacy-policy.md` needs the date and a contact
+address from the owner before any store submission (Google Play or Apple). The app's Settings
+button opens that page.
+
 Before submitting, work through `ios/store/review-check.md`. The main blockers: internet play must
 be live or its button hidden, the privacy policy needs a date and contact, and the app needs a try
 on a real device.
