@@ -41,6 +41,20 @@ The APK builds, and opens on an Android 14 emulator to the home screen. The join
 unfinished match on this phone is kept when you leave it (home shows "Continue match"), adaptive launcher icon layers, and a Rematch button after friend
 matches. Nobody has tried the app on a real phone.
 
+## iPhone (branch `sg/ios`, to be joined)
+
+Everything is in `ios/` (owner steps: `ios/README.md`; App Store texts and checks: `ios/store/`)
+and two workflows, `shared-garden-ios*.yml`. Also touched: `replay/share.gd` (iPhone share
+sheet), `shell/settings.gd` and `text/en/shell.json` (privacy policy button, licences, "Version"
+instead of "Test version").
+
+- When adding data the app sends anywhere, update `ios/privacy.py`, `ios/store/privacy-answers.md`
+  and `store/privacy-policy.md` together.
+- New non-resource files the game reads go in the Android preset's `include_filter`; the iPhone
+  build copies it.
+- iPhone screen pictures: branch `sg/ios-screens`. A commit on `shared-garden` or `sg/ios` makes
+  new ones.
+
 ## The owner's review of the first build (25 December 2026)
 
 The app was tried and liked. Aim for **one polished version, in English**, before showing it again:
@@ -182,7 +196,7 @@ things to try are a 6x6 bed and three seasons, before new content.
   are the owner's).
 - To get the deploy button: merge pull request #12 (it targets `main`) after setting up the
   environment in `server/DEPLOY.md`.
-- iPhone: join the Apple Developer Program, then sign and upload the build.
+- iPhone: join the Apple Developer Program ($99 a year), then the steps in `ios/README.md`.
 - Publish on Google Play: developer account with identity check; new personal accounts need 12
   testers who stay in for 14 days before public release, then a review.
 

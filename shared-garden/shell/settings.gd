@@ -50,8 +50,24 @@ func _ready() -> void:
 			PlantArt.draw_plant(on, plant, on.size * 0.5, 22.0, 1))
 		Ui.label(cell, Strings.t("board.plant_" + Garden.NAMES[plant]), &"Caption", true)
 
+	_about(column)
 	Ui.label(column, Strings.t("shell.version",
 		{"version": ProjectSettings.get_setting("application/config/version", "")}), &"Caption", true)
+
+
+## The app stores ask for the privacy policy to be reachable from inside the app.
+const PRIVACY_URL := "https://github.com/hillelschuster/garden-puzzle-game/blob/shared-garden/shared-garden/store/privacy-policy.md"
+
+
+## The privacy policy, and the licences of what the game is made with.
+func _about(parent: Control) -> void:
+	Ui.button(parent, Strings.t("shell.privacy_policy"), func(): Share.web_page(PRIVACY_URL))
+	var credits := VBoxContainer.new()
+	credits.visible = false
+	Ui.button(parent, Strings.t("shell.licences"), func(): credits.visible = not credits.visible)
+	parent.add_child(credits)
+	Ui.label(credits, Strings.t("shell.credits"), &"Caption")
+	Ui.label(credits, Engine.get_license_text(), &"Caption")
 
 
 ## The whole row is the switch.

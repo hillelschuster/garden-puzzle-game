@@ -1,0 +1,91 @@
+name: Shared Garden iPhone
+
+# Checks the iPhone build without any Apple account: runs it in the iPhone simulator (with
+# pictures of the screens, put on the branch sg/ios-screens) and archives it for a real iPhone
+# without signing. Standard runners are free while the repository is public.
+# Signed uploads are a separate, hand-started workflow: shared-garden-ios-upload.yml.
+on:
+  push:
+    branches: [shared-garden, sg/ios]
+    paths:
+      - "shared-garden/**"
+      - ".github/workflows/shared-garden-ios.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: shared-garden-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: shared-garden
+
+jobs:
+  simulator:
+    # Intel: Godot's iPhone simulator library has no Apple-silicon code.
+    runs-on: macos-26-intel
+    # Booting an iPhone on GitHub's Intel Macs alone can take ten minutes.
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ["iPhone 17 Pro", "iPhone 17 Pro Max"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/godot
+            ~/Library/Application Support/Godot/export_templates
+          key: godot-ios-4.7.2
+      - run: SHOTS=1 ios/build.sh
+        timeout-minutes: 20
+      - run: ios/simulator.sh "${{ matrix.device }}"
+        timeout-minutes: 50
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ios-screens-${{ strategy.job-index }}
+          path: shared-garden/build/ios-screens
+          retention-days: 5
+
+  device:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/godot
+            ~/Library/Application Support/Godot/export_templates
+          key: godot-ios-4.7.2
+      - run: ios/build.sh
+      - run: ios/device.sh
+
+  screens:
+    needs: simulator
+    if: ${{ !cancelled() }} # keep the pictures of the iPhone that did work
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # Only this job may write, and it runs nothing from the repository.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: ios-screens-*
+          merge-multiple: true
+          path: pics
+      - name: Put the pictures on sg/ios-screens
+        working-directory: pics
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q -b sg/ios-screens
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "iPhone screen pictures of $GITHUB_SHA"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" sg/ios-screens
