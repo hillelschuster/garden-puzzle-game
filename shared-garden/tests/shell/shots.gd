@@ -41,6 +41,10 @@ class Camera extends Node:
 			Save.set_value("history", "matches", [])
 			Save.set_value("lessons", "finished", false),
 			func(): Save.set_value("history", "matches", history))
+		await _take(folder, "shell_home_short", "home", Vector2i(390, 750))
+		await _take(folder, "shell_almanac_empty", "almanac", Vector2i(390, 844), func():
+			Save.set_value("history", "matches", []),
+			func(): Save.set_value("history", "matches", history))
 		await _take(folder, "shell_almanac_long", "almanac", Vector2i(390, 1400))
 		await _take(folder, "shell_settings_long", "settings", Vector2i(390, 1100))
 		await _take_friends(folder)
