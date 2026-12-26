@@ -245,8 +245,9 @@ things to try are a 6x6 bed and three seasons, before new content.
 
 ## Leftovers
 
-Temporary picture branches can be deleted: `sg/screens-shell`, `sg/screens-daily` and `screens/*`.
-The merged `sg/*` work branches can go too (keep `sg/screens` and `sg/ios-screens`, which CI writes).
+Temporary branches can be deleted: `sg/store-shots`, `sg/screens-shell`, `sg/screens-daily` and
+`screens/*`. Keep `sg/screens` and `sg/ios-screens`.
+The merged `sg/*` work branches can go too. CI writes `sg/screens` and `sg/ios-screens`.
 
 ## What the server stores (for the store privacy answers)
 
