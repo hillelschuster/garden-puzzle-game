@@ -24,6 +24,7 @@ var play_button: Button
 var next_button: Button
 var share_button: Button
 var status: Label
+var picture: Control             ## beside the words: what was planted, or the season's mark
 
 var _animator: SeasonAnimator
 var _wait := 0.0
@@ -200,6 +201,7 @@ func _refresh() -> void:
 		_:
 			where.text = Strings.t("replay.opening")
 	strip.set_current(index)
+	picture.queue_redraw()
 	_refresh_buttons()
 
 
@@ -236,6 +238,29 @@ func _refresh_buttons() -> void:
 	play_button.text = Strings.t(key)
 	var mark: String = {"replay.play": "play", "replay.pause": "pause", "replay.again": "again"}[key]
 	Icons.on_button(play_button, mark, 20)
+
+
+## The moment's picture: the plant in its gardener's pot, a season's leaf, or a sprout at the start.
+func _draw_picture() -> void:
+	if steps.is_empty():
+		return
+	var step := steps[index]
+	var at := picture.size * 0.5
+	var r := picture.size.x * 0.5
+	match step["kind"]:
+		Steps.PLANT:
+			if step["cell"] < 0:
+				Icons.draw(picture, "seed", at, r * 0.8)
+				return
+			BedArt.draw_contact_shadow(picture, at, r * 0.9, 0.8)
+			PlantArt.draw_pot(picture, at, r * 0.9, step["player"])
+			PlantArt.draw_plant(picture, step["plant"], at, r * 0.62, step["player"])
+		Steps.SEASON:
+			var season: int = step["season"]
+			BedArt.draw_glow(picture, at, r * 1.4, Color(Palette.season_ink(season), 0.25))
+			Icons.draw(picture, "sun", at, r * 0.85)
+		_:
+			Icons.draw(picture, "sprout", at, r * 0.85)
 
 
 # ---- the season clip ---------------------------------------------------------
@@ -308,9 +333,19 @@ func _build() -> void:
 	panel.add_theme_stylebox_override("panel", BoardUi.card())
 	panel.custom_minimum_size.y = 76
 	box.add_child(panel)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	panel.add_child(row)
+	picture = Control.new()
+	picture.custom_minimum_size = Vector2(46, 46)
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.draw.connect(_draw_picture)
+	row.add_child(picture)
 	var lines := VBoxContainer.new()
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
-	panel.add_child(lines)
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(lines)
 	info = Label.new()
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_theme_font_size_override("font_size", 14)

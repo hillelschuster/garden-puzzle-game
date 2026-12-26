@@ -215,7 +215,7 @@ func _add_match(code: String, saved: Dictionary) -> void:
 	var view: Dictionary = saved["view"]
 	var friend := str(saved.get("friend", ""))
 	var yours := str(view["status"]) == "playing" and OnlineClient.needs_you(code) == "turn"
-	var card := Ui.card(_list, 10)
+	var card := Ui.card(_list, 8)
 	if yours:
 		_warm(card)
 	var head := Look.headed(card, _mark(saved), yours)
@@ -295,10 +295,12 @@ func _main(row: Control, text: String, action: Callable, icon: String, filled :=
 	return button
 
 
-## Rows left empty take no room.
+## Rows left empty take no room; the quiet words sit close under the buttons.
 func _tidy(row: Control, aside: Control) -> void:
 	row.visible = row.get_child_count() > 0
 	aside.visible = aside.get_child_count() > 0
+	for quiet in aside.get_children():
+		(quiet as Control).custom_minimum_size.y = 36
 
 
 func _state_text(saved: Dictionary) -> String:
