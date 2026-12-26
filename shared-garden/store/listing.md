@@ -48,4 +48,5 @@ Add this line only once the friend-match server is live (see docs/HANDOFF.md):
 ## Other fields
 
 - Category: Game, Puzzle (or Board).
-- Contact email, privacy policy address, content rating and the data safety form are the owner's.
+- Contact email: support@playroundel.com
+- Privacy policy address, content rating and the data safety form are the owner's.

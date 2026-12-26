@@ -44,7 +44,7 @@ Deploys keep them. Below, `ADDRESS` is your server's address.
 
 | Name | Type | What |
 | --- | --- | --- |
-| `CONTACT` | Text | An email you are willing to publish; shown in the app and on `ADDRESS/support` |
+| `CONTACT` | Text | `support@playroundel.com`; shown in the app and on `ADDRESS/support` |
 | `ADMIN_KEY` | Secret | A password you make up, 16 characters or more, for reading reports |
 | `GOOGLE_CLIENT_ID` | Text | From Google, below |
 | `APPLE_CLIENT_ID` | Text | The Services ID from Apple, below |

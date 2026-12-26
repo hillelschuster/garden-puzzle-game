@@ -65,9 +65,14 @@ func _ready() -> void:
 const PRIVACY_URL := "https://github.com/hillelschuster/garden-puzzle-game/blob/shared-garden/shared-garden/store/privacy-policy.md"
 
 
-## The privacy policy, and the licences of what the game is made with.
+## Where players write for help. The store texts and the privacy policy give the same address.
+const SUPPORT_EMAIL := "support@playroundel.com"
+
+
+## The privacy policy, where to get help, and the licences of what the game is made with.
 func _about(parent: Control) -> void:
 	Ui.button(parent, Strings.t("shell.privacy_policy"), func(): Share.web_page(PRIVACY_URL))
+	Ui.label(parent, Strings.t("shell.help_email", {"email": SUPPORT_EMAIL}), &"Caption", true)
 	var credits := VBoxContainer.new()
 	credits.visible = false
 	Ui.button(parent, Strings.t("shell.licences"), func(): credits.visible = not credits.visible)

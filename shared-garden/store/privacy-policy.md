@@ -1,9 +1,9 @@
 # Shared Garden: privacy policy
 
-<!-- Draft. The owner fills in the date, checks it and publishes it. The server shows the same words at
-<server address>/privacy, with the contact line the owner set (CONTACT, see server/README.md). -->
+<!-- The server shows the same words at <server address>/privacy, with the contact line the owner
+set (CONTACT, see server/README.md). -->
 
-**Last updated:** [date]
+**Last updated:** December 26, 2026
 
 Shared Garden has no ads and no analytics, and does not ask for your email, real name, location, contacts or photos. You can play without an account.
 
@@ -41,4 +41,4 @@ Shared Garden is not directed at children under 13, and accounts are not meant f
 
 ## Contact
 
-[contact address]
+Questions, problems or reports: support@playroundel.com

@@ -43,7 +43,10 @@ No dice and no hidden cards. A game lasts four seasons.
 - Play a friend online with a code, whenever you like
 - Sign in with Apple or Google so friends can find you by name. It is optional.
 
-**Support URL:** https://github.com/hillelschuster/garden-puzzle-game/issues
+**Support URL:**
+https://github.com/hillelschuster/garden-puzzle-game/blob/shared-garden/shared-garden/store/support.md
+
+**Support email:** support@playroundel.com
 
 **Privacy Policy URL:**
 https://github.com/hillelschuster/garden-puzzle-game/blob/shared-garden/shared-garden/store/privacy-policy.md

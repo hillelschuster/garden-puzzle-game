@@ -9,7 +9,8 @@ and who owns which folder).
 ## Rules for working here
 
 - The repository is **public**. Put nothing personal in it: no names, addresses, emails, keys or
-  notes about people, in files, commit messages or screen pictures.
+  notes about people, in files, commit messages or screen pictures. The one exception is the public
+  support address, `support@playroundel.com`.
 - All work goes to the branch `shared-garden`. **Do not merge into `main`.**
 - Anything that costs money, opens an account, accepts terms, deploys a server or publishes to a
   store needs the owner's own yes, or is theirs to do (see "Only the owner can do").
@@ -40,7 +41,7 @@ and who owns which folder).
 
 The APK builds, and opens on an Android 14 emulator to the home screen. The join also added: an
 unfinished match on this phone is kept when you leave it (home shows "Continue game"), adaptive launcher icon layers, and a Rematch button after friend
-matches. Nobody has tried the app on a real phone.
+matches. The owner tried the Android build on their phone (26 December) and said it looks good.
 
 ## iPhone
 
@@ -70,13 +71,11 @@ instead of "Test version").
 6. In App Store Connect add the texts (`ios/store/listing.md`), screenshots, privacy answers, age
    rating and trader status, then submit for review. Nothing in the repository submits.
 
-**The privacy page still has blanks:** `store/privacy-policy.md` needs the date and a contact
-address from the owner before any store submission (Google Play or Apple). The app's Settings
-button opens that page.
+**Contact:** the privacy policy (dated 26 December 2026), `store/support.md`, the store texts and
+Settings give `support@playroundel.com`. The app's Settings button opens the policy.
 
 Before submitting, work through `ios/store/review-check.md`. The main blockers: internet play must
-be live or its button hidden, the privacy policy needs a date and contact, and the app needs a try
-on a real device.
+be live or its button hidden, and the app needs a try on a real iPhone.
 
 ## The owner's review of the first build (25 December 2026)
 
@@ -108,10 +107,9 @@ Checked by CI tests or by looking at CI's screen pictures; no real phone was use
 
 ## What remains, in order
 
-1. The owner tries the APK on a phone; fix what feels wrong.
-2. A new player goes through the lessons with no help.
-3. The owner's steps under "Only the owner can do" (server, store accounts, privacy date and
-   contact, signed release builds).
+1. A new player goes through the lessons with no help.
+2. The owner's steps under "Only the owner can do" (server, store accounts,
+   signed release builds).
 
 The table below is what each part was built to.
 
@@ -216,7 +214,8 @@ things to try are a 6x6 bed and three seasons, before new content.
 
 ## Known gaps and risks
 
-- Not tried on a real phone: look, sounds, vibration, launcher icon, safe areas, Back button.
+- Tried on one Android phone (look: good). Sounds, vibration, launcher icon, safe areas and the
+  Back button have not been reported on. Never tried on a real iPhone.
 - In one iPhone simulator run (before the last merges) the app stopped by itself after starting,
   with no crash report. Repeat starts did not show it again (`sg/ios-stress`), and the latest
   iPhone run passed. Watch for it on a real iPhone.
@@ -237,7 +236,7 @@ things to try are a 6x6 bed and three seasons, before new content.
 
 ## Only the owner can do
 
-- Try the APK on their Android phone and say what feels wrong.
+- Say what feels wrong on their own phone as they keep playing.
 - Friend matches online and sign-in: the steps in `server/DEPLOY.md` (accounts, terms and keys
   are the owner's).
 - To get the deploy button: merge pull request #12 (it targets `main`) after setting up the
