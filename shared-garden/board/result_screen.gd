@@ -63,10 +63,10 @@ func open(params: Dictionary) -> void:
 		Icons.on_button(rematch_button, "again", 20)
 	Icons.on_button(_button(box, "common.home", false, func(): App.goto("home")), "home", 20)
 
-	# A person won: petals, and light across the headline.
+	# A person won: the warm rays behind the winning score (the ledger draws them), and one
+	# band of light across the headline. No confetti.
 	if seats[winner].get("type", "human") == "human":
-		Shine.sweep(winner_label, 0.6)
-		Shine.petals(self)
+		Shine.sweep(winner_label, 0.5)
 	Moment.show_new(self)
 
 
