@@ -71,7 +71,7 @@ class Camera extends Node:
 		# The screen reads the address as it is made; nothing listens there.
 		OS.set_environment("SHARED_GARDEN_SERVER", "http://127.0.0.1:9")
 		var viewport := _page(Vector2i(390, 844), "friends")
-		OS.set_environment("SHARED_GARDEN_SERVER", "")
+		OS.set_environment("SHARED_GARDEN_SERVER", "off")
 		await _save(viewport, folder, "shell_friends_on")
 		OnlineClient._erase(code)
 

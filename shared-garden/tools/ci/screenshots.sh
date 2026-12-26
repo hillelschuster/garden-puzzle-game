@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Pictures of every screen into build/screens. Run from shared-garden/.
 set -euo pipefail
+# The pictures show friend matches as a test server would; nothing here calls the live server.
+export SHARED_GARDEN_SERVER=off
 command -v xvfb-run > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq xvfb > /dev/null; }
 mkdir -p build/screens
 SHOTS_DIR=$PWD/build/screens timeout 300 xvfb-run -a -s "-screen 0 390x844x24" \

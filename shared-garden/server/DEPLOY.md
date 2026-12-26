@@ -1,5 +1,9 @@
 # Putting friend matches live
 
+Done on 26 Dec 2026: the server runs at `https://shared-garden.playroundel.workers.dev` and the app
+points at it (see "Going live with friend matches" in `docs/HANDOFF.md`). Sections 1 to 3 below are
+for deploying again from GitHub; section 4 (sign-in by name) is still to do.
+
 Everything here is free except Apple's part, and all of it can be done in a phone's browser.
 The accounts, their terms and the keys are yours. Never paste a token or key into a chat, an
 issue or a file in this repository: it is public.

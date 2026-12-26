@@ -68,7 +68,7 @@ class Camera extends Node:
 		page.add_child(shown)
 		if shown.has_method("open"):
 			shown.open(params)
-		OS.set_environment("SHARED_GARDEN_SERVER", "")
+		OS.set_environment("SHARED_GARDEN_SERVER", "off")
 		for i in 4:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw

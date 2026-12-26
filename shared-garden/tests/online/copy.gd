@@ -2,6 +2,8 @@ extends Node
 ## One of two test copies of the app, started by server/ci_test.sh with
 ##   COPY=host|guest  EXCHANGE=<shared folder>  SHARED_GARDEN_SERVER=<url>
 ##   AUTH_TEST_PRIVATE=<key file that stands in for Google>
+## With LIVE=1 (tools/ci/live_check.sh) they play the matches on the live server, more slowly so
+## its per-address limits hold, and skip the accounts part, which needs a real Google sign-in.
 ## and its own user data folder. Together they: invite and join through the friends screen,
 ## finish a match (the guest plants once without a connection), rematch with sides swapped and
 ## finish that (the guest closes the screen halfway and comes back), then start a third game in
@@ -17,12 +19,14 @@ var _winner := -1
 var _stopped := ""
 var _go_offline := _role == "guest"  ## plant once with the server out of reach
 var _was_offline := false
+var _live := OS.get_environment("LIVE") == "1"
+var _wait := 1.0 if _live else 0.1  ## seconds between looks at the server while waiting
 
 
 func _ready() -> void:
 	RemoteGardener.show_delay = 0.0
-	RemoteGardener.poll_seconds = [0.2, 0.2, 0.2]
-	get_tree().create_timer(150.0).timeout.connect(_fail.bind("timed out"))
+	RemoteGardener.poll_seconds = [1.5, 1.5, 1.5] if _live else [0.2, 0.2, 0.2]
+	get_tree().create_timer(420.0 if _live else 150.0).timeout.connect(_fail.bind("timed out"))
 	_client = OnlineClient.shared()
 	_screen = load("res://online/friends_screen.tscn").instantiate()
 	add_child(_screen)
@@ -48,7 +52,8 @@ func _ready() -> void:
 		_require(_stopped == "friend_resigned", "stopped because " + _stopped)
 		_controller.queue_free()
 	_screen._rebuild()
-	await _by_name()
+	if not _live:
+		await _by_name()
 	print("copy %s: done" % _role)
 	get_tree().quit(0)
 
@@ -244,7 +249,7 @@ func _until(condition: Callable, refresh_code: String = "") -> void:
 	while not condition.call():
 		if refresh_code != "":
 			await _client.refresh(refresh_code)
-		await get_tree().create_timer(0.1).timeout
+		await get_tree().create_timer(_wait).timeout
 
 
 ## Written under another name first, so the other copy never reads half a file.

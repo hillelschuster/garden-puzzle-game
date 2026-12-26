@@ -2,6 +2,8 @@
 # All checks: recorded reference games, every tests/**/test_*.gd, and the server's own tests
 # if server/ci_test.sh exists. Run from shared-garden/.
 set -uo pipefail
+# The app talks to the live server; the checks here never do (server/ci_test.sh starts its own).
+export SHARED_GARDEN_SERVER=off
 python3 reference/gen_fixtures.py /tmp/fixtures.jsonl || exit 1
 status=0
 godot --headless --path . --import > /tmp/import.log 2>&1 || status=1

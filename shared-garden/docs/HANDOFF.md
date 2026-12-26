@@ -23,7 +23,7 @@ and who owns which folder).
 | Board and planting, forecast | `shared-garden` (PR #1) | Joined |
 | Season turn (animation, sounds, vibration) | `shared-garden` (PR #2) | Joined |
 | Art (pieces, theme, fonts, icon) | `shared-garden` (PR #3) | Joined |
-| Friend matches (server + app) | `shared-garden` (PR #4) | Joined; switched off until the server is live (below) |
+| Friend matches (server + app) | `shared-garden` (PR #4) | Live since 26 Dec 2026 (below) |
 | Neighbours (five computer opponents) | `shared-garden` (PR #6) | Joined; no phone has timed them |
 | Tutorial ("How to play") | `shared-garden` (PR #5) | Joined; no person has timed them |
 | Shell (home, ladder, almanac, settings, one-file translation) | `shared-garden` (PR #7) | Joined |
@@ -269,10 +269,17 @@ entitlement or native sign-in, because it is a web page and a six-digit number.
 
 ## Going live with friend matches
 
-The server is written and tested in CI, never deployed. The owner's steps, with the manual deploy
-workflow (`.github/workflows/deploy-server.yml`, kept on `main` so its Run button shows), are in
-[../server/DEPLOY.md](../server/DEPLOY.md). Then put the address in
-`shared-garden/online/config.gd` (`SERVER_URL`) and play one match across two phones.
+Live since 26 Dec 2026 at `https://shared-garden.playroundel.workers.dev`, on the owner's
+Cloudflare account (free plan, SQLite Durable Objects). It was uploaded through the Cloudflare API
+as one file bundled from `server/src/` with esbuild, with the bindings and migration of
+`server/wrangler.toml` and `CONTACT` set to the support address. `online/config.gd` points at it,
+so friend matches by code are on in every build. Sign-in by name stays off until the owner adds
+Google (and Apple) keys, step 4 of [../server/DEPLOY.md](../server/DEPLOY.md).
+
+Checks never call the live server (`tools/ci/test.sh` and `screenshots.sh` set
+`SHARED_GARDEN_SERVER=off`). A commit with `[live]` in its message runs `tools/ci/live_check.sh`:
+two copies play through the live server. After a change under `server/`, deploy again (the
+workflow of PR #12 once its environment is set up, or the same API upload) and run `[live]`.
 
 The Android APK is now a Gradle build (`notice/prepare_android.py` adds the "your turn" job). The
 debug signing key sits in the Actions cache, which a pull request from a fork could read: a store

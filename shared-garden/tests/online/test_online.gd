@@ -275,7 +275,7 @@ func test_the_friends_and_account_screens_open() -> void:
 		check(words.all(found), path + " has all its words: %s" % [words])
 		screen.queue_free()
 		await get_tree().process_frame
-	OS.set_environment("SHARED_GARDEN_SERVER", "")
+	OS.set_environment("SHARED_GARDEN_SERVER", "off")
 	Save.set_value("account", "token", "")
 	Save.set_value("account", "me", {})
 	_done()
@@ -293,5 +293,5 @@ func test_a_resigned_match_offers_no_result_to_open() -> void:
 	check(not Strings.t("online.result") in words, "no button that does nothing")
 	screen.queue_free()
 	await get_tree().process_frame
-	OS.set_environment("SHARED_GARDEN_SERVER", "")
+	OS.set_environment("SHARED_GARDEN_SERVER", "off")
 	_done()
