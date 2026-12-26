@@ -14,7 +14,7 @@ and who owns which folder).
 - Anything that costs money, opens an account, accepts terms, deploys a server or publishes to a
   store needs the owner's own yes, or is theirs to do (see "Only the owner can do").
 
-## State (25 December 2026, after joining the iPhone work)
+## State (25 December 2026, after joining the visual upgrade)
 
 | Part | Where | State |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ and who owns which folder).
 | Rewards (20 stars, unlockable pot trims and bed frames, Collection screen) | `shared-garden` (PR #22) | Joined; animations only seen as stills |
 | New English text and a nine-step tutorial ("How to play") | `shared-garden` (PR #23) | Joined; no new player has tried it. Wording rules: `docs/WRITING.md` |
 | iPhone and App Store (build, share sheet, signed upload, store texts) | `shared-garden` | Joined; runs in Apple's simulator in CI, never on a real iPhone, upload never run with real keys |
-| Visual upgrade | branch `sg/beauty` | A large looks-only pass being made elsewhere; join when green |
+| Visual upgrade (painted garden, `docs/LOOK.md`) | `shared-garden` (PR #25) | Joined; not tried on a phone |
 | Store package | `store/` | Draft: texts, privacy policy, icon, feature graphic. Screenshots to add |
 | Join and test | | Not started |
 
@@ -93,7 +93,7 @@ the lessons without help, and no text reads stiff or generated.
 
 ## What remains, in order
 
-1. Merge the visual upgrade (`sg/beauty`) when it turns green, then check the screens.
+1. Check every screen in the new look and add store screenshots to `store/screenshots/`.
 2. Join and test: every screen looked at, fixes, every "Done when" met.
 3. Finish the store package (`store/README.md`).
 
@@ -227,7 +227,8 @@ things to try are a 6x6 bed and three seasons, before new content.
 
 ## Leftovers
 
-The branch `sg/screens-shell` was a temporary set of screen pictures and can be deleted.
+Temporary picture branches can be deleted: `sg/screens-shell`, `sg/screens-daily` and `screens/*`.
+The merged `sg/*` work branches can go too (keep `sg/screens` and `sg/ios-screens`, which CI writes).
 
 ## What the server stores (for the store privacy answers)
 
