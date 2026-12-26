@@ -13,13 +13,19 @@ defaults:
     working-directory: shared-garden
 
 jobs:
-  stress:
+  # Round 2: the exact run that failed twice, five times over (5 is the free limit for Macs at once).
+  again:
     runs-on: macos-26-intel
-    timeout-minutes: 110
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        device: ["iPhone 17 Pro", "iPhone 17 Pro Max", "iPhone 17"]
+        include:
+          - {n: 1, device: "iPhone 17 Pro"}
+          - {n: 2, device: "iPhone 17 Pro"}
+          - {n: 3, device: "iPhone 17 Pro"}
+          - {n: 4, device: "iPhone 17 Pro Max"}
+          - {n: 5, device: "iPhone 17 Pro Max"}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/cache@v5
@@ -28,7 +34,11 @@ jobs:
             ~/godot
             ~/Library/Application Support/Godot/export_templates
           key: godot-ios-4.7.2
-      - run: STRESS=1 ios/build.sh
+      - run: SHOTS=1 ios/build.sh
         timeout-minutes: 20
-      - run: ios/stress.sh "${{ matrix.device }}" 14
-        timeout-minutes: 85
+      - run: ios/simulator.sh "${{ matrix.device }}"
+        timeout-minutes: 55
+      - if: failure()
+        run: |
+          cat build/ios-screens/*/crash.txt 2>/dev/null || true
+          grep -ihE "terminat|kill|exit|crash|jetsam|watchdog|transgress|fault|abort|memory|8badf00d" build/ios-screens/*/system.txt | tail -120 | cut -c1-500 || true
