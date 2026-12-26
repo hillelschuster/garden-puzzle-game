@@ -1,0 +1,1 @@
+2026-12-26 13:22:31.254 SharedGarden[11540:42739] Setting up an OpenGL ES 3.0 context.
