@@ -61,6 +61,11 @@ if [ "${SHOTS:-}" = 1 ]; then
   setting autoload IosShots '"*res://ios_shots/shots.gd"'
 fi
 
+if [ "${STRESS:-}" = 1 ]; then
+  mkdir -p ios_shots && cp ios/stress.gd ios_shots/
+  setting autoload IosStress '"*res://ios_shots/stress.gd"'
+fi
+
 ios/native/build.sh
 
 # What the app collects, for Apple's privacy manifest (the same answers as ios/store/privacy-answers.md).

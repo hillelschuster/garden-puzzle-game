@@ -1,0 +1,34 @@
+name: Shared Garden iPhone startup stress
+
+# Diagnosis only: starts the app many times in the iPhone simulator. Lives on sg/ios-stress.
+on:
+  push:
+    branches: [sg/ios-stress]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: shared-garden
+
+jobs:
+  stress:
+    runs-on: macos-26-intel
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ["iPhone 17 Pro", "iPhone 17 Pro Max", "iPhone 17"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/godot
+            ~/Library/Application Support/Godot/export_templates
+          key: godot-ios-4.7.2
+      - run: STRESS=1 ios/build.sh
+        timeout-minutes: 20
+      - run: ios/stress.sh "${{ matrix.device }}" 14
+        timeout-minutes: 85
