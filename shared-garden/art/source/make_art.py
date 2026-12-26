@@ -9,6 +9,7 @@ which Godot's SVG reader and cairosvg draw alike.
 """
 import math
 import random
+import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -83,8 +84,11 @@ def rect(x, y, w, h, fill, rx=0.0):
 
 
 def svg(body, size=100):
+    text = "".join(body)
+    if "url(#lit)" in text:
+        text = LIGHT + text
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">%s</svg>'
-            % (size, size, size, size, "".join(body)))
+            % (size, size, size, size, text))
 
 
 def stops(colors):
@@ -103,6 +107,33 @@ def radial(key, cx, cy, r, colors):
 def linear(key, x1, y1, x2, y2, colors):
     return ('<defs><linearGradient id="%s" gradientUnits="userSpaceOnUse" x1="%s" y1="%s" x2="%s" y2="%s">%s</linearGradient></defs>'
             % (key, n(x1), n(y1), n(x2), n(y2), stops(colors)))
+
+
+# The one light of every drawing: the sun at the upper left. Laid over a shape's own paint it
+# warms the upper-left flank and lets the lower-right flank fall into a soft warm shadow.
+LIGHT = ('<defs><linearGradient id="lit" gradientUnits="userSpaceOnUse" x1="14" y1="8" x2="84" y2="92">'
+         '<stop offset="0" stop-color="#FFF6DC" stop-opacity="0.42"/>'
+         '<stop offset="0.42" stop-color="#FFF6DC" stop-opacity="0"/>'
+         '<stop offset="0.58" stop-color="#2A1808" stop-opacity="0"/>'
+         '<stop offset="1" stop-color="#2A1808" stop-opacity="0.34"/></linearGradient></defs>')
+
+
+def lit(*ds):
+    """The light laid over one or more outlines (path data), joined into one wash."""
+    return '<path d="%s" fill="url(#lit)"/>' % " ".join(ds)
+
+
+def ring_d(cx, cy, r):
+    """A circle as path data, so it can join a wash."""
+    return "M%s %s A%s %s 0 1 1 %s %s A%s %s 0 1 1 %s %s Z" % (
+        n(cx - r), n(cy), n(r), n(r), n(cx + r), n(cy), n(r), n(r), n(cx - r), n(cy))
+
+
+def glow(key, cx, cy, rx, ry, color="#FFFFFF", alpha=0.6, angle=0.0):
+    """A soft pool of light that fades out at its edge."""
+    return ('<g transform="translate(%s %s) rotate(%s) scale(1 %s)">' % (n(cx), n(cy), n(angle), "%.4f" % (ry / rx))
+            + radial(key, 0, 0, rx, [(0, color, alpha), (0.5, color, alpha * 0.5), (1, color, 0)])
+            + circle(0, 0, rx, "url(#%s)" % key) + "</g>")
 
 
 def polar(cx, cy, deg, r):
@@ -131,6 +162,10 @@ def leaf_points(base, deg, length, width, teeth=0, bite=0.0, belly=0.75, steps=4
 
 def poly_d(points):
     return "M" + " L".join(pt(p) for p in points) + " Z"
+
+
+def leaf_d(base, deg, length, width, **kw):
+    return poly_d(leaf_points(base, deg, length, width, **kw))
 
 
 def leaf(base, deg, length, width, fill, **kw):
@@ -175,9 +210,14 @@ def sunflower(p):
     for i in range(14):
         out.append(leaf((50, 50), i * 360 / 14 + 360 / 28, 43, 15, OCHRE, belly=1.0,
                         stroke=edge, sw=1.6))
+    petals = []
     for i in range(14):
         ang = i * 360 / 14
         out.append(leaf((50, 50), ang, 45, 15, SUN, belly=1.0, stroke=edge, sw=2.0))
+        petals.append(leaf_d((50, 50), ang, 45, 15, belly=1.0))
+    out.append(lit(*petals))
+    for i in range(14):
+        ang = i * 360 / 14
         out.append(path("M%s L%s" % (pt(polar(50, 50, ang, 23)), pt(polar(50, 50, ang, 35))),
                         stroke=OCHRE, width=1.8))
     for i in (8, 9, 10, 11, 12):  # light on the upper left petals
@@ -190,6 +230,8 @@ def sunflower(p):
     for i in range(1, 30):
         r = 15.0 * math.sqrt(i / 30)
         out.append(circle(50 + r * math.cos(i * golden), 50 + r * math.sin(i * golden), 1.45, SUN))
+    out.append(lit(ring_d(50, 50, 17.6)))
+    out.append(shine("M37.5 47 C38.5 41.5 42 38 47 37", "#FFD9A0", 2.2, 0.8))
     return out
 
 
@@ -208,7 +250,13 @@ def mint(p):
                                  0.6, teeth=5, bite=0.2, belly=0.85))
             out += veins(base, deg, ln, wd, cut, 2.2)
     out.append(leaf((50, 34), -90, 29, 23, body, teeth=4, bite=0.2, belly=0.85, stroke=edge, sw=1.4))
+    out.append(half_leaf((50, 34), -90, 29, 23, "#C7F0B4" if p == 0 else "#54A06C", 1, 0.6,
+                         teeth=4, bite=0.2, belly=0.85))
     out += veins((50, 36), -90, 27, 23, cut, 2.0, count=2)
+    leaves = [leaf_d((50 + side * 1.0, y), -up if side > 0 else 180 + up, ln, wd, teeth=5, bite=0.2, belly=0.85)
+              for y, up, ln, wd in [(70, 2, 41, 30), (47, 30, 35, 26)] for side in (-1, 1)]
+    leaves.append(leaf_d((50, 34), -90, 29, 23, teeth=4, bite=0.2, belly=0.85))
+    out.append(lit(*leaves))
     return out
 
 
@@ -219,6 +267,7 @@ def hive(p):
     out = []
     # A straw skep: coils that swell out of each other, on a board.
     bands = [(19, 32, 24), (30, 45, 46), (43, 58, 62), (56, 71, 70), (69, 83, 72)]
+    coils = []
     for top, bottom, w in reversed(bands):
         h = bottom - top
         x0, x1 = 50 - w / 2, 50 + w / 2
@@ -229,6 +278,7 @@ def hive(p):
             n(x0 + r), n(bottom),
             n(x0 - 1.5), n(bottom), n(x0 - 1.5), n(top), n(x0 + r), n(top)))
         out.append(path(d, body, line, 2.6))
+        coils.append(d)
         out.append(shine("M%s %s Q%s %s %s %s" % (n(x0 + 3), n(top + h * 0.56), n(x0 + 4), n(top + 3.4),
                                                   n(x0 + r + 4), n(top + 3.4)), "#FFE0A0", 2.6, 0.95))
         # straw stitches
@@ -237,6 +287,7 @@ def hive(p):
             x = x0 + w * (i + 0.5) / count
             out.append(path("M%s %s L%s %s" % (n(x + 1.6), n(top + h * 0.28), n(x - 1.6), n(top + h * 0.72)),
                             stroke=line, width=1.3))
+    out.append(lit(*[re_d for re_d in coils]))
     out.append(path("M41 83 L41 73 C41 61 59 61 59 73 L59 83 Z", BROWN, line, 2.4))
     out.append(path("M13 86 L87 86", stroke=body, width=5.5))
     # one bee
@@ -258,8 +309,11 @@ def rose(p):
     out.append(path("M50 62 C51 74 49 84 46 96", stroke=green, width=5.0))
     out.append(path("M49.5 80 L57.5 76 L50.5 86 Z", green))
     out.append(leaf((49, 77), 196, 32, 19, green, teeth=5, bite=0.16, belly=0.85))
+    out.append(half_leaf((49, 77), 196, 32, 19, "#D9EBCB" if p == 0 else "#4F9A6A", 1, 0.55,
+                         teeth=5, bite=0.16, belly=0.85))
     out += veins((49, 77), 196, 32, 19, cut, 1.5)
     out.append(leaf((49, 87), -16, 30, 17, green, teeth=5, bite=0.16, belly=0.85))
+    out.append(lit(leaf_d((49, 87), -16, 30, 17, teeth=5, bite=0.16, belly=0.85)))
     out += veins((49, 87), -16, 30, 17, cut, 1.5)
     # sepals
     for deg, ln in [(152, 25), (28, 25), (112, 20), (68, 20)]:
@@ -270,6 +324,8 @@ def rose(p):
     out.append(path("M19 25 C28 26 34 34 38 41 C46 52 62 55 75 48 C70 61 61 67 50 67 C30 67 14 48 19 25 Z",
                     bloom, cut, 2.6))
     out.append(path("M82 28 C76 30 70 35 67 42 C60 56 44 62 29 57", stroke=cut, width=2.6))
+    out.append(lit("M19 25 C24 8 40 8 44 15 C50 4 66 6 68 16 C78 10 88 18 82 28 "
+                   "C86 50 70 67 50 67 C30 67 14 48 19 25 Z"))
     out.append(shine("M24 25 C27 15 34 12 40 15", "#FFC4C4", 3.0, 0.9))
     out.append(shine("M56 11 C62 9 66 12 66 16", "#FFC4C4", 2.6, 0.9))
     out.append(shine("M74 19 C80 19 82 23 80 27", "#FFC4C4", 2.6, 0.85))
@@ -296,6 +352,7 @@ def fern(p):
         return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
 
     steps = 9
+    fronds = []
     for i in range(steps):
         t = 0.10 + 0.88 * i / steps
         base = bez(t)
@@ -303,8 +360,10 @@ def fern(p):
         wd = 11.5 * (1 - 0.45 * i / steps)
         for side in (-1, 1):
             out.append(leaf(base, heading(t) + side * 64, ln, wd, body, teeth=4, bite=0.22, belly=0.7))
+            fronds.append(leaf_d(base, heading(t) + side * 64, ln, wd, teeth=4, bite=0.22, belly=0.7))
             out.append(half_leaf(base, heading(t) + side * 64, ln, wd, "#F4FFE4" if p == 0 else "#47906F",
                                  0 if side > 0 else 1, 0.65, teeth=4, bite=0.22, belly=0.7))
+    out.append(lit(*fronds))
     # the rib and its curl (the fiddlehead)
     d = "M%s C%s %s %s" % (pt(p0), pt(p1), pt(p2), pt(p3))
     out.append(path(d, stroke=body, width=4.8))
@@ -317,6 +376,8 @@ def fern(p):
         curl.append(polar(cx, cy, ang, r))
     out.append(path("M" + " L".join(pt(q) for q in curl), stroke=body, width=5.2))
     out.append(circle(*curl[-1], 3.8, body))
+    out.append(shine("M27.5 62 C27 48 30 36 36 27", "#FFFFFF" if p == 0 else "#7FC3A0", 1.8, 0.7))
+    out.append(shine("M58 14.5 C62 13.6 65 13.6 68 14", "#FFFFFF" if p == 0 else "#7FC3A0", 1.8, 0.7))
     return out
 
 
@@ -351,6 +412,8 @@ def lettuce(p):
             start = polar(*root, deg, ln * t)
             out.append(path("M%s L%s" % (pt(start), pt(polar(*start, deg + 36 * side, wd * 0.2))),
                             stroke=line, width=1.6))
+    out.append(lit(*[frill(root, deg, ln, wd) for deg, ln, wd in
+                     [(-154, 47, 39), (-26, 47, 39), (-116, 60, 45), (-64, 60, 45), (-90, 50, 42)]]))
     out.append(shine("M37 36 C40 30 46 30 50 32", "#F6FFD8", 3.2, 0.9))
     out.append(shine("M60 33 C66 30 70 34 70 38", "#F6FFD8", 2.8, 0.85))
     out.append(shine("M14 52 C16 47 22 46 26 48", "#F6FFD8", 2.8, 0.8))
@@ -376,22 +439,37 @@ def plant(name, p):
 # ---------------------------------------------------------------- pots, plots, marks
 
 def pot(player):
-    """Seen from above, glazed: the light comes from the top left."""
-    out = [circle(52, 53.5, 46.5, "#1F1608").replace("/>", ' opacity="0.10"/>'),
-           circle(51, 52, 47, "#1F1608").replace("/>", ' opacity="0.14"/>')]
+    """Seen from above, glazed, lit from the upper left. No shadow of its own: whatever it sits on
+    (the soil of the bed, a card) gives it one."""
     if player == 0:
-        out.append(radial("glaze", 34, 30, 78, [(0, "#3F5294", 1), (0.55, NIGHT, 1), (1, "#1A2449", 1)]))
-        out.append(circle(50, 50, 47, "url(#glaze)"))
-        out.append(circle(50, 50, 42.6, "none", NIGHT_RIM, 2.2))
-        out.append(shine("M10.5 40 C15 24 26 13 42 9", "#C9D4FF", 3.4, 0.55))
-        out.append(shine("M76 86 C82 81 86 76 89 69", "#8FA0DC", 2.2, 0.45))
+        # deep indigo glaze, a pool of light on the upper left, warm light thrown back at lower right
+        out = [radial("glaze", 34, 30, 76, [(0, "#5167B4", 1), (0.3, "#34458C", 1), (0.7, NIGHT, 1),
+                                            (1, "#151C3E", 1)]),
+               circle(50, 50, 47, "url(#glaze)", "#121835", 1.0),
+               radial("well", 60, 62, 46, [(0, "#2D3C7A", 1), (0.75, "#222E62", 1), (1, "#172048", 1)]),
+               circle(50, 50, 41, "url(#well)"),
+               circle(50, 50, 41.6, "none", "#6676B4", 1.3),
+               path("M14.5 47 C15.5 30 28 17 45 15.5", stroke="#121A3C", width=2.4, opacity=0.55),
+               glow("pool", 29, 25, 21, 11, "#E4EAFF", 0.42, -42),
+               shine("M9.5 41 C13.5 25 25 13.5 40 9.5", "#E2E8FF", 2.4, 0.75),
+               shine("M22 15.2 C24.5 13.6 27 12.4 29.5 11.6", "#FFFFFF", 2.4, 0.75),
+               glow("bounce", 80, 79, 13, 6, "#FFC88A", 0.22, -45),
+               shine("M68 90.5 C78 86.5 86 78 90.5 67", "#F0C090", 1.8, 0.5)]
     else:
-        out.append(linear("clay", 18, 14, 84, 90, [(0, "#DE7A50", 1), (0.5, TERRA, 1), (1, "#A4441F", 1)]))
-        out.append(circle(50, 50, 47, "url(#clay)"))
-        out.append(radial("cream", 40, 36, 58, [(0, "#FFFDF4", 1), (0.6, CARD, 1), (1, "#EADDBB", 1)]))
-        out.append(circle(50, 50, 41, "url(#cream)"))
-        out.append(circle(50, 50, 38.6, "none", TERRA, 1.0))
-        out.append(shine("M8.5 40 C13 23 25 11.5 41 7", "#FFD9C2", 3.0, 0.8))
+        # cream glaze inside a terracotta rim
+        out = [radial("clay", 32, 28, 80, [(0, "#EC9466", 1), (0.45, "#CF6A3E", 1), (0.8, "#B5532C", 1),
+                                           (1, "#8E3A1A", 1)]),
+               circle(50, 50, 47, "url(#clay)", "#7A3115", 1.0),
+               radial("cream", 40, 36, 56, [(0, "#FFFEF7", 1), (0.55, "#FAF3E2", 1), (1, "#E2D1A8", 1)]),
+               circle(50, 50, 41, "url(#cream)", "#9A4524", 1.1),
+               path("M14.5 50 C14.5 31 28 16 47 14.5", stroke="#B8A170", width=4.2, opacity=0.22),
+               path("M13.5 47 C14.5 30 27 16.5 45 14.5", stroke="#B8A170", width=1.6, opacity=0.35),
+               circle(50, 50, 38.4, "none", "#D98A60", 0.8),
+               glow("pool", 33, 29, 17, 9, "#FFFFFF", 0.85, -42),
+               shine("M9 41 C13 25 25 13 40 9", "#FFE3CF", 2.4, 0.85),
+               shine("M22 15.2 C24.5 13.6 27 12.4 29.5 11.6", "#FFFFFF", 2.2, 0.7),
+               glow("bounce", 80, 79, 13, 6, "#FFD7A8", 0.3, -45),
+               shine("M68 90.5 C78 86.5 86 78 90.5 67", "#F7B790", 1.8, 0.55)]
     return out
 
 
@@ -453,16 +531,62 @@ def pond():
     return out
 
 
+def lily():
+    """The lily pad and its flower alone, laid on the painted water (textures/pond.png)."""
+    out = [path("M47 57 L74 42 C78 60 64 78 47 78 C30 78 19 67 20 55 C21 42 34 35 47 36 "
+                "C55 36 62 38 67 41 Z", "#1F1608", opacity=0.22)]
+    out.append(linear("pad", 20, 34, 70, 78, [(0, "#B4DE9C", 1), (0.6, MINT_LIGHT, 1), (1, "#5E9E62", 1)]))
+    out.append(path("M45 55 L72 40 C76 58 62 76 45 76 C28 76 17 65 18 53 C19 40 32 33 45 34 "
+                    "C53 34 60 36 65 39 Z", "url(#pad)", "#2E5A3A", 1.6))
+    for deg in (100, 150, 200, 252):
+        out.append(path("M45 55 L%s" % pt(polar(45, 55, deg, 18)), stroke="#3E7448", width=1.1))
+    for i in range(7):
+        out.append(leaf((66, 63), i * 360 / 7 - 90, 15, 9, CARD, stroke=ROSE, sw=1.2, belly=1.0))
+    out.append(circle(66, 63, 4.6, SUN))
+    out.append(shine("M28 48 C31 42 37 39 43 39", "#E9FAE0", 2.6, 0.9))
+    return out
+
+
 def warning():
-    return [radial("amber", 38, 32, 60, [(0, "#FFE680", 1), (1, "#F4B324", 1)]),
-            circle(50, 50, 46, "url(#amber)", INK, 7),
-            path("M50 24 L50 56", stroke=INK, width=13),
-            circle(50, 75, 7.5, INK)]
+    """An amber enamel badge: a cream bezel so it reads on soil and glaze, a crisp "!" and a glint."""
+    return [circle(50, 50, 48, "#FFF4D6", "#6B3A0C", 2.2),
+            radial("amber", 36, 30, 62, [(0, "#FFE58A", 1), (0.45, "#F9C440", 1), (1, "#D98A0E", 1)]),
+            circle(50, 50, 40, "url(#amber)", "#8A4A0A", 2.4),
+            path("M20 58 C18 38 30 20 50 17", stroke="#FFF3C4", width=3.2, opacity=0.75),
+            path("M80 44 C82 62 70 80 50 83", stroke="#A8600A", width=3.0, opacity=0.45),
+            path("M50 27 L50 55", stroke="#3A2208", width=11.5),
+            circle(50, 71.5, 6.6, "#3A2208"),
+            glow("gleam", 35, 31, 10, 5.5, "#FFFFFF", 0.9, -40)]
 
 
 # ---------------------------------------------------------------- the painted icons
 # Same hand as the plants: flat paint, a darker edge, a cut line and a stroke of light.
 # `p` is the ground: 0 = on dark ink (a filled button), 1 = on paper.
+
+EW = 3.2  # the edge of an icon, as fine as the edge of a plant on the light pot
+
+
+def light_up(body, skip):
+    """Lays the one light (LIGHT) over every painted field of a drawing: each solid shape, and each
+    broad stroke of paint, gets a copy of itself washed with the light just above it, so the upper
+    left of everything is warm and the lower right falls into soft shadow. Edges, cut lines, strokes
+    of shine and washes that are already see-through are left alone."""
+    out = []
+    for el in body:
+        out.append(el)
+        tag = el[1:el.find(" ")] if el.startswith("<") else ""
+        if tag not in ("path", "circle", "ellipse", "rect") or "opacity=" in el:
+            continue
+        fill = re.search(r' fill="([^"]*)"', el).group(1)
+        stroke = re.search(r' stroke="([^"]*)" stroke-width="([^"]*)"', el)
+        if fill.startswith("#") and fill not in skip:
+            copy = re.sub(r' stroke="[^"]*" stroke-width="[^"]*"( stroke-linecap="[^"]*" stroke-linejoin="[^"]*")?',
+                          "", el)
+            out.append(copy.replace(' fill="%s"' % fill, ' fill="url(#lit)"'))
+        elif fill == "none" and stroke and stroke.group(1) not in skip and float(stroke.group(2)) >= 6:
+            out.append(el.replace(' stroke="%s"' % stroke.group(1), ' stroke="url(#lit)"'))
+    return out
+
 
 def inks(p):
     if p == 0:
@@ -476,7 +600,7 @@ def inks(p):
 
 def arrow_left(c, body, light):
     return [path("M8 50 C24 38 37 27 50 14 C49 23 49 30 50 36 C64 36 78 35 91 38 C94 46 94 54 91 62 "
-                 "C78 65 64 64 50 64 C49 70 49 77 50 86 C37 73 24 62 8 50 Z", body, c["edge"], 4.0),
+                 "C78 65 64 64 50 64 C49 70 49 77 50 86 C37 73 24 62 8 50 Z", body, c["edge"], EW),
             shine("M22 45 C30 38 36 32 43 26", light, 4.0, 0.9),
             path("M24 50 C44 49 64 49 82 50", stroke=c["cut"], width=3.6)]
 
@@ -486,28 +610,46 @@ def icon_back(p):
     return arrow_left(c, c["green"], "#CDEFC0")
 
 
-def flip(body):
-    return ['<g transform="translate(100 0) scale(-1 1)">'] + body + ["</g>"]
+def mirror_d(d):
+    """Path data (absolute M, L, C, Q only) turned over left to right."""
+    nums = re.findall(r"[A-Z]|-?[\d.]+", d)
+    out, xy = [], 0
+    for tok in nums:
+        if tok.isalpha():
+            out.append(tok)
+            xy = 0
+        else:
+            out.append(n(100 - float(tok)) if xy % 2 == 0 else tok)
+            xy += 1
+    return " ".join(out).replace(" Z", " Z")
 
 
 def icon_next(p):
-    return flip(icon_back(p))
+    """The back arrow turned round, still lit from the upper left."""
+    c = inks(p)
+    body = arrow_left(c, c["green"], "#CDEFC0")
+    out = []
+    for el in body:
+        m = re.search(r' d="([^"]*)"', el)
+        out.append(el.replace(m.group(0), ' d="%s"' % mirror_d(m.group(1))) if m else el)
+    out[1] = shine("M57 26 C64 32 70 38 78 45", "#CDEFC0", 4.0, 0.9)
+    return out
 
 
 def icon_chevron(p):
     c = inks(p)
     d = "M34 18 L68 50 L34 82"
-    return [path(d, stroke=c["edge"], width=23.0), path(d, stroke=c["green"], width=14.0),
+    return [path(d, stroke=c["edge"], width=14.0 + 2 * EW), path(d, stroke=c["green"], width=14.0),
             shine("M36 22 L56 41", "#CDEFC0", 4.4, 0.9)]
 
 
 def icon_home(p):
     """A garden shed."""
     c = inks(p)
-    return [path("M20 48 L20 88 L80 88 L80 48 L50 22 Z", c["cream"], c["edge"], 4.0),
+    return [path("M20 48 L20 88 L80 88 L80 48 L50 22 Z", c["cream"], c["edge"], EW),
             path("M41 88 L41 64 C41 53 59 53 59 64 L59 88 Z", c["green"], c["edge"], 3.4),
             circle(54, 72, 2.6, c["gold"]),
-            path("M8 50 L50 12 L92 50 L84 58 L50 28 L16 58 Z", c["terra"], c["edge"], 4.0),
+            path("M8 50 L50 12 L92 50 L84 58 L50 28 L16 58 Z", c["terra"], c["edge"], EW),
             shine("M17 48 L46 22", "#FFD9C2", 3.4, 0.85),
             leaf((68, 30), -40, 24, 14, c["leaf"], stroke=c["edge"], sw=2.0)]
 
@@ -515,8 +657,8 @@ def icon_home(p):
 def icon_hat(p):
     """The neighbour's straw hat."""
     c = inks(p)
-    return [ellipse(50, 64, 45, 20, c["wood"], c["edge"], 4.0),
-            path("M26 62 C24 30 36 20 50 20 C64 20 76 30 74 62 C64 72 36 72 26 62 Z", c["straw"], c["edge"], 4.0),
+    return [ellipse(50, 64, 45, 20, c["wood"], c["edge"], EW),
+            path("M26 62 C24 30 36 20 50 20 C64 20 76 30 74 62 C64 72 36 72 26 62 Z", c["straw"], c["edge"], EW),
             path("M26 52 C38 60 62 60 74 52 L74 62 C62 71 38 71 26 62 Z", c["terra"], c["edge"], 2.6),
             shine("M33 46 C33 33 39 27 47 25", "#FFF0C0", 4.0, 0.9),
             shine("M12 66 C16 72 24 77 34 79", "#FFE0A0", 3.0, 0.9),
@@ -532,9 +674,9 @@ def icon_pots(p):
 def icon_letter(p):
     """A friend: a letter with a seal."""
     c = inks(p)
-    return [path("M10 24 L90 24 L90 78 L10 78 Z", c["cream"], c["edge"], 4.0),
+    return [path("M10 24 L90 24 L90 78 L10 78 Z", c["cream"], c["edge"], EW),
             path("M10 78 L42 50 M90 78 L58 50", stroke=c["edge"], width=2.6, opacity=0.6),
-            path("M10 24 L50 58 L90 24 Z", "#F3E6C4", c["edge"], 4.0),
+            path("M10 24 L50 58 L90 24 Z", "#F3E6C4", c["edge"], EW),
             circle(50, 57, 13, c["terra"], c["edge"], 3.0),
             leaf((43, 63), -45, 19, 12, c["cream"]),
             shine("M16 31 L30 43", "#FFFFFF", 3.0, 0.9)]
@@ -547,9 +689,9 @@ def icon_sun(p):
     for i, deg in enumerate((180, 215, 250, 290, 325, 360)):
         out.append(leaf(polar(50, 64, deg, 27), deg, 23, 12, c["gold"], belly=1.0, stroke=c["edge"], sw=2.4))
     out.append(radial("day", 42, 52, 34, [(0, "#FFE38C", 1), (1, "#F0A01C", 1)]))
-    out.append(path("M25 66 C25 33 75 33 75 66 Z", "url(#day)", c["edge"], 4.0))
+    out.append(path("M25 66 C25 33 75 33 75 66 Z", "url(#day)", c["edge"], EW))
     out.append(shine("M34 60 C34 50 39 45 46 43", "#FFF6CF", 3.6, 0.95))
-    out.append(path("M6 68 C30 62 70 62 94 68 C82 84 18 84 6 68 Z", c["green"], c["edge"], 4.0))
+    out.append(path("M6 68 C30 62 70 62 94 68 C82 84 18 84 6 68 Z", c["green"], c["edge"], EW))
     out.append(path("M22 71 C40 68 60 68 78 71", stroke=c["cut"], width=3.0))
     return out
 
@@ -563,14 +705,14 @@ def icon_sprout(p):
             leaf((51, 44), -38, 42, 28, c["green"], stroke=c["edge"], sw=3.0),
             half_leaf((51, 44), -38, 42, 28, "#8FCB84", 0, 0.7),
             path("M51 44 L75 26 M49 48 L26 37", stroke=c["cut"], width=2.6),
-            path("M14 86 C22 68 78 68 86 86 Z", c["wood"] if p == 0 else "#8A6238", c["edge"], 4.0),
+            path("M14 86 C22 68 78 68 86 86 Z", c["wood"] if p == 0 else "#8A6238", c["edge"], EW),
             shine("M28 79 C36 73 46 72 54 73", "#D9B585", 3.0, 0.8)]
 
 
 def icon_book(p):
     """The almanac."""
     c = inks(p)
-    return [path("M22 14 L80 14 L80 90 L22 90 C16 90 16 80 22 80 Z", c["cream"], c["edge"], 3.6),
+    return [path("M22 14 L80 14 L80 90 L22 90 C16 90 16 80 22 80 Z", c["cream"], c["edge"], EW * 0.9),
             path("M22 80 L80 80 M24 85 L80 85", stroke=c["edge"], width=1.4, opacity=0.6),
             linear("cover", 20, 10, 82, 82, [(0, "#3F5294", 1), (1, "#1C2750", 1)]),
             path("M22 8 L80 8 L80 76 L22 76 C18 76 16 79 16 84 L16 14 C16 10 18 8 22 8 Z",
@@ -587,34 +729,34 @@ def icon_tools(p):
     c = inks(p)
     metal = "#9FC3C6" if p == 0 else "#5E98A4"
     trowel = ['<g transform="rotate(42 50 50)">',
-              path("M50 6 C66 18 66 36 58 46 L42 46 C34 36 34 18 50 6 Z", metal, c["edge"], 4.0),
+              path("M50 6 C66 18 66 36 58 46 L42 46 C34 36 34 18 50 6 Z", metal, c["edge"], EW),
               shine("M43 38 C39 28 42 19 48 13", "#EAF8F8", 3.4, 0.9),
               path("M50 46 L50 60", stroke=c["edge"], width=7.0),
               rect(42, 59, 16, 34, c["wood"], 8), path("M42 67 L42 85 C42 96 58 96 58 85 L58 67 "
-                                                       "C58 56 42 56 42 67 Z", "none", c["edge"], 3.6),
+                                                       "C58 56 42 56 42 67 Z", "none", c["edge"], EW * 0.9),
               "</g>"]
     fork = ['<g transform="rotate(-42 50 50)">',
-            path("M34 10 L34 34 C34 48 66 48 66 34 L66 10", stroke=c["edge"], width=10.0),
+            path("M34 10 L34 34 C34 48 66 48 66 34 L66 10", stroke=c["edge"], width=5.0 + 2 * EW),
             path("M34 10 L34 34 C34 48 66 48 66 34 L66 10 M50 10 L50 44", stroke=metal, width=5.0),
             path("M50 46 L50 60", stroke=c["edge"], width=7.0),
             rect(42, 59, 16, 34, c["terra"], 8), path("M42 67 L42 85 C42 96 58 96 58 85 L58 67 "
-                                                      "C58 56 42 56 42 67 Z", "none", c["edge"], 3.6),
+                                                      "C58 56 42 56 42 67 Z", "none", c["edge"], EW * 0.9),
             "</g>"]
     return fork + trowel
 
 
 def icon_undo(p):
     c = inks(p)
-    return [path("M24 42 C40 18 82 24 82 56 C82 76 66 86 48 84", stroke=c["edge"], width=17.0),
+    return [path("M24 42 C40 18 82 24 82 56 C82 76 66 86 48 84", stroke=c["edge"], width=10.0 + 2 * EW),
             path("M24 42 C40 18 82 24 82 56 C82 76 66 86 48 84", stroke=c["green"], width=10.0),
-            path("M9 30 L44 27 L29 61 Z", c["green"], c["edge"], 4.0),
+            path("M9 30 L44 27 L29 61 Z", c["green"], c["edge"], EW),
             shine("M44 28 C58 24 70 30 74 40", "#CDEFC0", 3.4, 0.9)]
 
 
 def icon_play(p):
     c = inks(p)
     return [path("M24 14 C24 9 29 8 33 10 L84 44 C89 47 89 53 84 56 L33 90 C29 92 24 91 24 86 Z",
-                 c["green"], c["edge"], 4.0),
+                 c["green"], c["edge"], EW),
             shine("M32 20 L32 60", "#CDEFC0", 5.0, 0.85)]
 
 
@@ -628,8 +770,8 @@ def icon_share(p):
     """A seed packet with its seeds flying up."""
     c = inks(p)
     return [path("M18 46 L34 46 L34 58 L30 58 L30 82 L70 82 L70 58 L66 58 L66 46 L82 46 L82 92 L18 92 Z",
-                 c["wood"], c["edge"], 4.0),
-            path("M42 70 L42 38 L28 38 L50 8 L72 38 L58 38 L58 70 Z", c["green"], c["edge"], 4.0),
+                 c["wood"], c["edge"], EW),
+            path("M42 70 L42 38 L28 38 L50 8 L72 38 L58 38 L58 70 Z", c["green"], c["edge"], EW),
             shine("M37 33 L49 17", "#CDEFC0", 3.6, 0.9),
             shine("M24 54 L24 80", "#FFE0A0", 3.0, 0.9)]
 
@@ -637,10 +779,10 @@ def icon_share(p):
 def icon_bell(p):
     """Sound."""
     c = inks(p)
-    return [circle(50, 80, 9, c["terra"], c["edge"], 3.6),
+    return [circle(50, 80, 9, c["terra"], c["edge"], EW * 0.9),
             linear("brass", 24, 20, 76, 74, [(0, "#FFD978", 1), (0.5, HONEY, 1), (1, "#B4701A", 1)]),
             path("M50 12 C32 12 28 28 28 44 C28 58 22 66 14 72 L86 72 C78 66 72 58 72 44 C72 28 68 12 50 12 Z",
-                 "url(#brass)", c["edge"], 4.0),
+                 "url(#brass)", c["edge"], EW),
             circle(50, 11, 6, c["wood"], c["edge"], 3.0),
             shine("M37 46 C37 32 40 24 48 21", "#FFF4C8", 4.4, 0.95),
             path("M10 30 C13 24 16 21 21 18 M90 30 C87 24 84 21 79 18", stroke=c["green"], width=4.6)]
@@ -661,11 +803,11 @@ def icon_snail(p):
     """Reduced motion."""
     c = inks(p)
     out = [path("M8 82 C20 80 30 78 40 78 L76 78 C86 76 86 62 84 52 C83 44 92 42 94 50 C98 66 94 88 76 88 "
-                "L14 88 C8 88 6 86 8 82 Z", c["leaf"], c["edge"], 3.6),
+                "L14 88 C8 88 6 86 8 82 Z", c["leaf"], c["edge"], EW * 0.9),
            path("M85 46 L80 26 M93 47 L95 28", stroke=c["edge"], width=4.0),
            circle(80, 24, 4.6, c["edge"]), circle(95, 26, 4.6, c["edge"]),
            radial("whorl", 36, 38, 42, [(0, "#F6B27F", 1), (0.55, TERRA, 1), (1, "#9C3F1C", 1)]),
-           circle(45, 51, 31, "url(#whorl)", c["edge"], 4.0)]
+           circle(45, 51, 31, "url(#whorl)", c["edge"], EW)]
     pts = []
     for i in range(80):
         t = i / 79
@@ -727,7 +869,7 @@ def icon_star(p):
     c = inks(p)
     outer = star_points(50, 54, 46, 21)
     out = [linear("gilt", 20, 10, 80, 92, [(0, "#FFE58A", 1), (0.5, SUN, 1), (1, "#C57A0C", 1)]),
-           path(poly_d(outer), "url(#gilt)", c["edge"], 4.0)]
+           path(poly_d(outer), "url(#gilt)", c["edge"], EW)]
     for i in range(0, 10, 2):  # the facets
         out.append(path(poly_d([(50, 54), outer[i], outer[(i + 1) % 10]]), "#FFF4BE").replace("/>", ' opacity="0.55"/>'))
     return out
@@ -736,12 +878,12 @@ def icon_star(p):
 def icon_lock(p):
     """Still locked."""
     c = inks(p)
-    return [path("M31 48 L31 34 C31 8 69 8 69 34 L69 48", stroke=c["edge"], width=14.0),
-            path("M31 48 L31 34 C31 8 69 8 69 34 L69 48", stroke="#B9C6C2", width=7.0),
+    return [path("M31 48 L31 34 C31 8 69 8 69 34 L69 48", stroke=c["edge"], width=8.0 + 2 * EW),
+            path("M31 48 L31 34 C31 8 69 8 69 34 L69 48", stroke="#B9C6C2", width=8.0),
             linear("hasp", 20, 44, 80, 90, [(0, "#F9C868", 1), (1, "#C57A1A", 1)]),
             rect(20, 44, 60, 48, "url(#hasp)", 10),
             path("M30 44 L70 44 C76 44 80 48 80 54 L80 82 C80 88 76 92 70 92 L30 92 C24 92 20 88 20 82 "
-                 "L20 54 C20 48 24 44 30 44 Z", "none", c["edge"], 4.0),
+                 "L20 54 C20 48 24 44 30 44 Z", "none", c["edge"], EW),
             circle(50, 64, 7, BROWN), path("M50 66 L50 79", stroke=BROWN, width=6.0),
             shine("M28 54 L28 76", "#FFEBB4", 4.0, 0.95)]
 
@@ -749,11 +891,11 @@ def icon_lock(p):
 def icon_person(p):
     """An account: a gardener under a hat."""
     c = inks(p)
-    return [path("M14 92 C16 68 32 62 50 62 C68 62 84 68 86 92 Z", c["green"], c["edge"], 4.0),
+    return [path("M14 92 C16 68 32 62 50 62 C68 62 84 68 86 92 Z", c["green"], c["edge"], EW),
             path("M42 63 L50 76 L58 63", c["cream"], c["edge"], 2.6),
-            circle(50, 44, 19, "#E7B58A", c["edge"], 3.6),
-            ellipse(50, 30, 34, 11, c["wood"], c["edge"], 3.6),
-            path("M31 29 C31 8 69 8 69 29 C60 34 40 34 31 29 Z", c["straw"], c["edge"], 3.6),
+            circle(50, 44, 19, "#E7B58A", c["edge"], EW * 0.9),
+            ellipse(50, 30, 34, 11, c["wood"], c["edge"], EW * 0.9),
+            path("M31 29 C31 8 69 8 69 29 C60 34 40 34 31 29 Z", c["straw"], c["edge"], EW * 0.9),
             path("M32 25 C42 30 58 30 68 25", stroke=c["terra"], width=5.0),
             shine("M37 22 C38 16 43 13 49 12", "#FFF0C0", 3.0, 0.9),
             shine("M22 80 C26 72 32 69 38 68", "#8FCB84", 3.4, 0.9)]
@@ -761,17 +903,17 @@ def icon_person(p):
 
 def icon_search(p):
     c = inks(p)
-    return [path("M62 62 L88 88", stroke=c["edge"], width=18.0),
+    return [path("M62 62 L88 88", stroke=c["edge"], width=11.0 + 2 * EW),
             path("M62 62 L88 88", stroke=c["wood"], width=11.0),
             radial("lens", 34, 34, 36, [(0, "#FFFFFF", 1), (1, "#A8D2D4", 1)]),
-            circle(42, 42, 29, "url(#lens)", c["edge"], 9.0),
+            circle(42, 42, 29, "url(#lens)", c["edge"], 4.0 + 2 * EW),
             circle(42, 42, 29, "none", c["green"], 4.0),
             shine("M27 38 C29 30 34 26 41 25", "#FFFFFF", 4.4, 0.95)]
 
 
 def icon_close(p):
     c = inks(p)
-    return [path("M22 22 L78 78 M78 22 L22 78", stroke=c["edge"], width=18.0),
+    return [path("M22 22 L78 78 M78 22 L22 78", stroke=c["edge"], width=11.0 + 2 * EW),
             path("M22 22 L78 78 M78 22 L22 78", stroke=c["terra"], width=11.0),
             shine("M24 22 L40 38", "#FFD9C2", 3.4, 0.9)]
 
@@ -780,8 +922,8 @@ def icon_again(p):
     """Once more: a turning arrow."""
     c = inks(p)
     arc = "M80 38 C72 20 52 12 36 20 C18 28 12 50 22 68 C34 86 60 90 76 74"
-    return [path(arc, stroke=c["edge"], width=17.0), path(arc, stroke=c["green"], width=10.0),
-            path("M92 16 L92 52 L57 44 Z", c["green"], c["edge"], 4.0),
+    return [path(arc, stroke=c["edge"], width=10.0 + 2 * EW), path(arc, stroke=c["green"], width=10.0),
+            path("M92 16 L92 52 L57 44 Z", c["green"], c["edge"], EW),
             shine("M26 40 C30 30 38 24 48 22", "#CDEFC0", 3.4, 0.9)]
 
 
@@ -809,35 +951,40 @@ def shapes():
     out["compost"] = svg(compost())
     out["shade"] = svg(shade())
     out["pond"] = svg(pond())
+    out["lily"] = svg(lily())
     out["warning"] = svg(warning())
     for name, draw in ICONS.items():
         for p in (0, 1):
-            out["icon_%s_%d" % (name, p)] = svg(draw(p))
+            body = draw(p) if name in ("pots", "seed") else light_up(draw(p), (inks(p)["edge"], inks(p)["cut"]))
+            out["icon_%s_%d" % (name, p)] = svg(body)
     out["glint"] = svg(glint())
     return out
 
 
 def tile_ground(size, gap, width):
-    """The two gardeners' grounds under the icon: deep blue, and paper in printed shade."""
-    body = [linear("night", 0, 0, size * 0.5, size * 0.5, [(0, "#3F5294", 1), (1, "#1C2750", 1)]),
-            linear("day", size * 0.5, size * 0.5, size, size, [(0, "#FBF3DC", 1), (1, "#E6D4A8", 1)]),
+    """The two gardeners' grounds under the icon: deep blue glaze, and warm paper in faint shade."""
+    body = [radial("night", size * 0.18, size * 0.12, size * 0.9, [(0, "#4A60AA", 1), (0.5, "#2A3A78", 1),
+                                                                  (1, "#141B3E", 1)]),
+            linear("day", size * 0.5, size * 0.5, size, size, [(0, "#FCF5E2", 1), (1, "#E9D8AE", 1)]),
             rect(0, 0, size, size, "url(#day)"), path("M0 0 L%d 0 L0 %d Z" % (size, size), "url(#night)")]
     for s in range(size + gap, size * 2 - 30, gap):
         body.append(path("M%d %d L%d %d" % (s - size, size, size, s - size), stroke=SHADE, width=width,
-                         cap="butt", opacity=0.45))
-    body.append(radial("halo", size / 2, size / 2, size * 0.46,
-                       [(0, "#FFE9A6", 0.95), (0.55, "#FFD05A", 0.45), (1, "#FFD05A", 0)]))
-    body.append(circle(size / 2, size / 2, size * 0.46, "url(#halo)"))
+                         cap="butt", opacity=0.24))
+    body.append(path("M0 %d L%d 0" % (size, size), stroke="#FFE7B0", width=size * 0.006, opacity=0.6))
+    body.append(radial("halo", size / 2, size / 2, size * 0.48,
+                       [(0, "#FFF0C2", 1), (0.62, "#FFDB7A", 0.55), (1, "#FFD05A", 0)]))
+    body.append(circle(size / 2, size / 2, size * 0.48, "url(#halo)"))
     return body
 
 
 def medallion(cx, cy, scale):
-    """The sunflower in a glazed pot, with two sparks of light."""
-    body = ['<g transform="translate(%s %s) scale(%s)">' % (n(cx - 50 * scale), n(cy - 50 * scale), n(scale))]
+    """The sunflower in a glazed pot, on a soft shadow, with one spark of light."""
+    body = [glow("drop", cx + 3 * scale, cy + 5 * scale, 50 * scale, 49 * scale, "#22160C", 0.5)]
+    body += ['<g transform="translate(%s %s) scale(%s)">' % (n(cx - 50 * scale), n(cy - 50 * scale), n(scale))]
     body += pot(1)
     body += ['<g transform="translate(9 9) scale(0.82)">'] + sunflower(1) + ["</g>", "</g>"]
-    for x, y, r in [(cx + 36 * scale, cy - 42 * scale, 9 * scale), (cx - 44 * scale, cy + 30 * scale, 5 * scale)]:
-        body.append(path(poly_d(star_points(x, y, r, r * 0.22, 4)), "#FFFFFF"))
+    for x, y, r in [(cx + 37 * scale, cy - 41 * scale, 8 * scale), (cx - 45 * scale, cy + 31 * scale, 4.5 * scale)]:
+        body.append(path(poly_d(star_points(x, y, r, r * 0.2, 4)), "#FFFFFF"))
     return body
 
 

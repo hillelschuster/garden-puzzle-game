@@ -45,6 +45,24 @@ func test_the_last_step_is_won_with_the_rose() -> void:
 	check(_answers("turn", Garden.ROSE).has(24), "the rose by the hive")
 
 
+func test_the_key_words_are_in_the_idea() -> void:
+	for here in Lessons.STEPS:
+		var key := str(here.get("key", ""))
+		check(not key.is_empty(), "%s marks its key words" % here["id"])
+		check(Strings.t("lessons." + here["id"] + "_task").contains(key), "%s: '%s' is in the idea" % [here["id"], key])
+
+
+func test_the_rest_of_the_bed_is_shaded_only_while_waiting_for_a_tap() -> void:
+	Save.set_value("lessons", "reached", 0)
+	var screen: Node = await _open({"lesson": 0})
+	await get_tree().create_timer(0.6).timeout
+	check(screen.spot.dim() > 0.5, "shaded round the glowing square")
+	screen.view.cell_tapped.emit(Lessons.STEPS[0]["target"])
+	await get_tree().create_timer(0.6).timeout
+	check_eq(screen.spot.dim(), 0.0, "in full light once the square is chosen")
+	_close()
+
+
 func test_no_line_is_long() -> void:
 	for here in Lessons.STEPS:
 		for suffix in ["_task", "_do", "_done"]:
@@ -61,6 +79,8 @@ func test_a_new_player_can_finish_by_tapping() -> void:
 		check_eq(screen.step, index, "on step %d" % index)
 		check(screen.primary.disabled, "nothing to confirm yet")
 		check_eq(screen.spot.target, int(here.get("target", -1)), "%s: the square to tap glows" % here["id"])
+		check_eq(screen.lesson_card.task_text(), Strings.t("lessons." + here["id"] + "_task"), "%s: the idea" % here["id"])
+		check_eq(screen.lesson_card.aim_cell, int(here.get("target", -1)), "%s: the card points at it" % here["id"])
 		var plant: int = here.get("plant", here["seeds"][0])
 		var state: GardenState = screen.current_state()
 		var good := Lessons.good_cells(here, state, plant)
@@ -79,7 +99,8 @@ func test_a_new_player_can_finish_by_tapping() -> void:
 		check(screen.button_spot.on, "%s: and the button glows" % here["id"])
 		screen.primary.pressed.emit()
 		await _until_turned(screen)
-		check_eq(screen.task.text, Strings.t("lessons." + here["id"] + "_done"), "says what happened")
+		check_eq(screen.lesson_card.task_text(), Strings.t("lessons." + here["id"] + "_done"), "says what happened")
+		check(screen.lesson_card.done, "%s: the card shows the step done" % here["id"])
 		check_eq(screen.header.score[0], screen.current_state().score[0], "the score has arrived")
 		screen.primary.pressed.emit()
 		await _frames(1)

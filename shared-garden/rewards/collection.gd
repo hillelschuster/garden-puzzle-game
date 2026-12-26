@@ -1,6 +1,7 @@
 extends Control
 ## The collection: how many stars, every look (tap one that is yours to use it) and how the
-## rest are earned. open() may take {"moment": ids}, which the screen pictures use.
+## rest are earned. open() may take {"moment": ids} or {"looks": {"pot": id, "bed": id}} (put on
+## whether earned or not), which only the screen pictures use.
 
 const Ui := preload("res://shell/ui.gd")
 const Rewards := preload("res://rewards/rewards.gd")
@@ -10,6 +11,8 @@ const StarRow := preload("res://rewards/star_row.gd")
 const LookPicture := preload("res://rewards/look_picture.gd")
 const Moment := preload("res://rewards/moment.gd")
 const Neighbours := preload("res://neighbours/neighbours.gd")
+
+const WORN_RIM := Color8(212, 160, 58)
 
 var tiles: Dictionary = {}  ## look id -> Button
 
@@ -52,6 +55,12 @@ func _ready() -> void:
 
 
 func open(params: Dictionary) -> void:
+	if params.has("looks"):
+		var looks: Dictionary = params["looks"]
+		for kind in looks:
+			Save.set_value("rewards", kind, str(looks[kind]))
+		_fill("pot")
+		_fill("bed")
 	if params.has("moment"):
 		var ids: Array = params["moment"]
 		var moment := Moment.show_for(self, ids, maxi(0, Rewards.count() - ids.size()))
@@ -100,14 +109,20 @@ func _tile(shelf: Control, item: Dictionary, open_now: bool, worn: bool) -> Butt
 	tile.custom_minimum_size = Vector2(80, 112)
 	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if worn:
+		# A rim of gold and a little warm light round the look in use.
 		var frame := BoardUi.card()
-		frame.border_color = Stars.GOLD_DEEP
-		frame.set_border_width_all(3)
+		frame.border_color = WORN_RIM
+		frame.set_border_width_all(2)
+		frame.shadow_color = Color(Shine.GOLD, 0.32)
+		frame.shadow_size = 7
+		frame.anti_aliasing = true
 		for state in ["normal", "hover", "pressed"]:
 			tile.add_theme_stylebox_override(state, frame)
 	var inside := VBoxContainer.new()
 	inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	inside.offset_top = 6
+	inside.offset_left = 6
+	inside.offset_right = -6
 	inside.offset_bottom = -4
 	inside.add_theme_constant_override("separation", 0)
 	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -119,4 +134,6 @@ func _tile(shelf: Control, item: Dictionary, open_now: bool, worn: bool) -> Butt
 	var state := Strings.t("rewards.using") if worn else ("" if open_now else StarBar.stars_word(item["stars"]))
 	var note := Ui.label(inside, state if not state.is_empty() else " ", &"Caption", true)
 	note.add_theme_font_size_override("font_size", 11)
+	if worn:
+		note.add_theme_color_override("font_color", Stars.GOLD_DEEP)
 	return tile

@@ -12,6 +12,10 @@ const EntryPanel := preload("res://board/entry_panel.gd")
 const Looks := preload("res://rewards/looks.gd")
 const Moment := preload("res://rewards/moment.gd")
 const BedKey := preload("res://board/bed_key.gd")
+const SeedMarks := preload("res://daily/seed_marks.gd")
+const SunWash := preload("res://daily/sun_wash.gd")
+const Art := preload("res://daily/daily_art.gd")
+const Look := preload("res://online/online_look.gd")
 
 var day := 0
 var number := 1
@@ -25,6 +29,10 @@ var hint: Label
 var key: BedKey
 var seeds_title: Label
 var streak_label: Label
+var streak_mark: Control         ## the small flame beside the streak
+var marks: SeedMarks             ## the day's three plantings, under its name
+var wash: SunWash                ## warm light over the bed once solved
+var outcome: Label               ## the score and what comes next, once solved
 var tray: HBoxContainer
 var cards: Array[SeedCard] = []
 var card: ShareCard
@@ -39,6 +47,7 @@ var _selected := Garden.SUNFLOWER
 var _inspected := -1
 var _note := ""
 var _animator: SeasonAnimator
+var _rising := false             ## the year has just ended: the light comes up slowly
 
 
 func open(params: Dictionary) -> void:
@@ -180,7 +189,9 @@ func _end_the_year() -> void:
 	_final = state
 	placed.clear()
 	Feedback.play(&"win" if is_solved() else &"lose")
+	_rising = true
 	_refresh()
+	_rising = false
 	if is_solved():
 		Shine.petals(self)
 	Moment.show_new(self)
@@ -248,10 +259,18 @@ func _refresh() -> void:
 		header.names[p] = seats[p]["name"]
 		header.score[p] = bed.score[p] if over else _start.score[p]
 	header.title = Strings.t("daily.title", {"number": number})
-	header.turns = [0, 0, 0] as Array[int]
+	header.turns = [] as Array[int]  # the seed marks below the name stand for the plantings
 	header.done = Puzzle.PLANTINGS if over else placed.size()
 	header.active = -1 if over or placed.size() == Puzzle.PLANTINGS else 0
 	header.queue_redraw()
+	var made: Array[int] = []
+	if over and is_solved():
+		for move in _entry["moves"]:
+			made.append(Garden.move_plant(int(move)))
+	elif not over:
+		for move in placed:
+			made.append(Garden.move_plant(move))
+	marks.show_marks(made, not over and placed.size() < Puzzle.PLANTINGS, over and is_solved())
 
 	if over:
 		goal.text = Strings.t("daily.goal_won" if is_solved() else "daily.goal_missed")
@@ -272,9 +291,15 @@ func _refresh() -> void:
 
 	var days := Progress.streak(Progress.results(), day)
 	streak_label.text = Strings.t("daily.streak_one" if days == 1 else "daily.streak", {"days": days}) if days > 0 else ""
-	card.visible = over and is_solved()
+	streak_mark.visible = days > 0
+	var won := over and is_solved()
+	card.visible = won
 	if card.visible:
 		card.show_result(number, tries(), maxi(days, 1))
+	if won and not wash.visible:
+		wash.rise(_animator == null and not _rising)
+	elif not won:
+		wash.clear()
 
 	if _inspected >= 0:
 		info.text = BoardText.cell_line(bed, _inspected, forecast, seats)
@@ -302,6 +327,12 @@ func _refresh() -> void:
 		hint.text = Strings.t("daily.hint")
 
 	key.visible = not over and (not warnings.is_empty() or bed.shaded_cells().has(1))
+	# Solved: the card says it all, and a line under it gives the score; the entry comes back
+	# only to tell about a plot that was tapped.
+	entry.visible = not won or _inspected >= 0
+	outcome.visible = won and not entry.visible
+	if outcome.visible:
+		outcome.text = _note if _note != "" else "%s %s" % [info.text, hint.text]
 	secondary.visible = true
 	secondary.disabled = not over and placed.is_empty()
 	secondary.text = Strings.t("common.home" if over else "board.undo")
@@ -310,10 +341,12 @@ func _refresh() -> void:
 		primary.disabled = false
 		primary.text = Strings.t("daily.share" if is_solved() else "daily.retry")
 		Icons.on_button(primary, "share" if is_solved() else "again", 22, true)
+		Look.center_icon(primary)
 	else:
 		primary.disabled = placed.size() < Puzzle.PLANTINGS
 		primary.text = Strings.t("daily.end_year")
 		primary.icon = null
+		Look.center_icon(primary)
 
 
 func _build() -> void:
@@ -328,7 +361,11 @@ func _build() -> void:
 	add_child(box)
 
 	header = MatchHeader.new()
+	header.custom_minimum_size.y = 70
 	box.add_child(header)
+	marks = SeedMarks.new()
+	marks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	header.add_child(marks)
 
 	goal = Label.new()
 	goal.theme_type_variation = &"Heading"
@@ -341,6 +378,10 @@ func _build() -> void:
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	view.cell_tapped.connect(_on_cell_tapped)
 	box.add_child(view)
+	wash = SunWash.new()
+	wash.view = view
+	wash.visible = false
+	view.add_child(wash)
 
 	entry = EntryPanel.new(96.0)
 	info = entry.body
@@ -357,9 +398,20 @@ func _build() -> void:
 	seeds_title.theme_type_variation = &"Heading"
 	seeds_title.add_theme_font_size_override("font_size", 17)
 	titles.add_child(seeds_title)
+	streak_mark = Control.new()
+	streak_mark.custom_minimum_size = Vector2(16, 20)
+	streak_mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	streak_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	streak_mark.draw.connect(func():
+		Art.draw_flame(streak_mark, Vector2(streak_mark.size.x * 0.5 - 1.0, streak_mark.size.y - 2.0), 17.0))
+	titles.add_child(streak_mark)
 	streak_label = Label.new()
 	streak_label.theme_type_variation = &"Caption"
+	streak_label.add_theme_color_override("font_color", Palette.INK)
 	titles.add_child(streak_label)
+	var space := Control.new()
+	space.custom_minimum_size.x = 10
+	titles.add_child(space)
 	# The way out on a phone with no Back button; the day's tries are already saved.
 	var leave := Button.new()
 	leave.text = Strings.t("common.home")
@@ -384,6 +436,12 @@ func _build() -> void:
 
 	card = ShareCard.new()
 	box.add_child(card)
+	outcome = Label.new()
+	outcome.theme_type_variation = &"Caption"
+	outcome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	outcome.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	outcome.visible = false
+	box.add_child(outcome)
 
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 8)

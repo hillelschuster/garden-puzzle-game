@@ -26,6 +26,19 @@ func _ready() -> void:
 	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_theme_font_size_override("font_size", 13)
+	add_theme_color_override("font_color", Palette.INK)
+	# Said quietly, on a soft band of paper, so it reads as news and not as an alarm.
+	var band := StyleBoxFlat.new()
+	band.bg_color = Color(Palette.SOIL, 0.6)
+	band.border_color = Color(Palette.LINE, 0.9)
+	band.set_border_width_all(1)
+	band.set_corner_radius_all(UiTheme.CORNER)
+	band.content_margin_left = 12
+	band.content_margin_right = 12
+	band.content_margin_top = 2
+	band.content_margin_bottom = 2
+	band.anti_aliasing = true
+	add_theme_stylebox_override("normal", band)
 	var client := OnlineClient.shared()
 	client.match_changed.connect(_on_match_changed)
 	client.connection_changed.connect(_on_connection)

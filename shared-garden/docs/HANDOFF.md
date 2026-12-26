@@ -164,8 +164,9 @@ things to try are a 6x6 bed and three seasons, before new content.
 - Screens: home, match, result, opponents (new match), daily, friends (invite code),
   tutorial, stats, settings, replay, account (sign-in), collection (rewards).
 - A turn screen shows both scores, the planting order, the bed, the seed tray and the warnings.
-- Look: a printed field guide. A few flat inks on warm paper, bold plant shapes, shade as blue
-  lines over the soil, dark and light pots to show who planted what. Calm and adult.
+- Look: a real garden painted by hand in soft afternoon light (`docs/LOOK.md`): a wooden bed of
+  raised soil plots on warm paper, glazed dark and light pots, shade as a cool blue wash with
+  brushed blue lines. Calm and adult.
 - No ads, coins, pop-ups or waiting timers. Nothing interrupts a match.
 - One serif (EB Garamond) and one sans (Inter), one type scale (`art/type.gd`), one set of controls; no
   engine-default control on any screen.
@@ -183,7 +184,8 @@ things to try are a 6x6 bed and three seasons, before new content.
   `shared-garden/`, and builds the APK on the `shared-garden` branch.
 - APK: Actions tab, latest "Shared Garden" run on `shared-garden`, artifact `shared-garden-apk`
   (kept 5 days; push again for a fresh one). Unzip on the phone and open the `.apk`.
-- Commit message `[screens]`: screen pictures on any branch. `[smoke]`: also install and open the
+- Commit message `[screens]`: screen pictures on any branch (other branches get them on
+  `screens/<branch>`). `[smoke]`: also install and open the
   APK on an emulator.
 - **Looking at the screens:** each build of `shared-garden` puts them on the branch `sg/screens`
   (replaced every time): `git fetch origin sg/screens`, then

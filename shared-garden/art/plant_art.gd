@@ -14,20 +14,25 @@ const MAX_SIZE := 512
 static var _textures: Dictionary = {}
 
 
-static func draw_soil(ci: CanvasItem, rect: Rect2) -> void:
-	_stamp_rect(ci, "soil", rect)
+## A free plot of worked soil. `cell` picks one of the painted soils, so a bed never looks stamped.
+static func draw_soil(ci: CanvasItem, rect: Rect2, cell: int = 0) -> void:
+	BedArt.paint(ci, BedArt.soil_of(cell), rect)
 
 
-static func draw_compost(ci: CanvasItem, rect: Rect2) -> void:
-	_stamp_rect(ci, "compost", rect)
+## Where a plant withered: dark compost with straw and dry leaves.
+static func draw_compost(ci: CanvasItem, rect: Rect2, cell: int = 0) -> void:
+	BedArt.paint(ci, BedArt.compost_of(cell), rect)
 
 
+## The pond: painted water with its lily pad.
 static func draw_pond(ci: CanvasItem, rect: Rect2) -> void:
-	_stamp_rect(ci, "pond", rect)
+	BedArt.paint(ci, "pond", rect)
+	_stamp_rect(ci, "lily", rect)
 
 
+## Shade: a cool blue wash with brushed blue lines, laid over the soil.
 static func draw_shade(ci: CanvasItem, rect: Rect2, strength: float = 1.0) -> void:
-	_stamp_rect(ci, "shade", rect, Color(1, 1, 1, strength))
+	BedArt.paint(ci, "shade", rect, Color(1, 1, 1, strength))
 
 
 static func draw_pot(ci: CanvasItem, center: Vector2, radius: float, player: int) -> void:

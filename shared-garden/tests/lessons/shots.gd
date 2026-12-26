@@ -19,6 +19,7 @@ static func shots() -> Array:
 			["step8", {"lesson": 3, "step": 1}],
 			["step9", {"lesson": 3, "step": 2}],
 			["step9_poor_choice", {"lesson": 3, "step": 2, "tap": 8}],
+			["step9_done", {"lesson": 3, "step": 2, "tap": 24, "turned": true}],
 			["done", {"lesson": 4}]]:
 		out.append({"name": "lessons_" + shot[0], "screen": "lessons", "params": shot[1]})
 	return out
