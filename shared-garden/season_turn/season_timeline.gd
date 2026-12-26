@@ -3,8 +3,8 @@ extends RefCounted
 ## no nodes and no rules. Phases with nothing to show take no time.
 
 const ORDER: Array[StringName] = [&"intro", &"mint", &"shade", &"sunflowers", &"wither", &"score", &"hold"]
-const FLIGHT := 0.4    ## seconds a score takes to reach its tally
-const STAGGER := 0.42  ## the last score leaves this long after the first
+const FLIGHT := 0.55   ## seconds a score takes to rise from its plant and reach its tally
+const STAGGER := 0.5   ## the last score leaves this long after the first
 const SEASON_PITCH := [1.0, 1.125, 0.89, 0.75]  ## the chime sits lower as the year goes on
 
 var total := 0.0
