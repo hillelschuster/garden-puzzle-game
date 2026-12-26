@@ -241,19 +241,48 @@ func _draw_outline(r: Rect2, light: Color, strength: float) -> void:
 	_marks.draw_style_box(box, r.grow(w * 0.2))
 
 
-## Where mint will creep: an arrow from the mint into the plot it takes.
+## Where mint will creep: a mint runner reaching from the mint toward the plot it takes, with two
+## small leaves and a leaf for a tip, so the way it goes is plain at a glance.
 func _draw_creep(from: Rect2, to: Rect2) -> void:
 	var w := to.size.x
 	var a := from.get_center()
 	var b := to.get_center()
 	var along := (b - a).normalized()
 	var side := along.orthogonal()
-	var tip := a.lerp(b, 0.82)
-	var head := PackedVector2Array([tip + along * w * 0.14, tip + side * w * 0.12, tip - side * w * 0.12])
-	_marks.draw_line(a.lerp(b, 0.38), tip, Palette.CARD, maxf(4.0, w * 0.13), true)
-	_marks.draw_line(a.lerp(b, 0.38), tip, Palette.GREEN, maxf(2.0, w * 0.06), true)
-	_marks.draw_colored_polygon(head, Palette.GREEN)
-	_marks.draw_polyline(PackedVector2Array([head[1], head[0], head[2]]), Palette.CARD, 1.0, true)
+	var start := a.lerp(b, 0.36)
+	var tip := a.lerp(b, 0.80)
+	var points := PackedVector2Array()
+	for i in 13:
+		var t := i / 12.0
+		points.append(start.lerp(tip, t) + side * sin(t * PI) * w * 0.07)
+	var shadow := PackedVector2Array()
+	for point in points:
+		shadow.append(point + Vector2(1.0, 1.6))
+	_marks.draw_polyline(shadow, Color(0.13, 0.08, 0.03, 0.30), maxf(3.0, w * 0.11), true)
+	_marks.draw_polyline(points, Color8(46, 112, 66), maxf(2.5, w * 0.075), true)
+	_marks.draw_polyline(points, Color8(150, 205, 132, 200), maxf(1.0, w * 0.025), true)
+	for t in [0.35, 0.65]:
+		var at: Vector2 = points[int(t * 12)]
+		var turn := 1.0 if t < 0.5 else -1.0
+		_creep_leaf(at, (along * 0.55 + side * turn).normalized(), w * 0.17, w * 0.09)
+	_creep_leaf(tip - along * w * 0.03, along, w * 0.24, w * 0.15)
+
+
+func _creep_leaf(base: Vector2, way: Vector2, length: float, width: float) -> void:
+	var side := way.orthogonal()
+	var outline := PackedVector2Array()
+	for i in 9:
+		var t := i / 8.0
+		outline.append(base + way * length * t + side * width * 0.5 * sin(t * PI))
+	for i in range(7, 0, -1):
+		var t := i / 8.0
+		outline.append(base + way * length * t - side * width * 0.5 * sin(t * PI))
+	var shadow := PackedVector2Array()
+	for point in outline:
+		shadow.append(point + Vector2(0.8, 1.2))
+	_marks.draw_colored_polygon(shadow, Color(0.13, 0.08, 0.03, 0.28))
+	_marks.draw_colored_polygon(outline, Color8(68, 140, 84))
+	_marks.draw_line(base, base + way * length * 0.85, Color8(170, 220, 150, 210), maxf(1.0, width * 0.14), true)
 
 
 ## The soil a landing pot throws up: a ring and a few crumbs, gone when it has settled.

@@ -55,7 +55,14 @@ func _draw() -> void:
 		var width := maxf(40.0, half - 72.0 - inner)
 		var x := inner if left else size.x - inner - width
 		var align := HORIZONTAL_ALIGNMENT_LEFT if left else HORIZONTAL_ALIGNMENT_RIGHT
-		draw_string(small, Vector2(x, 22), names[p].to_upper(), align, width, 10,
+		# Small capitals, made smaller (or left in plain letters) so a long name is never cut.
+		var name_text: String = names[p].to_upper()
+		var name_size := 10
+		while name_size > 8 and small.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > width:
+			name_size -= 1
+		if small.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > width:
+			name_text = names[p]
+		draw_string(small, Vector2(x, 22), name_text, align, width, name_size,
 			Palette.INK if p == active else Palette.MUTED)
 		if _seen[p] >= 0 and score[p] > _seen[p] and not Shine.calm():
 			_pulse[p] = 1.0
