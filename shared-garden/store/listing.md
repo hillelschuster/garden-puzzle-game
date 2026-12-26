@@ -28,6 +28,7 @@ No dice and no hidden cards. A game lasts four seasons.
 - Play five computer opponents, from easy to very hard
 - Play with a friend on one phone
 - Solve a new puzzle every day
+- Earn stars and unlock new looks for your pots and garden
 - Watch your games again and share a short clip
 - Play offline. No ads, no coins, no waiting
 
@@ -41,7 +42,8 @@ Add this line only once the friend-match server is live (see docs/HANDOFF.md):
 
 - `icon-512.png`: app icon.
 - `feature-graphic.png`: 1024 x 500.
-- `screenshots/`: phone screenshots.
+- `screenshots/play/`: eight phone screenshots for Google Play (1080 x 1920).
+- `screenshots/apple/`: the same eight for the App Store (1206 x 2622).
 
 ## Other fields
 

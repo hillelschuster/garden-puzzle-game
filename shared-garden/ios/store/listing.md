@@ -34,6 +34,7 @@ No dice and no hidden cards. A game lasts four seasons.
 - Play five computer opponents, from easy to very hard
 - Play with a friend on one phone
 - Solve a new puzzle every day
+- Earn stars and unlock new looks for your pots and garden
 - Watch your games again and share a short clip
 - Play offline. No ads, no coins, no waiting
 
@@ -56,5 +57,6 @@ Once the server is live, use its own pages instead: `ADDRESS/privacy` and `ADDRE
 Shared Garden works fully offline with no account: from the home screen, play a computer
 opponent or two players on one phone. "How to play" teaches the rules in about three minutes.
 
-**Screenshots:** branch `sg/ios-screens`. iPhone 17 Pro pictures are 1206 x 2622 (required),
-iPhone 17 Pro Max are 1320 x 2868. No iPad pictures: the app is iPhone only.
+**Screenshots:** `../../store/screenshots/apple/` (1206 x 2622, the one iPhone size Apple requires),
+drawn by CI on Linux. The simulator pictures on branch `sg/ios-screens` show how a real iPhone
+frames the screens. No iPad pictures: the app is iPhone only.

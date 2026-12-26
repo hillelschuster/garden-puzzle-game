@@ -14,7 +14,7 @@ and who owns which folder).
 - Anything that costs money, opens an account, accepts terms, deploys a server or publishes to a
   store needs the owner's own yes, or is theirs to do (see "Only the owner can do").
 
-## State (25 December 2026, after joining the visual upgrade)
+## State (26 December 2026, everything joined and reviewed)
 
 | Part | Where | State |
 | --- | --- | --- |
@@ -35,11 +35,11 @@ and who owns which folder).
 | New English text and a nine-step tutorial ("How to play") | `shared-garden` (PR #23) | Joined; no new player has tried it. Wording rules: `docs/WRITING.md` |
 | iPhone and App Store (build, share sheet, signed upload, store texts) | `shared-garden` | Joined; runs in Apple's simulator in CI, never on a real iPhone, upload never run with real keys |
 | Visual upgrade (painted garden, `docs/LOOK.md`) | `shared-garden` (PR #25) | Joined; not tried on a phone |
-| Store package | `store/` | Draft: texts, privacy policy, icon, feature graphic. Screenshots to add |
-| Join and test | | Not started |
+| Store package | `store/` | Texts, eight screenshots per store, icon, feature graphic, privacy policy draft. Nothing uploaded |
+| Join and test | all | Every screen looked at in CI pictures (new look). See "Done when, checked" |
 
 The APK builds, and opens on an Android 14 emulator to the home screen. The join also added: an
-unfinished match on this phone is kept when you leave it (home shows "Continue match"), adaptive launcher icon layers, and a Rematch button after friend
+unfinished match on this phone is kept when you leave it (home shows "Continue game"), adaptive launcher icon layers, and a Rematch button after friend
 matches. Nobody has tried the app on a real phone.
 
 ## iPhone
@@ -91,11 +91,29 @@ The app was tried and liked. Aim for **one polished version, in English**, befor
 Done when: every screen has been looked at, all art is in the one style, a new player gets through
 the lessons without help, and no text reads stiff or generated.
 
+## Done when, checked (26 December 2026)
+
+Checked by CI tests or by looking at CI's screen pictures; no real phone was used.
+
+- Met: rules match the reference; a full same-phone game plays; shade and death warnings are drawn;
+  the season turn is under 3.4 s and can be skipped; plants and pots read in grayscale; computer
+  opponents run from easy to hard and you choose who starts; two test copies finish a friend match;
+  365 daily puzzles are checked and work offline; stats survive a restart; signed-in players can
+  find each other (server tests); account deletion is in the app; the privacy policy says what an
+  account stores; every screen has been looked at.
+- Needs a person or a phone: planting and the lessons without help, in under 3 minutes; each
+  opponent moving in under 2 s; two phones finishing a game over a day (needs the server); a clip
+  sent from a real share sheet; sounds, vibration and animation feel; whether any text reads stiff
+  to a new player.
+
 ## What remains, in order
 
-1. Check every screen in the new look and add store screenshots to `store/screenshots/`.
-2. Join and test: every screen looked at, fixes, every "Done when" met.
-3. Finish the store package (`store/README.md`).
+1. The owner tries the APK on a phone; fix what feels wrong.
+2. A new player goes through the lessons with no help.
+3. The owner's steps under "Only the owner can do" (server, store accounts, privacy date and
+   contact, signed release builds).
+
+The table below is what each part was built to.
 
 | Part | Folder | What it holds | Done when |
 | --- | --- | --- | --- |
