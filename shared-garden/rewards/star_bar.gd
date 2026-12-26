@@ -42,10 +42,10 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	var time := Stars.clock()
 	var at := Vector2(30, size.y * 0.5)
-	Shine.glow(self, at, 30.0, Color(Shine.GOLD, 0.45 + 0.15 * sin(time * 2.0)))
+	Shine.glow(self, at, 27.0, Color(Shine.GOLD, 0.34 + 0.08 * sin(time * 1.4)))
 	Stars.star(self, at, 15.0, true)
-	var flash := Stars.twinkle(time, 0.2)
-	Shine.spark(self, at + Vector2(10, -11), 16.0 * flash, Color(1, 1, 1, flash))
+	var flash := Stars.twinkle(time, 0.2, 4.0)
+	Shine.spark(self, at + Vector2(10, -11), 14.0 * flash, Color(1, 1, 1, flash))
 	var serif := Type.serif(600)
 	var small := get_theme_default_font()
 	var left := 58.0
@@ -55,17 +55,50 @@ func _draw() -> void:
 	if link:
 		draw_string(small, Vector2(left, 22), Strings.t("rewards.collection") + "  ›",
 		HORIZONTAL_ALIGNMENT_RIGHT, width, 12, Palette.MUTED)
-	var bar := Rect2(left, 30, width, 6)
-	draw_rect(bar, Palette.SOIL)
-	var next := Rewards.next_look(count)
-	var share := 1.0
-	if not next.is_empty():
-		var from := 0
-		for look in Rewards.LOOKS:
-			if look["stars"] <= count:
-				from = maxi(from, look["stars"])
-		share = float(count - from) / float(next["stars"] - from)
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, bar.size.y)), Shine.GOLD)
-	if share > 0.0:
-		draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, 2)), Stars.GOLD_LIGHT)
+	_draw_bar(Rect2(left, 29, width, 7), _share(), time)
 	draw_string(small, Vector2(left, 51), next_line(count), HORIZONTAL_ALIGNMENT_LEFT, width, 12, Palette.MUTED)
+
+
+## How far from the last look opened to the next one, 0..1.
+func _share() -> float:
+	var next := Rewards.next_look(count)
+	if next.is_empty():
+		return 1.0
+	var from := 0
+	for look in Rewards.LOOKS:
+		if look["stars"] <= count:
+			from = maxi(from, look["stars"])
+	return float(count - from) / float(next["stars"] - from)
+
+
+## A groove pressed into the card, filled with gold that catches the light along its top; now
+## and then a soft gleam runs along the gold.
+func _draw_bar(bar: Rect2, share: float, time: float) -> void:
+	var groove := StyleBoxFlat.new()
+	groove.bg_color = Palette.SOIL.darkened(0.04)
+	groove.set_corner_radius_all(4)
+	groove.border_color = Palette.LINE.darkened(0.1)
+	groove.set_border_width_all(1)
+	groove.border_width_bottom = 0
+	groove.anti_aliasing = true
+	draw_style_box(groove, bar)
+	if share <= 0.0:
+		return
+	var filled := Rect2(bar.position, Vector2(maxf(bar.size.y, bar.size.x * share), bar.size.y))
+	var gold := StyleBoxFlat.new()
+	gold.bg_color = Shine.GOLD
+	gold.set_corner_radius_all(4)
+	gold.border_color = Stars.GOLD_DEEP
+	gold.set_border_width_all(1)
+	gold.border_width_top = 0
+	gold.anti_aliasing = true
+	draw_style_box(gold, filled)
+	draw_line(filled.position + Vector2(3, 1.6), Vector2(filled.end.x - 3, filled.position.y + 1.6),
+		Color(Stars.GOLD_LIGHT, 0.95), 1.4, true)
+	if not Shine.calm():
+		var run := fmod(time / 5.0, 1.0)
+		if run < 0.3:
+			var x := lerpf(filled.position.x - 10.0, filled.end.x + 10.0, run / 0.3)
+			Shine.glow(self, Vector2(clampf(x, filled.position.x, filled.end.x), filled.get_center().y), 9.0,
+				Color(1, 0.98, 0.88, 0.7 * sin(run / 0.3 * PI)))
+	Shine.glow(self, Vector2(filled.end.x - 2.0, filled.get_center().y), 7.0, Color(1, 0.95, 0.75, 0.55))
