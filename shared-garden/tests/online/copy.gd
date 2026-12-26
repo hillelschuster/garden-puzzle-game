@@ -25,7 +25,8 @@ var _wait := 1.0 if _live else 0.1  ## seconds between looks at the server while
 
 func _ready() -> void:
 	RemoteGardener.show_delay = 0.0
-	RemoteGardener.poll_seconds = [1.5, 1.5, 1.5] if _live else [0.2, 0.2, 0.2]
+	var poll: float = 1.5 if _live else 0.2
+	RemoteGardener.poll_seconds = [poll, poll, poll]
 	get_tree().create_timer(420.0 if _live else 150.0).timeout.connect(_fail.bind("timed out"))
 	_client = OnlineClient.shared()
 	_screen = load("res://online/friends_screen.tscn").instantiate()
