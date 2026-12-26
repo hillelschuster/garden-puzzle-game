@@ -15,9 +15,9 @@ These are statements the owner makes, so check each against the build being sent
 
 | Data type | What it is here | Used for | Linked to the user | Tracking |
 | --- | --- | --- | --- | --- |
-| Gameplay Content | plantings, resignations and rematches in online matches | App Functionality | Yes | No |
-| User ID | the match key; with sign-in, the account and the chosen gardener name | App Functionality | Yes | No |
+| Gameplay Content | moves, rematches and giving up in online games | App Functionality | Yes | No |
+| User ID | the game key; with sign-in, the account and the chosen player name | App Functionality | Yes | No |
 
 The server keeps no email, real name or picture. It uses the internet address for a moment to
-limit abuse and does not store it. Declare that players see each other's gardener names (age
+limit abuse and does not store it. Declare that players see each other's player names (age
 rating questions about user-generated content).

@@ -1,7 +1,7 @@
 # Shared Garden: privacy policy
 
-Draft. The owner fills in the date, checks it and publishes it. The server shows the same words at
-`<server address>/privacy`, with the contact line the owner set (`CONTACT`, see `server/README.md`).
+<!-- Draft. The owner fills in the date, checks it and publishes it. The server shows the same words at
+<server address>/privacy, with the contact line the owner set (CONTACT, see server/README.md). -->
 
 **Last updated:** [date]
 

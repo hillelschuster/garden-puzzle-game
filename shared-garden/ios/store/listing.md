@@ -40,7 +40,7 @@ No dice and no hidden cards. A game lasts four seasons.
 **Add only when internet play is live in this build:**
 
 - Play a friend online with a code, whenever you like
-- Sign in with Apple or Google only if you want a name friends can search for
+- Sign in with Apple or Google so friends can find you by name. It is optional.
 
 **Support URL:** https://github.com/hillelschuster/garden-puzzle-game/issues
 
@@ -54,7 +54,7 @@ Once the server is live, use its own pages instead: `ADDRESS/privacy` and `ADDRE
 
 **Notes for review:**
 Shared Garden works fully offline with no account: from the home screen, play a computer
-opponent or two players on one phone. The lessons teach the rules in about three minutes.
+opponent or two players on one phone. "How to play" teaches the rules in about three minutes.
 
 **Screenshots:** branch `sg/ios-screens`. iPhone 17 Pro pictures are 1206 x 2622 (required),
 iPhone 17 Pro Max are 1320 x 2868. No iPad pictures: the app is iPhone only.
