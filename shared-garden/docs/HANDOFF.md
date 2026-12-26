@@ -216,9 +216,8 @@ things to try are a 6x6 bed and three seasons, before new content.
 
 - Tried on one Android phone (look: good). Sounds, vibration, launcher icon, safe areas and the
   Back button have not been reported on. Never tried on a real iPhone.
-- In one iPhone simulator run (before the last merges) the app stopped by itself after starting,
-  with no crash report. Repeat starts did not show it again (`sg/ios-stress`), and the latest
-  iPhone run passed. Watch for it on a real iPhone.
+- On slow CI Macs the iPhone simulator sometimes aborted the app at start: its audio service did
+  not answer in time. CI now runs the simulator without sound, so listen on a real iPhone.
 - The "your turn" notice is Android only, checks about every 15 minutes, and has been seen on an
   emulator only. Sign-in has been tried only with test keys, never with Google or Apple.
 - Godot's renderer needs more shader uniforms than the minimum a phone must offer. The old

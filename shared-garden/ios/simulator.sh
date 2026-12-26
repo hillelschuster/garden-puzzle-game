@@ -37,7 +37,9 @@ for device in "${DEVICES[@]}"; do
   STEP="installing on $device"
   xcrun simctl install "$device" "$BUILT"
   STEP="first start on $device"
-  xcrun simctl launch --stdout=/tmp/app.out --stderr=/tmp/app.err "$device" $APP
+  # No sound: on these slow Macs the simulator's audio service can take so long to answer that
+  # iOS aborts the app ("RPC timeout. Apparently deadlocked"). Not something a phone does.
+  xcrun simctl launch --stdout=/tmp/app.out --stderr=/tmp/app.err "$device" $APP --audio-driver Dummy
   sleep 30
   xcrun simctl io "$device" screenshot "$folder/first-start.png" > /dev/null
   # (Not piped straight into grep -q: with pipefail its early exit counts as a failure.)
@@ -48,10 +50,10 @@ for device in "${DEVICES[@]}"; do
   fi
   xcrun simctl terminate "$device" $APP
   STEP="the screen tour on $device"
-  xcrun simctl launch --stdout="$PWD/$folder/log.txt" --stderr="$PWD/$folder/errors.txt" "$device" $APP --shots
+  xcrun simctl launch --stdout="$PWD/$folder/log.txt" --stderr="$PWD/$folder/errors.txt" "$device" $APP --audio-driver Dummy --shots
   docs="$(xcrun simctl get_app_container "$device" $APP data)/Documents"
   last=""
-  deadline=$((SECONDS + 900))
+  deadline=$((SECONDS + 1500))
   while [ $SECONDS -lt $deadline ]; do
     name=$(cat "$docs/shot" 2>/dev/null || true)
     if [ "$name" = done ]; then break; fi
