@@ -6,6 +6,7 @@ const Steps := preload("res://replay/replay_steps.gd")
 const Strip := preload("res://replay/replay_strip.gd")
 const Clip := preload("res://replay/season_clip.gd")
 const Looks := preload("res://rewards/looks.gd")
+const Look := preload("res://online/online_look.gd")
 const PLAY_PAUSE := 0.6   ## seconds between plantings while playing
 const CLIP_PATH := "user://clips/shared-garden.gif"
 
@@ -23,6 +24,7 @@ var play_button: Button
 var next_button: Button
 var share_button: Button
 var status: Label
+var picture: Control             ## beside the words: what was planted, or the season's mark
 
 var _animator: SeasonAnimator
 var _wait := 0.0
@@ -199,6 +201,7 @@ func _refresh() -> void:
 		_:
 			where.text = Strings.t("replay.opening")
 	strip.set_current(index)
+	picture.queue_redraw()
 	_refresh_buttons()
 
 
@@ -234,7 +237,30 @@ func _refresh_buttons() -> void:
 		key = "replay.again"
 	play_button.text = Strings.t(key)
 	var mark: String = {"replay.play": "play", "replay.pause": "pause", "replay.again": "again"}[key]
-	Icons.on_button(play_button, mark, 18)
+	Icons.on_button(play_button, mark, 20)
+
+
+## The moment's picture: the plant in its gardener's pot, a season's leaf, or a sprout at the start.
+func _draw_picture() -> void:
+	if steps.is_empty():
+		return
+	var step := steps[index]
+	var at := picture.size * 0.5
+	var r := picture.size.x * 0.5
+	match step["kind"]:
+		Steps.PLANT:
+			if step["cell"] < 0:
+				Icons.draw(picture, "seed", at, r * 0.8)
+				return
+			BedArt.draw_contact_shadow(picture, at, r * 0.9, 0.8)
+			PlantArt.draw_pot(picture, at, r * 0.9, step["player"])
+			PlantArt.draw_plant(picture, step["plant"], at, r * 0.62, step["player"])
+		Steps.SEASON:
+			var season: int = step["season"]
+			BedArt.draw_glow(picture, at, r * 1.4, Color(Palette.season_ink(season), 0.25))
+			Icons.draw(picture, "sun", at, r * 0.85)
+		_:
+			Icons.draw(picture, "sprout", at, r * 0.85)
 
 
 # ---- the season clip ---------------------------------------------------------
@@ -307,9 +333,19 @@ func _build() -> void:
 	panel.add_theme_stylebox_override("panel", BoardUi.card())
 	panel.custom_minimum_size.y = 76
 	box.add_child(panel)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	panel.add_child(row)
+	picture = Control.new()
+	picture.custom_minimum_size = Vector2(46, 46)
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.draw.connect(_draw_picture)
+	row.add_child(picture)
 	var lines := VBoxContainer.new()
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
-	panel.add_child(lines)
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(lines)
 	info = Label.new()
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_theme_font_size_override("font_size", 14)
@@ -325,21 +361,32 @@ func _build() -> void:
 	status.visible = false
 	lines.add_child(status)
 
+	# The player: the year as a line, and under it step back, play, step on.
+	var player := PanelContainer.new()
+	var paper := BoardUi.card()
+	paper.content_margin_top = 4
+	paper.content_margin_bottom = 10
+	paper.shadow_color = UiTheme.SHADOW
+	paper.shadow_size = 8
+	paper.shadow_offset = Vector2(0, 2)
+	paper.anti_aliasing = true
+	player.add_theme_stylebox_override("panel", paper)
+	box.add_child(player)
+	var deck := VBoxContainer.new()
+	deck.add_theme_constant_override("separation", 2)
+	player.add_child(deck)
 	strip = Strip.new()
 	strip.picked.connect(_on_picked)
-	box.add_child(strip)
+	deck.add_child(strip)
 
 	var controls := HBoxContainer.new()
-	controls.add_theme_constant_override("separation", 8)
-	box.add_child(controls)
-	previous_button = _button(controls, "replay.previous", _on_previous)
-	Icons.on_button(previous_button, "back", 18)
+	controls.add_theme_constant_override("separation", 14)
+	controls.alignment = BoxContainer.ALIGNMENT_CENTER
+	deck.add_child(controls)
+	previous_button = _round(controls, "replay.previous", "back", _on_previous)
 	play_button = _button(controls, "replay.play", func(): set_playing(not playing))
-	next_button = _button(controls, "replay.next", _on_next)
-	Icons.on_button(next_button, "next", 18)
-	next_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	for button in [previous_button, play_button, next_button]:
-		_narrow(button)  # three in a row: the words need the room beside the icons
+	_pill(play_button)
+	next_button = _round(controls, "replay.next", "next", _on_next)
 
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 8)
@@ -347,18 +394,75 @@ func _build() -> void:
 	var back := _button(bottom, "common.back", func(): App.back())
 	back.size_flags_horizontal = Control.SIZE_FILL
 	back.custom_minimum_size.x = 104
+	Icons.on_button(back, "back", 18)
 	share_button = _button(bottom, "replay.share", share_clip)
 	BoardUi.primary(share_button)
 	Icons.on_button(share_button, "share", 22, true)
+	Look.center_icon(share_button)
+	Look.center_icon(back)
 
 
-func _narrow(button: Button) -> void:
-	button.add_theme_constant_override("h_separation", 4)
-	for state in ["normal", "hover", "pressed", "disabled"]:
-		var box: StyleBox = button.get_theme_stylebox(state).duplicate()
-		box.content_margin_left = 4
-		box.content_margin_right = 4
+## A round button holding only a painted mark; its name is kept for screen readers.
+func _round(parent: Control, key: String, mark: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.tooltip_text = Strings.t(key)
+	button.custom_minimum_size = Vector2(48, 48)
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.icon = Icons.sized(mark, 20)
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.expand_icon = false
+	_dress(button, 24)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		var box := button.get_theme_stylebox(state)
+		box.content_margin_left = 0
+		box.content_margin_right = 0
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+
+## The middle button of the player: a wide cream pill.
+func _pill(button: Button) -> void:
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	button.custom_minimum_size = Vector2(136, 48)
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.add_theme_font_size_override("font_size", 16)
+	button.add_theme_constant_override("h_separation", 10)
+	_dress(button, 24)
+
+
+## Cream, round-cornered, a hairline edge and a soft shadow; pressed sinks into the paper, and
+## a button that cannot be used fades.
+func _dress(button: Button, corner: int) -> void:
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = Palette.CARD
+		box.border_color = Palette.LINE.darkened(0.08)
+		box.set_border_width_all(1)
+		box.set_corner_radius_all(corner)
+		box.content_margin_left = 16
+		box.content_margin_right = 22
+		box.anti_aliasing = true
+		box.shadow_color = UiTheme.SHADOW
+		box.shadow_size = 5
+		box.shadow_offset = Vector2(0, 2)
+		if state.contains("pressed"):
+			box.bg_color = Palette.SOIL
+			box.shadow_size = 1
+			box.shadow_offset = Vector2(0, 0)
+		elif state == "disabled":
+			box.bg_color = Color(Palette.CARD, 0.5)
+			box.border_color = Color(Palette.LINE, 0.6)
+			box.shadow_size = 0
+		elif state == "focus":
+			box.draw_center = false
+			box.border_color = Color.TRANSPARENT
+			box.shadow_size = 0
 		button.add_theme_stylebox_override(state, box)
+	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(key, Palette.INK)
+	button.add_theme_color_override("font_disabled_color", Palette.MUTED)
+	button.add_theme_color_override("icon_disabled_color", Color(1, 1, 1, 0.35))
 
 
 func _button(parent: Control, key: String, action: Callable) -> Button:
