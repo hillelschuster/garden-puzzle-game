@@ -11,27 +11,29 @@ const CONFIG := {"turn_order": ["A"], "first_bonus": 0}
 ## square. A good planting is on the target (if the step has one), lives (unless "sacrifice"),
 ## withers every "wither" cell, spares every "keep" cell, uses the "plant" asked for and, with
 ## "compost", goes on a compost plot. "reach" is a rose whose hive range is shown on the bed.
+## "key" is the part of the step's idea (lessons.<id>_task) shown in amber; if the words change
+## and it is no longer found there, nothing is marked.
 const STEPS: Array[Dictionary] = [
-	{"id": "goal", "lesson": 0, "score": [0, 0],
+	{"id": "goal", "key": "the most points", "lesson": 0, "score": [0, 0],
 		"plants": {}, "seeds": [Garden.SUNFLOWER], "target": 24},
-	{"id": "fern", "lesson": 0, "score": [1, 0],
+	{"id": "fern", "key": "Ferns need shade", "lesson": 0, "score": [1, 0],
 		"plants": {24: "S"}, "seeds": [Garden.FERN], "target": 23},
-	{"id": "hive", "lesson": 1, "score": [0, 0],
+	{"id": "hive", "key": "need a hive", "lesson": 1, "score": [0, 0],
 		"plants": {24: "R"}, "seeds": [Garden.HIVE], "target": 22, "reach": 24, "keep": [24]},
-	{"id": "rose_shade", "lesson": 1, "score": [3, 0],
+	{"id": "rose_shade", "key": "Roses die in shade", "lesson": 1, "score": [3, 0],
 		"plants": {24: "R", 22: "H", 26: "r", 27: "h"}, "seeds": [Garden.SUNFLOWER], "target": 33,
 		"wither": [26], "keep": [24]},
-	{"id": "mint", "lesson": 2, "score": [0, 0],
+	{"id": "mint", "key": "kills lettuce", "lesson": 2, "score": [0, 0],
 		"plants": {24: "l"}, "seeds": [Garden.MINT], "target": 17, "wither": [24]},
-	{"id": "spread", "lesson": 2, "score": [0, 0],
+	{"id": "spread", "key": "spreads", "lesson": 2, "score": [0, 0],
 		"plants": {24: "l"}, "seeds": [Garden.MINT], "target": 10, "wither": [24]},
-	{"id": "duel", "lesson": 3, "score": [0, 3],
+	{"id": "duel", "key": "both die", "lesson": 3, "score": [0, 3],
 		"plants": {24: "s", 23: "f", 31: "f"}, "seeds": [Garden.SUNFLOWER], "target": 17,
 		"wither": [23, 24, 31], "sacrifice": true},
-	{"id": "compost", "lesson": 3, "score": [0, 0],
+	{"id": "compost", "key": "compost", "lesson": 3, "score": [0, 0],
 		"plants": {39: "m"}, "compost_plots": [38], "seeds": [Garden.LETTUCE], "target": 38,
 		"compost": true},
-	{"id": "turn", "lesson": 3, "score": [0, 0],
+	{"id": "turn", "key": "as much as you can", "lesson": 3, "score": [0, 0],
 		"plants": {23: "H", 15: "S"}, "seeds": [Garden.ROSE, Garden.FERN, Garden.LETTUCE],
 		"plant": Garden.ROSE},
 ]
